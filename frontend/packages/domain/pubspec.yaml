@@ -1,0 +1,13 @@
+name: domain
+description: Aturan bisnis D01-D09 dalam Dart murni, tanpa Flutter.
+publish_to: none
+version: 0.1.0
+
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.0
