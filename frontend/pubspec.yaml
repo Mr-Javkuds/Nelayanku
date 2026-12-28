@@ -1,0 +1,11 @@
+name: nelayanku_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+# web dan packages/ui_kit ditambahkan ke sini saat proyeknya dibuat.
+workspace:
+  - mobile
+  - packages/api_client
+  - packages/domain
