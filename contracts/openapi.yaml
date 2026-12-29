@@ -949,7 +949,7 @@ paths:
         | `TANGKAPAN_SUDAH_TERJUAL` | Tangkapan dihapus atau dikurangi sampai stok ikan negatif (SYS-DATA-1) |
         | `STOK_PERBEKALAN_TIDAK_CUKUP` | Pembelian diubah atau dihapus sampai stok perbekalan negatif (SYS-DATA-5) |
         | `NAMA_IKAN_DIPAKAI` | Jenis ikan dengan nama itu sudah ada |
-        | `MASIH_DIPAKAI` | Jenis ikan atau perbekalan sudah dipakai, tidak bisa dihapus (SYS-DATA-2) |
+        | `MASIH_DIPAKAI` | Jenis ikan, perbekalan, atau persinggahan sudah dipakai, tidak bisa dihapus (SYS-DATA-2) |
         | `INDUK_DITOLAK` | Data yang diacu sebelumnya ditolak server |
         | `TIDAK_DITEMUKAN` | Data yang diacu tidak ada |
 

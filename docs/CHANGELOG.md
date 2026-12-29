@@ -25,6 +25,7 @@ Catatan perubahan yang dikerjakan tiap agent. Entri terbaru di atas.
 
 | Tanggal | Agent | Jenis | Perubahan | ID | Cabang | Uji |
 |---|---|---|---|---|---|---|
+| 2026-12-29 | Asisten setup | docs | Kontrak: persinggahan yang sudah dipakai penjualan tidak bisa dihapus (`MASIH_DIPAKAI`) | F05, API-7, SYS-DATA-2 | feat/kontrak-api | Belum |
 | 2026-12-28 | Agent Naya | docs | Kontrak API pelayaran, estimasi, riwayat, penjualan, sinkronisasi, dan cek server | API-2, API-3, API-4, API-5, API-7, API-10, API-14, API-15, API-19 | feat/kontrak-api, feat/F03-kontrak-pelayaran-sync | Belum |
 | 2026-12-28 | Agent Naya | docs | Kontrak API login, akun sendiri, kelola akun, dan kapal | API-1, API-11, API-12, API-13, API-A1, API-A2 | feat/kontrak-api, feat/F01-kontrak-akun-kapal | Belum |
 | 2026-12-28 | Asisten setup | docs | README memuat langkah persiapan anggota tim dari clone sampai siap kerja | - | docs/persiapan-anggota | Belum |
