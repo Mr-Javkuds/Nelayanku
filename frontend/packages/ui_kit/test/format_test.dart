@@ -71,6 +71,37 @@ void main() {
       expect(ubah(nilai('12'), nilai('12.')).text, '12');
     });
 
+    test('titik desimal dari teks yang ditempel menjadi koma', () {
+      String tempel(String teks) =>
+          ubah(nilai(''), nilai(teks), desimal: 2).text;
+
+      expect(tempel('12.50'), '12,50');
+      expect(tempel('12.5'), '12,5');
+      expect(tempel('0.125'), '0,12');
+      expect(tempel('12.50 kg'), '12,50');
+    });
+
+    test('titik ribuan dari teks yang ditempel tetap ribuan', () {
+      String tempel(String teks) =>
+          ubah(nilai(''), nilai(teks), desimal: 2).text;
+
+      expect(tempel('1.250'), '1.250');
+      expect(tempel('1.000,50'), '1.000,50');
+      expect(tempel('1.250.000'), '1.250.000');
+    });
+
+    test('menempel di atas isi yang dipilih', () {
+      const lama = TextEditingValue(
+        text: '1.000',
+        selection: TextSelection(baseOffset: 0, extentOffset: 5),
+      );
+      expect(ubah(lama, nilai('1.50'), desimal: 2).text, '1,50');
+    });
+
+    test('menghapus angka ribuan tidak menjadikannya desimal', () {
+      expect(ubah(nilai('1.000'), nilai('1.00'), desimal: 2).text, '100');
+    });
+
     test('angka di belakang koma dibatasi', () {
       expect(ubah(nilai('1,25'), nilai('1,255'), desimal: 2).text, '1,25');
       expect(ubah(nilai('1,2'), nilai('1,2,'), desimal: 2).text, '1,2');

@@ -25,6 +25,7 @@ Catatan perubahan yang dikerjakan tiap agent. Entri terbaru di atas.
 
 | Tanggal | Agent | Jenis | Perubahan | ID | Cabang | Uji |
 |---|---|---|---|---|---|---|
+| 2026-12-30 | Asisten setup | fix | Berat yang ditempel dengan titik desimal, misalnya `12.50`, tidak lagi terbaca sebagai ribuan (`1.250`) | SRD 9 | fix/ui-kit-tempel-angka | Belum |
 | 2026-12-30 | Agent Alin | feat | Komponen dasar `ui_kit`: tombol, kolom isian (teks, angka, sandi, tanggal, pilihan), kartu, chip status, ikon, serta format rupiah, berat, dan tanggal | SRD 9 | feat/ui-kit-komponen-dasar | Lulus (Alin) |
 | 2026-12-30 | Agent Alin | feat | Paket `ui_kit`: warna, huruf, jarak, sudut, dan tema terang yang sama dengan Figma, untuk mobile dan web admin | SRD 9 | feat/ui-kit-token | Lulus (Alin) |
 | 2026-12-29 | Gana | chore | Cadangan otomatis dan transfer perangkat Android dimatikan agar antrean lokal tidak pulih di perangkat lain | SEC-10 | chore/SEC-10-matikan-cadangan | Lulus (Zamil) |

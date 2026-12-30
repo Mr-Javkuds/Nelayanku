@@ -79,6 +79,16 @@ class PemformatAngka extends TextInputFormatter {
     if (kursor < 0) kursor = teks.length;
     final selisih = teks.length - oldValue.text.length;
 
+    // Lebih dari satu karakter masuk sekaligus berarti teks ditempel.
+    final awal = oldValue.selection.start;
+    final akhir = teks.length - oldValue.text.length + oldValue.selection.end;
+    if (desimal > 0 && awal >= 0 && akhir - awal > 1) {
+      final tempelan = teks.substring(awal, akhir);
+      if (_titiknyaDesimal(tempelan)) {
+        teks = teks.replaceRange(awal, akhir, tempelan.replaceFirst('.', ','));
+      }
+    }
+
     if (kursor > 0) {
       if (desimal > 0 && selisih == 1 && teks[kursor - 1] == '.') {
         // Sebagian papan ketik hanya punya titik untuk tanda desimal.
@@ -111,6 +121,14 @@ class PemformatAngka extends TextInputFormatter {
       text: hasil,
       selection: TextSelection.collapsed(offset: posisi),
     );
+  }
+
+  /// `12.50` memakai titik desimal, sedangkan `1.250` memakai titik ribuan.
+  static bool _titiknyaDesimal(String teks) {
+    final angka = teks.replaceAll(RegExp('[^0-9.,]'), '');
+    final satuTitik = RegExp(r'^\d*\.\d*$').hasMatch(angka);
+    final ribuan = RegExp(r'^[1-9]\d{0,2}\.\d{3}$').hasMatch(angka);
+    return satuTitik && !ribuan;
   }
 
   static String _isi(String teks) => teks.replaceAll(RegExp('[^0-9,]'), '');
