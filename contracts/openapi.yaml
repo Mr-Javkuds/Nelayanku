@@ -329,7 +329,7 @@ paths:
         '403':
           $ref: '#/components/responses/AksesDitolak'
         '409':
-          $ref: '#/components/responses/AkunBertentangan'
+          $ref: '#/components/responses/UbahAkunDitolak'
         '422':
           description: Kolom kosong atau melanggar aturan
           content:
@@ -376,6 +376,7 @@ paths:
       description: |
         Khusus ADMIN. Kirim hanya kolom yang berubah. Peran dan nama pengguna tidak dapat diubah.
         Menonaktifkan akun mencabut semua sesinya.
+        Akun Admin tidak bisa dinonaktifkan (SRS-F01); `aktif: false` ke akun Admin dijawab 409 `AKUN_ADMIN_DILINDUNGI`.
       parameters:
         - $ref: '#/components/parameters/HeaderAntiCsrf'
       requestBody:
@@ -1845,6 +1846,26 @@ components:
                 kolom:
                   id_kapal: Kapal ini sudah punya akun nelayan. Nonaktifkan akun lama dulu.
                 id_permintaan: req-01
+    UbahAkunDitolak:
+      description: Kapal sudah punya akun Nelayan aktif, atau akun Admin akan dinonaktifkan
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Galat'
+          examples:
+            adminDilindungi:
+              value:
+                kode: AKUN_ADMIN_DILINDUNGI
+                pesan: Akun Admin tidak bisa dinonaktifkan.
+                kolom: {}
+                id_permintaan: req-01
+            kapalSudahPunyaNelayan:
+              value:
+                kode: KAPAL_SUDAH_PUNYA_NELAYAN
+                pesan: Kapal ini sudah punya akun nelayan. Nonaktifkan akun lama dulu.
+                kolom:
+                  id_kapal: Kapal ini sudah punya akun nelayan. Nonaktifkan akun lama dulu.
+                id_permintaan: req-01
     KapalDitolak:
       description: Isian kapal kosong atau melanggar aturan
       content:
@@ -2130,7 +2151,7 @@ components:
     RingkasanAkun:
       type: object
       description: |
-        **USULAN** untuk kartu jumlah akun di Beranda Admin (ADM-02).
+        Untuk kartu jumlah akun di Beranda Admin (ADM-02).
         Menghitung semua akun, tidak terpengaruh pencarian, filter, atau halaman.
       required: [nelayan, nelayan_aktif, pengelola, admin, aktif, nonaktif, terkunci]
       properties:
@@ -2207,7 +2228,7 @@ components:
         punya_nelayan_aktif:
           type: boolean
           description: |
-            **USULAN** untuk daftar "kapal tanpa akun Nelayan" di Beranda Admin (ADM-02).
+            Untuk daftar "kapal tanpa akun Nelayan" di Beranda Admin (ADM-02).
 
     DaftarKapalAdmin:
       type: object
