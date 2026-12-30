@@ -124,11 +124,12 @@ class PemformatAngka extends TextInputFormatter {
   }
 
   /// `12.50` memakai titik desimal, sedangkan `1.250` memakai titik ribuan.
+  /// Titik di luar angka seperti `Maks. 50 kg` atau `400 kg.` diabaikan.
   static bool _titiknyaDesimal(String teks) {
     final angka = teks.replaceAll(RegExp('[^0-9.,]'), '');
     final satuTitik = RegExp(r'^\d*\.\d*$').hasMatch(angka);
     final ribuan = RegExp(r'^[1-9]\d{0,2}\.\d{3}$').hasMatch(angka);
-    return satuTitik && !ribuan;
+    return satuTitik && !ribuan && RegExp(r'\.\d').hasMatch(teks);
   }
 
   static String _isi(String teks) => teks.replaceAll(RegExp('[^0-9,]'), '');

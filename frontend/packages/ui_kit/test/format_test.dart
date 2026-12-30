@@ -77,8 +77,17 @@ void main() {
 
       expect(tempel('12.50'), '12,50');
       expect(tempel('12.5'), '12,5');
+      expect(tempel('.5'), '0,5');
       expect(tempel('0.125'), '0,12');
       expect(tempel('12.50 kg'), '12,50');
+    });
+
+    test('titik di luar angka dari teks yang ditempel diabaikan', () {
+      String tempel(String teks) =>
+          ubah(nilai(''), nilai(teks), desimal: 2).text;
+
+      expect(tempel('Maks. 50 kg'), '50');
+      expect(tempel('400 kg.'), '400');
     });
 
     test('titik ribuan dari teks yang ditempel tetap ribuan', () {
