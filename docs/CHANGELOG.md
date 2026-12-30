@@ -25,6 +25,7 @@ Catatan perubahan yang dikerjakan tiap agent. Entri terbaru di atas.
 
 | Tanggal | Agent | Jenis | Perubahan | ID | Cabang | Uji |
 |---|---|---|---|---|---|---|
+| 2026-12-30 | Addin | feat | Aplikasi mobile menampilkan halaman sesuai peran: belum masuk ke halaman masuk, Nelayan dan Pengelola ke berandanya masing-masing; isi halaman masih sementara | F01, SYS-AUTH-1, SYS-AUTH-5 | feat/F01-rute-per-peran | Belum |
 | 2026-12-30 | Gana | chore | Pustaka Riverpod, go_router, dan Drift terpasang di aplikasi mobile beserta `ProviderScope` dan rute awal | TEK-1 | chore/TEK-1-pasang-pustaka-mobile | Lulus (Zamil) |
 | 2026-12-30 | Agent Alin | feat | Komponen dasar `ui_kit`: tombol, kolom isian (teks, angka, sandi, tanggal, pilihan), kartu, chip status, ikon, serta format rupiah, berat, dan tanggal | SRD 9 | feat/ui-kit-komponen-dasar | Lulus (Alin) |
 | 2026-12-30 | Agent Alin | feat | Paket `ui_kit`: warna, huruf, jarak, sudut, dan tema terang yang sama dengan Figma, untuk mobile dan web admin | SRD 9 | feat/ui-kit-token | Lulus (Alin) |
