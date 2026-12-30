@@ -23,7 +23,8 @@ class KlienLogin {
     required String namaPengguna,
     required String kataSandi,
   }) async {
-    final response = await _kirimPost(
+    final response = await _kirim(
+      'POST',
       '/api/v1/auth/login',
       statusSukses: 200,
       isiJson: {
@@ -32,10 +33,53 @@ class KlienLogin {
         'platform': platform.nilai,
       },
     );
+    return _bacaJson(
+      response,
+      (json) => JawabanLogin.dariJson(json, platform: platform),
+    );
+  }
+
+  Future<AkunSaya> ambilAkunSaya({String? token}) async {
+    final response = await _kirim(
+      'GET',
+      '/api/v1/auth/saya',
+      statusSukses: 200,
+      headerTambahan: _headerSesi(token),
+    );
+    return _bacaJson(response, AkunSaya.dariJson);
+  }
+
+  Future<void> logout({String? token}) async {
+    await _kirim(
+      'POST',
+      '/api/v1/auth/logout',
+      statusSukses: 204,
+      headerTambahan: _headerSesi(token, perluAntiCsrf: true),
+    );
+  }
+
+  Map<String, String> _headerSesi(String? token, {bool perluAntiCsrf = false}) {
+    switch (platform) {
+      case PlatformLogin.android:
+        if (token == null || token.trim().isEmpty) {
+          throw const GalatPermintaan(
+            pesan: 'Token wajib diisi untuk sesi Android.',
+          );
+        }
+        return {'Authorization': 'Bearer $token'};
+      case PlatformLogin.web:
+        return perluAntiCsrf ? const {'X-NelayanKU-Web': '1'} : const {};
+    }
+  }
+
+  T _bacaJson<T>(
+    http.Response response,
+    T Function(Map<String, dynamic>) pengurai,
+  ) {
     try {
       final json =
           jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
-      return JawabanLogin.dariJson(json, platform: platform);
+      return pengurai(json);
     } catch (_) {
       throw GalatKomunikasi(
         jenis: JenisGalatKomunikasi.jawabanTidakSah,
@@ -45,51 +89,37 @@ class KlienLogin {
     }
   }
 
-  Future<void> logout({String? token}) async {
-    final Map<String, String> header;
-    switch (platform) {
-      case PlatformLogin.android:
-        if (token == null || token.trim().isEmpty) {
-          throw const GalatPermintaan(
-            pesan: 'Token wajib diisi untuk logout Android.',
-          );
-        }
-        header = {'Authorization': 'Bearer $token'};
-      case PlatformLogin.web:
-        header = const {'X-NelayanKU-Web': '1'};
-    }
-    await _kirimPost(
-      '/api/v1/auth/logout',
-      statusSukses: 204,
-      headerTambahan: header,
-    );
-  }
-
-  Future<http.Response> _kirimPost(
+  Future<http.Response> _kirim(
+    String metode,
     String jalur, {
     required int statusSukses,
     Map<String, String> headerTambahan = const {},
     Object? isiJson,
   }) async {
+    if (metode != 'GET' && metode != 'POST') {
+      throw ArgumentError.value(metode, 'metode');
+    }
     final alamat = alamatServer.replaceFirst(RegExp(r'/+$'), '');
     final uri = Uri.parse('$alamat$jalur');
+    final header = {
+      'Accept': 'application/json',
+      if (isiJson != null) 'Content-Type': 'application/json; charset=utf-8',
+      ...headerTambahan,
+    };
 
     final http.Response response;
     try {
       // Web disajikan dari alamat sama (TEK-2); browser mengelola cookie
       // sendiri tanpa withCredentials atau pustaka browser.
-      response = await _httpClient
-          .post(
-            uri,
-            headers: {
-              'Accept': 'application/json',
-              if (isiJson != null)
-                'Content-Type': 'application/json; charset=utf-8',
-              ...headerTambahan,
-            },
-            body: isiJson == null ? null : jsonEncode(isiJson),
-          )
-          .timeout(batasWaktu);
+      response =
+          await (metode == 'GET'
+                  ? _httpClient.get(uri, headers: header)
+                  : _httpClient.post(
+                      uri,
+                      headers: header,
+                      body: isiJson == null ? null : jsonEncode(isiJson),
+                    ))
+              .timeout(batasWaktu);
     } on TimeoutException {
       throw const GalatKomunikasi(
         jenis: JenisGalatKomunikasi.batasWaktuHabis,
