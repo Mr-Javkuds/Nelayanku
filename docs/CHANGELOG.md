@@ -43,6 +43,7 @@ Catatan perubahan yang dikerjakan tiap agent. Entri terbaru di atas.
 | 2026-12-30 | Agent Alin | feat | Komponen lanjutan `ui_kit`: bar atas, menu bawah, daftar, rekap, banner, dialog, tampilan kosong, memuat, dan gagal, tab, pilihan, sakelar, serta lencana sinkron | SRD 9, D05 | feat/ui-kit-komponen-lanjut | Lulus (Alin) |
 | 2026-12-30 | Gana | chore | Pustaka Riverpod, go_router, dan Drift terpasang di aplikasi mobile beserta `ProviderScope` dan rute awal | TEK-1 | chore/TEK-1-pasang-pustaka-mobile | Lulus (Zamil) |
 | 2026-12-30 | Agent Alin | feat | Komponen dasar `ui_kit`: tombol, kolom isian (teks, angka, sandi, tanggal, pilihan), kartu, chip status, ikon, serta format rupiah, berat, dan tanggal | SRD 9 | feat/ui-kit-komponen-dasar | Lulus (Alin) |
+| 2026-12-30 | Agent Naya | feat | Migrasi basis data: akun, kapal, pelayaran, tangkapan, penjualan, perbekalan, biaya, perawatan, keterlambatan, dan hak akun aplikasi | SRD 8, D01, SEC-4 | feat/skema-basis-data | Belum |
 | 2026-12-30 | Agent Alin | feat | Paket `ui_kit`: warna, huruf, jarak, sudut, dan tema terang yang sama dengan Figma, untuk mobile dan web admin | SRD 9 | feat/ui-kit-token | Lulus (Alin) |
 | 2026-12-29 | Gana | chore | Cadangan otomatis dan transfer perangkat Android dimatikan agar antrean lokal tidak pulih di perangkat lain | SEC-10 | chore/SEC-10-matikan-cadangan | Lulus (Zamil) |
 | 2026-12-29 | Asisten setup | chore | CI untuk tiap PR: backend, frontend, kontrak, keamanan, dan `ci-gate`; Dependabot mingguan | SRD 12 | chore/ci | Belum |
