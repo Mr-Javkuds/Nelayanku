@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nelayanku_web/data/sesi.dart';
+import 'package:nelayanku_web/data/galat.dart';
 import 'package:nelayanku_web/fitur/akun/halaman_masuk.dart';
 import 'package:nelayanku_web/fitur/beranda/halaman_beranda.dart';
 import 'package:ui_kit/ui_kit.dart';
@@ -116,7 +116,7 @@ void main() {
     ('GALAT_SERVER', 'Terjadi gangguan. Coba lagi nanti.'),
   ]) {
     testWidgets('$kode tampil dan boleh dicoba lagi', (tester) async {
-      layanan.galat = GalatSesi(kode: kode, pesan: pesan);
+      layanan.galat = GalatLayanan(kode: kode, pesan: pesan);
       await bukaWeb(tester, layanan);
       await isiDanMasuk(tester);
 
@@ -142,7 +142,7 @@ void main() {
   });
 
   testWidgets('pesan kolom dari server tampil di kolomnya', (tester) async {
-    layanan.galat = const GalatSesi(
+    layanan.galat = const GalatLayanan(
       kode: 'KOLOM_KOSONG',
       pesan: 'Nama pengguna dan kata sandi wajib diisi.',
       kolom: {'kata_sandi': 'Kata sandi wajib diisi.'},
@@ -157,7 +157,7 @@ void main() {
     tester,
   ) async {
     const pesan = 'Akun terkunci sementara. Coba lagi dalam 15 menit.';
-    layanan.galat = const GalatSesi(kode: 'AKUN_TERKUNCI', pesan: pesan);
+    layanan.galat = const GalatLayanan(kode: 'AKUN_TERKUNCI', pesan: pesan);
     await bukaWeb(tester, layanan);
     await isiDanMasuk(tester);
 
@@ -196,7 +196,7 @@ void main() {
   });
 
   testWidgets('aman di layar sempit dengan huruf dibesarkan', (tester) async {
-    layanan.galat = const GalatSesi(
+    layanan.galat = const GalatLayanan(
       kode: 'AKUN_TERKUNCI',
       pesan: 'Akun terkunci sementara. Coba lagi dalam 15 menit.',
     );
