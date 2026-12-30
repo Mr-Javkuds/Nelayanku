@@ -1,0 +1,84 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nelayanku_web/app/rute.dart';
+import 'package:nelayanku_web/data/sesi.dart';
+import 'package:nelayanku_web/fitur/akun/halaman_masuk.dart';
+import 'package:nelayanku_web/fitur/beranda/halaman_beranda.dart';
+
+import 'bantuan.dart';
+
+void main() {
+  late LayananSesiPalsu layanan;
+
+  setUp(() => layanan = LayananSesiPalsu());
+
+  for (final alamat in ['/', ruteBeranda]) {
+    testWidgets('belum masuk: $alamat dialihkan ke halaman masuk', (
+      tester,
+    ) async {
+      final wadah = await bukaWeb(tester, layanan);
+      wadah.read(ruterProvider).go(alamat);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(HalamanMasuk), findsOneWidget);
+      expect(find.byType(HalamanBeranda), findsNothing);
+    });
+  }
+
+  for (final alamat in ['/', ruteMasuk]) {
+    testWidgets('sudah masuk: $alamat dialihkan ke Beranda', (tester) async {
+      final wadah = await bukaWeb(tester, layanan);
+      await wadah
+          .read(sesiProvider.notifier)
+          .masuk(namaPengguna: 'admin.sistem', kataSandi: 'sandi contoh');
+      await tester.pumpAndSettle();
+      wadah.read(ruterProvider).go(alamat);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(HalamanBeranda), findsOneWidget);
+    });
+  }
+
+  testWidgets('alamat tidak dikenal punya halaman sendiri', (tester) async {
+    final wadah = await bukaWeb(tester, layanan);
+    wadah.read(ruterProvider).go('/tidak-ada');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Halaman tidak ditemukan'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  group('keluar', () {
+    Future<void> masukLaluKeluar(
+      WidgetTester tester, {
+      GalatSesi? galat,
+    }) async {
+      final wadah = await bukaWeb(tester, layanan);
+      await wadah
+          .read(sesiProvider.notifier)
+          .masuk(namaPengguna: 'admin.sistem', kataSandi: 'sandi contoh');
+      await tester.pumpAndSettle();
+      layanan.galat = galat;
+      await tester.tap(find.text('Keluar'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    testWidgets('berhasil: kembali ke halaman masuk', (tester) async {
+      await masukLaluKeluar(tester);
+
+      expect(layanan.jumlahKeluar, 1);
+      expect(find.byType(HalamanMasuk), findsOneWidget);
+    });
+
+    testWidgets('gagal: tetap di Beranda dan pesannya tampil', (tester) async {
+      const pesan = 'Terjadi gangguan. Coba lagi nanti.';
+      await masukLaluKeluar(
+        tester,
+        galat: const GalatSesi(kode: 'GALAT_SERVER', pesan: pesan),
+      );
+
+      expect(find.byType(HalamanBeranda), findsOneWidget);
+      expect(find.text(pesan), findsOneWidget);
+    });
+  });
+}

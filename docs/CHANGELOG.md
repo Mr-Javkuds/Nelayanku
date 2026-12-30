@@ -25,6 +25,7 @@ Catatan perubahan yang dikerjakan tiap agent. Entri terbaru di atas.
 
 | Tanggal | Agent | Jenis | Perubahan | ID | Cabang | Uji |
 |---|---|---|---|---|---|---|
+| 2026-12-30 | Agent Alin | feat | Kerangka web admin dan halaman login (ADM-01): pesan galat, akun terkunci, dan pengalihan bila belum masuk; login masih memakai data tiruan | SRS-F01, SEC-7, TEK-2 | feat/F01-web-login | Lulus (Alin) |
 | 2026-12-30 | Addin | feat | Aplikasi mobile menampilkan halaman sesuai peran: belum masuk ke halaman masuk, Nelayan dan Pengelola ke berandanya masing-masing; isi halaman masih sementara | F01, SYS-AUTH-1, SYS-AUTH-5 | feat/F01-rute-per-peran | Lulus (Zamil) |
 | 2026-12-30 | Gana | feat | Basis data lokal Drift, tabel antrean sinkronisasi operasi `POST /sync`, dan provider database di aplikasi mobile | F16 | feat/F16-tabel-antrean | Lulus (Zamil) |
 | 2026-12-30 | Gana | fix | Titik di luar angka saat menempel berat, misalnya `Maks. 50 kg` dan `400 kg.`, tidak lagi dianggap titik desimal | SRD 9 | fix/ui-kit-tempel-angka | Lulus (Zamil) |
