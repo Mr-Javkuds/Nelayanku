@@ -10,9 +10,11 @@ import 'package:test/test.dart';
 KlienLogin _klienTiruan(
   Future<http.Response> Function(http.Request) handler, {
   String alamat = 'https://api.nelayanku.example',
+  PlatformLogin platform = PlatformLogin.android,
   Duration batasWaktu = const Duration(seconds: 5),
 }) => KlienLogin(
   alamatServer: alamat,
+  platform: platform,
   httpClient: MockClient(handler),
   batasWaktu: batasWaktu,
 );
@@ -142,6 +144,22 @@ void main() {
       JenisGalatKomunikasi.jawabanTidakSah,
       200,
     ),
+    (
+      '200 token kosong di Android',
+      _klienTiruan(
+        (_) async => http.Response(
+          jsonEncode({
+            'token': '   ',
+            'peran': 'NELAYAN',
+            'id_kapal': '7b0c6c1e-3f55-4f0e-9a35-0d5a2f1c1001',
+            'kedaluwarsa': '2026-12-22T02:30:00Z',
+          }),
+          200,
+        ),
+      ),
+      JenisGalatKomunikasi.jawabanTidakSah,
+      200,
+    ),
   ];
 
   for (final (nama, klien, jenis, status) in kasusKomunikasi) {
@@ -186,6 +204,146 @@ void main() {
         expect(g.pesan, isNot(contains(sandi)));
         expect(g.toString(), isNot(contains(sandi)));
       }
+    },
+  );
+
+  test(
+    'login Web mengirim WEB, terima tanpa token, abaikan token server',
+    () async {
+      late http.Request terkirim;
+      for (final isi in [
+        {
+          'peran': 'ADMIN',
+          'id_kapal': null,
+          'kedaluwarsa': '2026-12-22T02:30:00Z',
+        },
+        {
+          'token': 'token-tidak-boleh-disimpan-web',
+          'peran': 'ADMIN',
+          'id_kapal': null,
+          'kedaluwarsa': '2026-12-22T02:30:00Z',
+        },
+      ]) {
+        final klien = _klienTiruan(platform: PlatformLogin.web, (req) async {
+          terkirim = req;
+          return http.Response(jsonEncode(isi), 200);
+        });
+        final hasil = await klien.login(
+          namaPengguna: 'admin',
+          kataSandi: 'sandi',
+        );
+        expect(jsonDecode(terkirim.body)['platform'], 'WEB');
+        expect(hasil.token, isNull);
+        expect(hasil.peran, Peran.admin);
+        expect(hasil.idKapal, isNull);
+      }
+    },
+  );
+
+  test('logout Android mengirim Bearer tanpa header anti-CSRF', () async {
+    late http.Request terkirim;
+    final klien = _klienTiruan((req) async {
+      terkirim = req;
+      return http.Response('', 204);
+    });
+
+    await klien.logout(token: 'token-android-123');
+    expect(terkirim.method, 'POST');
+    expect(
+      terkirim.url.toString(),
+      'https://api.nelayanku.example/api/v1/auth/logout',
+    );
+    expect(terkirim.headers['Authorization'], 'Bearer token-android-123');
+    expect(
+      terkirim.headers.keys.map((k) => k.toLowerCase()),
+      isNot(contains('x-nelayanku-web')),
+    );
+  });
+
+  test('logout Web mengirim X-NelayanKU-Web tanpa Authorization', () async {
+    late http.Request terkirim;
+    final klien = _klienTiruan(platform: PlatformLogin.web, (req) async {
+      terkirim = req;
+      return http.Response('', 204);
+    });
+
+    await klien.logout(token: 'token-diabaikan');
+    expect(terkirim.method, 'POST');
+    expect(
+      terkirim.url.toString(),
+      'https://api.nelayanku.example/api/v1/auth/logout',
+    );
+    expect(terkirim.headers['X-NelayanKU-Web'], '1');
+    expect(
+      terkirim.headers.keys.map((k) => k.toLowerCase()),
+      isNot(contains('authorization')),
+    );
+  });
+
+  test(
+    'logout Android tanpa token ditolak tanpa permintaan jaringan',
+    () async {
+      var dipanggil = 0;
+      final klien = _klienTiruan((_) async {
+        dipanggil++;
+        return http.Response('', 204);
+      });
+
+      for (final token in [null, '', '   ']) {
+        await expectLater(
+          () => klien.logout(token: token),
+          throwsA(isA<GalatPermintaan>()),
+        );
+      }
+      expect(dipanggil, 0);
+    },
+  );
+
+  test('logout 401 menjadi GalatServer tanpa membocorkan rahasia', () async {
+    const token = 'token-rahasia-logout-123';
+    final isiMentah = jsonEncode({
+      'kode': 'SESI_HABIS',
+      'pesan': 'Sesi berakhir. Silakan login lagi.',
+      'kolom': <String, String>{},
+      'id_permintaan': 'req-rahasia-99',
+    });
+    final klien = _klienTiruan((_) async => http.Response(isiMentah, 401));
+
+    try {
+      await klien.logout(token: token);
+      fail('Harusnya melempar GalatServer');
+    } on GalatServer catch (g) {
+      expect(g.status, 401);
+      expect(g.kode, 'SESI_HABIS');
+      expect(g.pesan, 'Sesi berakhir. Silakan login lagi.');
+      expect(g.pesan, isNot(contains(token)));
+      expect(g.pesan, isNot(contains('req-rahasia-99')));
+      expect(g.toString(), isNot(contains(token)));
+      expect(g.toString(), isNot(contains(isiMentah)));
+    }
+  });
+
+  test(
+    'logout status 2xx selain 204 ditolak tanpa membocorkan isi mentah',
+    () async {
+      const isiMentah = 'isi-mentah-rahasia-555';
+      final klien = _klienTiruan(
+        platform: PlatformLogin.web,
+        (_) async => http.Response(isiMentah, 200),
+      );
+      await expectLater(
+        () => klien.logout(),
+        throwsA(
+          isA<GalatKomunikasi>()
+              .having(
+                (g) => g.jenis,
+                'jenis',
+                JenisGalatKomunikasi.jawabanTidakSah,
+              )
+              .having((g) => g.status, 'status', 200)
+              .having((g) => g.pesan, 'pesan', isNot(contains(isiMentah))),
+        ),
+      );
     },
   );
 }

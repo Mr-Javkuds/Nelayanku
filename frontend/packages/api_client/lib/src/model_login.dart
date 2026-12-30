@@ -1,5 +1,13 @@
 enum Peran { nelayan, pengelola, admin }
 
+enum PlatformLogin {
+  android('ANDROID'),
+  web('WEB');
+
+  const PlatformLogin(this.nilai);
+  final String nilai;
+}
+
 class JawabanLogin {
   const JawabanLogin({
     required this.token,
@@ -8,14 +16,19 @@ class JawabanLogin {
     required this.kedaluwarsa,
   });
 
-  final String token;
+  final String? token;
   final Peran peran;
   final String? idKapal;
   final DateTime kedaluwarsa;
 
-  factory JawabanLogin.dariJson(Map<String, dynamic> json) {
-    final token = json['token'] as String;
-    if (token.isEmpty) {
+  factory JawabanLogin.dariJson(
+    Map<String, dynamic> json, {
+    required PlatformLogin platform,
+  }) {
+    final token = platform == PlatformLogin.web
+        ? null
+        : json['token'] as String;
+    if (token != null && token.trim().isEmpty) {
       throw const FormatException('Token kosong.');
     }
     return JawabanLogin(
