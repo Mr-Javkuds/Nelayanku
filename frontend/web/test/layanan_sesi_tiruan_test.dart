@@ -29,6 +29,15 @@ void main() {
     expect(await kodeGalat('tidak.ada', 'sandi contoh'), 'KREDENSIAL_SALAH');
   });
 
+  test('login selalu ditolak di build rilis', () async {
+    layanan = LayananSesiTiruan(jeda: Duration.zero, rilis: true);
+
+    expect(
+      await kodeGalat('admin.sistem', 'sandi contoh'),
+      'LOGIN_BELUM_TERSEDIA',
+    );
+  });
+
   test('gagal kelima mengunci akun selama 15 menit', () async {
     for (var i = 1; i <= 4; i++) {
       expect(await kodeGalat('admin.sistem', 'salah'), 'KREDENSIAL_SALAH');

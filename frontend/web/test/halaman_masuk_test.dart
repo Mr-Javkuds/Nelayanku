@@ -89,6 +89,27 @@ void main() {
     expect(layanan.masukTerkirim, isEmpty);
   });
 
+  for (final (panjang, diterima) in [
+    (3, false),
+    (4, true),
+    (50, true),
+    (51, false),
+  ]) {
+    testWidgets('nama pengguna $panjang karakter', (tester) async {
+      await bukaWeb(tester, layanan);
+      await tester.enterText(kolomNama, 'a' * panjang);
+      await tester.enterText(kolomSandi, 'sandi contoh');
+      await tester.tap(tombolMasuk);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Nama pengguna harus 4–50 karakter.'),
+        diterima ? findsNothing : findsOneWidget,
+      );
+      expect(layanan.masukTerkirim, hasLength(diterima ? 1 : 0));
+    });
+  }
+
   for (final (kode, pesan) in [
     ('KREDENSIAL_SALAH', 'Nama pengguna atau kata sandi salah'),
     ('PLATFORM_TIDAK_SESUAI', 'Gunakan aplikasi yang sesuai untuk peran Anda.'),

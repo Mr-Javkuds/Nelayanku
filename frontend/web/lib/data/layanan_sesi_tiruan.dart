@@ -1,13 +1,17 @@
+import 'package:flutter/foundation.dart';
+
 import 'sesi.dart';
 
 /// Pengganti server selama API login belum tersambung.
 ///
 /// Tidak memeriksa sandi sungguhan: `admin.sistem` diterima dengan sandi apa
-/// pun yang panjangnya minimal 8. Hapus berkas ini setelah API tersambung.
+/// pun yang panjangnya minimal 8. Karena itu login selalu ditolak di build
+/// rilis. Hapus berkas ini setelah API tersambung.
 class LayananSesiTiruan implements LayananSesi {
   LayananSesiTiruan({
     this.jeda = const Duration(milliseconds: 600),
     this.jam = DateTime.now,
+    this.rilis = kReleaseMode,
   });
 
   static const _admin = 'admin.sistem';
@@ -26,6 +30,7 @@ class LayananSesiTiruan implements LayananSesi {
   /// Meniru waktu tunggu jaringan.
   final Duration jeda;
   final DateTime Function() jam;
+  final bool rilis;
 
   int _gagal = 0;
   DateTime? _terkunciHingga;
@@ -35,6 +40,12 @@ class LayananSesiTiruan implements LayananSesi {
     required String namaPengguna,
     required String kataSandi,
   }) async {
+    if (rilis) {
+      throw const GalatSesi(
+        kode: 'LOGIN_BELUM_TERSEDIA',
+        pesan: 'Login belum tersedia di versi ini.',
+      );
+    }
     await Future<void>.delayed(jeda);
 
     final terkunciHingga = _terkunciHingga;

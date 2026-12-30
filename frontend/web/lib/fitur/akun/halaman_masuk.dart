@@ -35,16 +35,19 @@ class _HalamanMasukState extends ConsumerState<HalamanMasuk> {
 
     final namaPengguna = _namaPengguna.text.trim();
     final kataSandi = _kataSandi.text;
-    final kosong = {
-      if (namaPengguna.isEmpty) 'nama_pengguna': 'Nama pengguna wajib diisi.',
+    final galatIsian = {
+      if (namaPengguna.isEmpty)
+        'nama_pengguna': 'Nama pengguna wajib diisi.'
+      else if (namaPengguna.length < 4 || namaPengguna.length > 50)
+        'nama_pengguna': 'Nama pengguna harus 4–50 karakter.',
       if (kataSandi.isEmpty) 'kata_sandi': 'Kata sandi wajib diisi.',
     };
     setState(() {
       _galat = null;
-      _galatKolom = kosong;
-      _memuat = kosong.isEmpty;
+      _galatKolom = galatIsian;
+      _memuat = galatIsian.isEmpty;
     });
-    if (kosong.isNotEmpty) return;
+    if (galatIsian.isNotEmpty) return;
 
     GalatSesi? galat;
     try {
