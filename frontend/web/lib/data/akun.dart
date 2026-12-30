@@ -58,6 +58,20 @@ class Akun {
 /// Satu halaman daftar akun. [kursorBerikutnya] kosong di halaman terakhir.
 typedef HalamanAkun = ({List<Akun> akun, String? kursorBerikutnya});
 
+/// Jumlah semua akun, tidak terpengaruh pencarian atau halaman.
+///
+/// [nelayanAktif] adalah akun Nelayan yang tidak dinonaktifkan, termasuk yang
+/// sedang terkunci.
+typedef RingkasanAkun = ({
+  int nelayan,
+  int nelayanAktif,
+  int pengelola,
+  int admin,
+  int aktif,
+  int nonaktif,
+  int terkunci,
+});
+
 /// Kapal yang bisa ditautkan ke akun Nelayan.
 typedef PilihanKapal = ({
   String id,
@@ -107,6 +121,8 @@ abstract interface class LayananAkun {
   /// [cari] adalah bagian dari nama pengguna.
   Future<HalamanAkun> daftar({String cari = '', String? kursor});
 
+  Future<RingkasanAkun> ringkasan();
+
   Future<Akun> lihat(String id);
 
   Future<void> buat(AkunBaru akun);
@@ -133,6 +149,10 @@ final daftarAkunProvider = FutureProvider.autoDispose
         () => layanan.daftar(cari: permintaan.cari, kursor: permintaan.kursor),
       );
     }, retry: _tanpaUlang);
+
+final ringkasanAkunProvider = FutureProvider.autoDispose<RingkasanAkun>((ref) {
+  return kirim(ref.watch(layananAkunProvider).ringkasan);
+}, retry: _tanpaUlang);
 
 final akunProvider = FutureProvider.autoDispose.family<Akun, String>((ref, id) {
   final layanan = ref.watch(layananAkunProvider);

@@ -17,6 +17,31 @@ void main() {
     expect(jumlah, 1);
   });
 
+  testWidgets('kartu angka memakai warna nadanya', (tester) async {
+    await pasang(
+      tester,
+      Column(
+        children: [
+          for (final nada in NadaAngka.values)
+            KartuAngka(
+              ikon: Ikon.lock,
+              nilai: '${nada.index}',
+              label: nada.name,
+              nada: nada,
+            ),
+        ],
+      ),
+      skalaHuruf: 2,
+    );
+
+    for (final nada in NadaAngka.values) {
+      final angka = tester.widget<Text>(find.text('${nada.index}'));
+      expect(angka.style!.color, nada.tulisan);
+      expect(find.text(nada.name), findsOneWidget);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('chip selalu bertuliskan statusnya', (tester) async {
     await pasang(
       tester,
