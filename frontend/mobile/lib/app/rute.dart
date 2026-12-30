@@ -9,6 +9,23 @@ import 'peran.dart';
 
 const String ruteMasuk = '/masuk';
 
+/// Alamat dan judul halaman tiap tab. Urutannya sama dengan `TujuanMenu`.
+const tabNelayan = [
+  ('beranda', 'Beranda'),
+  ('pelayaran', 'Pelayaran'),
+  ('tangkapan', 'Tangkapan'),
+  ('catatan', 'Catatan'),
+  ('sinkron', 'Sinkron'),
+];
+const tabPengelola = [
+  ('beranda', 'Beranda'),
+  ('pelayaran', 'Pelayaran'),
+  // Di tab bawah tertulis "Terlambat", judul halamannya "Keterlambatan".
+  ('terlambat', 'Keterlambatan'),
+  ('laporan', 'Laporan'),
+  ('kapal', 'Kapal'),
+];
+
 /// Router aplikasi. Pengalihan dihitung ulang setiap kali peran berubah.
 final ruterProvider = Provider<GoRouter>((ref) {
   final ruter = GoRouter(
@@ -20,17 +37,24 @@ final ruterProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(path: ruteMasuk, builder: (_, _) => const HalamanMasuk()),
-      _ruteNelayan('beranda', 'Beranda'),
-      _ruteNelayan('pelayaran', 'Pelayaran'),
-      _ruteNelayan('tangkapan', 'Tangkapan'),
-      _ruteNelayan('catatan', 'Catatan'),
-      _ruteNelayan('sinkron', 'Sinkron'),
-      _rutePengelola('beranda', 'Beranda'),
-      _rutePengelola('pelayaran', 'Pelayaran'),
-      // Di tab bawah tertulis "Terlambat", judul halamannya "Keterlambatan".
-      _rutePengelola('terlambat', 'Keterlambatan'),
-      _rutePengelola('laporan', 'Laporan'),
-      _rutePengelola('kapal', 'Kapal'),
+      for (final (urutan, (tab, judul)) in tabNelayan.indexed)
+        GoRoute(
+          path: '/nelayan/$tab',
+          builder: (context, _) => HalamanNelayan(
+            judul: judul,
+            tabAktif: urutan,
+            onPilihTab: (i) => context.go('/nelayan/${tabNelayan[i].$1}'),
+          ),
+        ),
+      for (final (urutan, (tab, judul)) in tabPengelola.indexed)
+        GoRoute(
+          path: '/pengelola/$tab',
+          builder: (context, _) => HalamanPengelola(
+            judul: judul,
+            tabAktif: urutan,
+            onPilihTab: (i) => context.go('/pengelola/${tabPengelola[i].$1}'),
+          ),
+        ),
     ],
     errorBuilder: (context, state) => const HalamanTidakDitemukan(),
   );
@@ -48,16 +72,6 @@ String? alihkan(Peran? peran, String alamat) {
   final awalan = '/${peran.name}/';
   return alamat.startsWith(awalan) ? null : '${awalan}beranda';
 }
-
-GoRoute _ruteNelayan(String tab, String judul) => GoRoute(
-  path: '/nelayan/$tab',
-  builder: (_, _) => HalamanNelayan(judul: judul),
-);
-
-GoRoute _rutePengelola(String tab, String judul) => GoRoute(
-  path: '/pengelola/$tab',
-  builder: (_, _) => HalamanPengelola(judul: judul),
-);
 
 /// Halaman fallback saat rute yang dibuka tidak terdaftar.
 class HalamanTidakDitemukan extends StatelessWidget {
