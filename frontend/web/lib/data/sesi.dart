@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'galat.dart';
+import 'layanan_sesi_server.dart';
 import 'layanan_sesi_tiruan.dart';
 
 /// Login dan logout web admin (API-1, API-11).
@@ -9,37 +10,57 @@ import 'layanan_sesi_tiruan.dart';
 /// pernah dikembalikan ke sini. Penolakan server dilempar sebagai
 /// [GalatLayanan].
 abstract interface class LayananSesi {
-  Future<void> masuk({required String namaPengguna, required String kataSandi});
+  /// Mengembalikan nama lengkap Admin.
+  Future<String> masuk({
+    required String namaPengguna,
+    required String kataSandi,
+  });
+
+  /// Nama lengkap Admin yang sesinya masih berlaku, atau `null` bila perlu
+  /// login lagi.
+  Future<String?> pulihkan();
 
   Future<void> keluar();
 }
 
-/// Masih data tiruan. Ganti di sini setelah `api_client` tersedia.
-final layananSesiProvider = Provider<LayananSesi>((ref) => LayananSesiTiruan());
+/// Menyala dengan `--dart-define=PAKAI_SERVER=true`. Bawaannya data tiruan,
+/// karena server belum tersedia.
+const _pakaiServer = bool.fromEnvironment('PAKAI_SERVER');
 
-/// Nama Admin di bar atas. Masih tiruan, nanti dibaca dari `GET /auth/saya`.
-final namaAdminProvider = Provider<String>((ref) => 'Admin Sistem');
+final layananSesiProvider = Provider<LayananSesi>(
+  (ref) => _pakaiServer ? LayananSesiServer() : LayananSesiTiruan(),
+);
 
-/// `true` bila Admin sudah masuk.
-final sesiProvider = NotifierProvider<SesiNotifier, bool>(SesiNotifier.new);
+/// Nama lengkap Admin yang sudah masuk, atau `null` bila belum.
+final sesiProvider = NotifierProvider<SesiNotifier, String?>(SesiNotifier.new);
 
-class SesiNotifier extends Notifier<bool> {
+class SesiNotifier extends Notifier<String?> {
   @override
-  bool build() => false;
+  String? build() => null;
+
+  /// Dipanggil sekali saat web dibuka, supaya muat ulang halaman tidak
+  /// meminta login lagi.
+  Future<void> pulihkan() async {
+    try {
+      final nama = await ref.read(layananSesiProvider).pulihkan();
+      if (ref.mounted) state = nama;
+    } on Exception {
+      // Halaman masuk tetap tampil. Gangguannya diberitahukan saat login.
+    }
+  }
 
   Future<void> masuk({
     required String namaPengguna,
     required String kataSandi,
   }) async {
     final layanan = ref.read(layananSesiProvider);
-    await kirim(
+    state = await kirim(
       () => layanan.masuk(namaPengguna: namaPengguna, kataSandi: kataSandi),
     );
-    state = true;
   }
 
   Future<void> keluar() async {
     await kirim(ref.read(layananSesiProvider).keluar);
-    state = false;
+    state = null;
   }
 }

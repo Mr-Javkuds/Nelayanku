@@ -42,6 +42,38 @@ void main() {
     });
   }
 
+  group('muat ulang halaman', () {
+    Future<void> bukaLangsung(WidgetTester tester, String alamat) async {
+      tester.platformDispatcher.defaultRouteNameTestValue = alamat;
+      addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+      await bukaWeb(tester, layanan);
+    }
+
+    testWidgets('sesi masih berlaku: tetap di alamatnya', (tester) async {
+      layanan.sesiTersimpan = 'Admin Sistem';
+      await bukaLangsung(tester, ruteAkun);
+
+      expect(find.byType(HalamanDaftarAkun), findsOneWidget);
+      expect(layanan.masukTerkirim, isEmpty);
+    });
+
+    testWidgets('sesi habis: halaman masuk', (tester) async {
+      await bukaLangsung(tester, ruteAkun);
+
+      expect(find.byType(HalamanMasuk), findsOneWidget);
+    });
+
+    testWidgets('server terganggu: halaman masuk', (tester) async {
+      layanan
+        ..sesiTersimpan = 'Admin Sistem'
+        ..galat = GalatLayanan.gangguan;
+      await bukaLangsung(tester, ruteAkun);
+
+      expect(find.byType(HalamanMasuk), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   testWidgets('alamat tidak dikenal punya halaman sendiri', (tester) async {
     final wadah = await bukaWeb(tester, layanan);
     wadah.read(ruterProvider).go('/tidak-ada');

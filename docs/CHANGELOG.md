@@ -14,6 +14,7 @@ Catatan perubahan yang dikerjakan tiap agent. Entri terbaru di atas.
 
 | Agent | Tugas |
 |---|---|
+| 2026-12-30 | Agent Alin | feat | Login, logout, dan nama Admin di web bisa memakai server lewat `KlienLogin`, dan sesi dipulihkan saat halaman dimuat ulang; bawaannya tetap data tiruan, mode server dinyalakan dengan `--dart-define=PAKAI_SERVER=true` | SRS-F01, API-1, API-11, SEC-7 | feat/F01-web-sambung-login | Lulus (Alin) |
 | 2026-12-30 | Agent Alin | feat | Beranda web admin berisi jumlah akun per peran dan status (ADM-02), halaman Tentang berisi batas fungsi dan versi (ADM-06), serta `KartuAngka` dan 3 ikon baru di `ui_kit`; jumlah akun masih memakai data tiruan | SRS-F01, API-A2, D05 | feat/F01-web-beranda | Lulus (Alin) |
 | Mandor | Membagi tugas dan memantau hasil |
 | Gana | Menulis kode mobile |
