@@ -10,7 +10,7 @@ Aplikasi Android untuk Nelayan dan Pengelola.
 
 ## Menjalankan dan membangun
 
-Flavor wajib disebut lewat `--flavor`. Tiap flavor terpasang sebagai aplikasi terpisah di HP.
+Tanpa `--flavor`, yang dipakai adalah `dev`. Build rilis wajib memakai `--flavor prod` atau `--flavor staging`, karena tanpa flavor hasilnya `dev` yang mengizinkan HTTP. Tiap flavor terpasang sebagai aplikasi terpisah di HP.
 
 | Flavor | `applicationId` | Nama di HP | Alamat server |
 |---|---|---|---|

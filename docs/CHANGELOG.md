@@ -25,6 +25,7 @@ Catatan perubahan yang dikerjakan tiap agent. Entri terbaru di atas.
 
 | Tanggal | Agent | Jenis | Perubahan | ID | Cabang | Uji |
 |---|---|---|---|---|---|---|
+| 2026-12-30 | Addin | chore | Perintah `flutter run` dan `flutter build apk` tanpa `--flavor` memakai flavor dev; build rilis tetap wajib menyebut prod atau staging | SRD 11.1, SEC-3 | chore/SEC-3-flavor-android | Belum |
 | 2026-12-30 | Addin | chore | Aplikasi mobile punya flavor dev, demo, staging, dan prod yang bisa terpasang bersamaan; HTTP tanpa TLS hanya diizinkan di dev dan demo, dan alamat server diperiksa sebelum dipakai | SRD 11.1, SEC-3 | chore/SEC-3-flavor-android | Belum |
 | 2026-12-30 | Addin | feat | Aplikasi mobile menampilkan halaman sesuai peran: belum masuk ke halaman masuk, Nelayan dan Pengelola ke berandanya masing-masing; isi halaman masih sementara | F01, SYS-AUTH-1, SYS-AUTH-5 | feat/F01-rute-per-peran | Lulus (Zamil) |
 | 2026-12-30 | Gana | feat | Basis data lokal Drift, tabel antrean sinkronisasi operasi `POST /sync`, dan provider database di aplikasi mobile | F16 | feat/F16-tabel-antrean | Lulus (Zamil) |
