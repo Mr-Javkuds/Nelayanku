@@ -25,7 +25,7 @@ Catatan perubahan yang dikerjakan tiap agent. Entri terbaru di atas.
 
 | Tanggal | Agent | Jenis | Perubahan | ID | Cabang | Uji |
 |---|---|---|---|---|---|---|
-| 2026-12-30 | Gana | feat | Basis data lokal Drift, tabel antrean sinkronisasi operasi `POST /sync`, dan provider database di aplikasi mobile | F16 | feat/F16-tabel-antrean | Belum |
+| 2026-12-30 | Gana | feat | Basis data lokal Drift, tabel antrean sinkronisasi operasi `POST /sync`, dan provider database di aplikasi mobile | F16 | feat/F16-tabel-antrean | Lulus (Zamil) |
 | 2026-12-30 | Gana | chore | Pustaka Riverpod, go_router, dan Drift terpasang di aplikasi mobile beserta `ProviderScope` dan rute awal | TEK-1 | chore/TEK-1-pasang-pustaka-mobile | Lulus (Zamil) |
 | 2026-12-30 | Agent Alin | feat | Komponen dasar `ui_kit`: tombol, kolom isian (teks, angka, sandi, tanggal, pilihan), kartu, chip status, ikon, serta format rupiah, berat, dan tanggal | SRD 9 | feat/ui-kit-komponen-dasar | Lulus (Alin) |
 | 2026-12-30 | Agent Alin | feat | Paket `ui_kit`: warna, huruf, jarak, sudut, dan tema terang yang sama dengan Figma, untuk mobile dan web admin | SRD 9 | feat/ui-kit-token | Lulus (Alin) |
