@@ -25,6 +25,8 @@ Catatan perubahan yang dikerjakan tiap agent. Entri terbaru di atas.
 
 | Tanggal | Agent | Jenis | Perubahan | ID | Cabang | Uji |
 |---|---|---|---|---|---|---|
+| 2026-12-30 | Addin | chore | Perintah `flutter run` dan `flutter build apk` tanpa `--flavor` memakai flavor dev; build rilis tetap wajib menyebut prod atau staging | SRD 11.1, SEC-3 | chore/SEC-3-flavor-android | Lulus (Zamil) |
+| 2026-12-30 | Addin | chore | Aplikasi mobile punya flavor dev, demo, staging, dan prod yang bisa terpasang bersamaan; HTTP tanpa TLS hanya diizinkan di dev dan demo, dan alamat server diperiksa sebelum dipakai | SRD 11.1, SEC-3 | chore/SEC-3-flavor-android | Lulus (Zamil) |
 | 2026-12-30 | Agent Alin | feat | Menu samping web admin, daftar akun dengan pencarian (ADM-03), dan detail akun (ADM-05): reset sandi dengan batas 72 byte, ubah tautan kapal, nonaktifkan, dan aktifkan lagi; ikon di kolom isian `ui_kit` menjadi 24; akun masih memakai data tiruan | SRS-F01, SEC-9, API-A1, API-A2 | feat/F01-web-daftar-akun | Lulus (Alin) |
 | 2026-12-30 | Gana | feat | Klien login mendukung pilihan platform Android dan web serta logout (`POST /auth/logout`) di paket `api_client` | F01, API-1, API-11, SEC-7 | feat/F01-klien-login-web | Lulus (Zamil) |
 | 2026-12-30 | Addin | feat | Halaman Nelayan dan Pengelola memakai bar atas dan menu bawah lima tab dari design system; menekan tab membuka halamannya, dan tema terang terpasang di aplikasi mobile | F01, SYS-AUTH-1 | feat/F01-navigasi-mobile | Lulus (Zamil) |
