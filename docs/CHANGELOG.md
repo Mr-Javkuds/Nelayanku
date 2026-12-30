@@ -25,6 +25,7 @@ Catatan perubahan yang dikerjakan tiap agent. Entri terbaru di atas.
 
 | Tanggal | Agent | Jenis | Perubahan | ID | Cabang | Uji |
 |---|---|---|---|---|---|---|
+| 2026-12-30 | Agent Alin | feat | Beranda web admin berisi jumlah akun per peran dan status (ADM-02), halaman Tentang berisi batas fungsi dan versi (ADM-06), serta `KartuAngka` dan 3 ikon baru di `ui_kit`; jumlah akun masih memakai data tiruan | SRS-F01, API-A2, D05 | feat/F01-web-beranda | Lulus (Alin) |
 | 2026-12-30 | Gana | feat | Logika antrean sinkron lokal di aplikasi mobile: batas 100 operasi siap kirim, penahanan id_lokal ditolak, penerapan hasil server sebagian, perbaikan operasi ditolak dalam transaksi, dan daftar operasi ditolak | F16 | feat/F16-logika-antrean | Lulus (Zamil) |
 | 2026-12-30 | Agent Alin | feat | Halaman buat akun Nelayan dan Pengelola di web admin (ADM-04): kapal wajib untuk Nelayan, pesan galat per kolom, dan tombol "+ Buat akun" di daftar akun; masih memakai data tiruan | SRS-F01, SEC-9, API-A1, API-A2 | feat/F01-web-buat-akun | Lulus (Alin) |
 | 2026-12-30 | Addin | chore | Perintah `flutter run` dan `flutter build apk` tanpa `--flavor` memakai flavor dev; build rilis tetap wajib menyebut prod atau staging | SRD 11.1, SEC-3 | chore/SEC-3-flavor-android | Lulus (Zamil) |

@@ -126,6 +126,25 @@ class LayananAkunTiruan implements LayananAkun {
   }
 
   @override
+  Future<RingkasanAkun> ringkasan() async {
+    await _tunggu();
+    int jumlah(bool Function(Akun akun) cocok) => _akun.where(cocok).length;
+
+    return (
+      nelayan: jumlah((akun) => akun.peran == Peran.nelayan),
+      nelayanAktif: jumlah(
+        (akun) =>
+            akun.peran == Peran.nelayan && akun.status != StatusAkun.nonaktif,
+      ),
+      pengelola: jumlah((akun) => akun.peran == Peran.pengelola),
+      admin: jumlah((akun) => akun.peran == Peran.admin),
+      aktif: jumlah((akun) => akun.status == StatusAkun.aktif),
+      nonaktif: jumlah((akun) => akun.status == StatusAkun.nonaktif),
+      terkunci: jumlah((akun) => akun.status == StatusAkun.terkunci),
+    );
+  }
+
+  @override
   Future<Akun> lihat(String id) async {
     await _tunggu();
     return _akun[_posisi(id)];

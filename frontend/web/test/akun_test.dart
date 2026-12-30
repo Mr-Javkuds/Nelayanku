@@ -43,6 +43,7 @@ void main() {
     );
 
     await expectLater(layanan.daftar(), ditolak);
+    await expectLater(layanan.ringkasan(), ditolak);
     await expectLater(layanan.lihat(id), ditolak);
     await expectLater(layanan.pilihanKapal(), ditolak);
     await expectLater(
