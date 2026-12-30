@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nelayanku_web/data/galat.dart';
 import 'package:nelayanku_web/data/layanan_sesi_tiruan.dart';
-import 'package:nelayanku_web/data/sesi.dart';
 
 void main() {
   late DateTime sekarang;
@@ -15,7 +15,7 @@ void main() {
     try {
       await layanan.masuk(namaPengguna: nama, kataSandi: sandi);
       return null;
-    } on GalatSesi catch (galat) {
+    } on GalatLayanan catch (galat) {
       return galat.kode;
     }
   }

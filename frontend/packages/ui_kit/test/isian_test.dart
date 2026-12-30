@@ -33,6 +33,16 @@ void main() {
     expect(warnaGaris(tester), Warna.outlineVariant);
   });
 
+  testWidgets('ikon kanan tidak mengubah tinggi kolom', (tester) async {
+    await pasang(
+      tester,
+      IsianTeks(label: 'Cari', controller: controller, ikonKanan: Ikon.search),
+    );
+
+    expect(tester.widget<Icon>(find.byIcon(Ikon.search)).size, 24);
+    expect(tester.getSize(find.byType(TextField)).height, 52);
+  });
+
   testWidgets('galat menggantikan bantuan dan garis menjadi merah', (
     tester,
   ) async {

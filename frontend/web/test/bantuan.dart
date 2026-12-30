@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nelayanku_web/app/aplikasi.dart';
+import 'package:nelayanku_web/app/rute.dart';
+import 'package:nelayanku_web/data/akun.dart';
+import 'package:nelayanku_web/data/layanan_akun_tiruan.dart';
 import 'package:nelayanku_web/data/sesi.dart';
 
 /// Layanan yang jawabannya diatur dari tes.
@@ -37,10 +40,74 @@ class LayananSesiPalsu implements LayananSesi {
   }
 }
 
+/// Data tiruan tanpa jeda yang bisa digagalkan dan mencatat permintaannya.
+class LayananAkunPalsu extends LayananAkunTiruan {
+  LayananAkunPalsu({super.akun, super.barisPerHalaman})
+    : super(jeda: Duration.zero);
+
+  /// Isi untuk menggagalkan semua permintaan.
+  Exception? galat;
+
+  /// Isi untuk menahan reset sandi sampai diselesaikan tes.
+  Future<void>? tunggu;
+
+  final cariTerkirim = <String>[];
+
+  /// Perubahan yang diminta, misalnya `nonaktifkan`.
+  final perubahan = <String>[];
+
+  void _periksa() {
+    final galat = this.galat;
+    if (galat != null) throw galat;
+  }
+
+  @override
+  Future<HalamanAkun> daftar({String cari = '', String? kursor}) async {
+    cariTerkirim.add(cari);
+    _periksa();
+    return super.daftar(cari: cari, kursor: kursor);
+  }
+
+  @override
+  Future<Akun> lihat(String id) async {
+    _periksa();
+    return super.lihat(id);
+  }
+
+  @override
+  Future<void> resetSandi(String id, {required String sandiBaru}) async {
+    perubahan.add('reset $sandiBaru');
+    await tunggu;
+    _periksa();
+    return super.resetSandi(id, sandiBaru: sandiBaru);
+  }
+
+  @override
+  Future<void> ubahKapal(String id, {required String idKapal}) async {
+    perubahan.add('kapal');
+    _periksa();
+    return super.ubahKapal(id, idKapal: idKapal);
+  }
+
+  @override
+  Future<void> ubahAktif(String id, {required bool aktif}) async {
+    perubahan.add(aktif ? 'aktifkan' : 'nonaktifkan');
+    _periksa();
+    return super.ubahAktif(id, aktif: aktif);
+  }
+
+  @override
+  Future<List<PilihanKapal>> pilihanKapal() async {
+    _periksa();
+    return super.pilihanKapal();
+  }
+}
+
 /// Membuka web admin di layar 1440 x 900 dengan [layanan] palsu.
 Future<ProviderContainer> bukaWeb(
   WidgetTester tester,
   LayananSesi layanan, {
+  LayananAkun? akun,
   Size layar = const Size(1440, 900),
   double skalaHuruf = 1,
 }) async {
@@ -51,7 +118,10 @@ Future<ProviderContainer> bukaWeb(
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
   final wadah = ProviderContainer(
-    overrides: [layananSesiProvider.overrideWithValue(layanan)],
+    overrides: [
+      layananSesiProvider.overrideWithValue(layanan),
+      layananAkunProvider.overrideWithValue(akun ?? LayananAkunPalsu()),
+    ],
   );
   addTearDown(wadah.dispose);
   await tester.pumpWidget(
@@ -59,4 +129,27 @@ Future<ProviderContainer> bukaWeb(
   );
   await tester.pumpAndSettle();
   return wadah;
+}
+
+/// Masuk sebagai Admin lalu membuka [alamat] dengan data [akun].
+Future<void> bukaAlamat(
+  WidgetTester tester,
+  LayananAkun akun,
+  String alamat, {
+  Size layar = const Size(1440, 900),
+  double skalaHuruf = 1,
+}) async {
+  final wadah = await bukaWeb(
+    tester,
+    LayananSesiPalsu(),
+    akun: akun,
+    layar: layar,
+    skalaHuruf: skalaHuruf,
+  );
+  await wadah
+      .read(sesiProvider.notifier)
+      .masuk(namaPengguna: 'admin.sistem', kataSandi: 'sandi contoh');
+  await tester.pumpAndSettle();
+  wadah.read(ruterProvider).go(alamat);
+  await tester.pumpAndSettle();
 }

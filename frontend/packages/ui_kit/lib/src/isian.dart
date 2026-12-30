@@ -20,6 +20,7 @@ class IsianTeks extends StatelessWidget {
     this.batasHuruf,
     this.aktif = true,
     this.jenisKeyboard,
+    this.ikonKanan,
     this.onBerubah,
     this.onSelesai,
   });
@@ -38,6 +39,9 @@ class IsianTeks extends StatelessWidget {
   final int? batasHuruf;
   final bool aktif;
   final TextInputType? jenisKeyboard;
+
+  /// Hiasan di kanan kolom, misalnya kaca pembesar untuk pencarian.
+  final IconData? ikonKanan;
   final ValueChanged<String>? onBerubah;
   final ValueChanged<String>? onSelesai;
 
@@ -62,6 +66,9 @@ class IsianTeks extends StatelessWidget {
           adaGalat: galat != null,
           aktif: aktif,
           petunjuk: petunjuk,
+          ikonKanan: ikonKanan == null
+              ? null
+              : Icon(ikonKanan, size: _ukuranIkon),
         ),
         onChanged: onBerubah,
         onSubmitted: onSelesai,
@@ -176,7 +183,10 @@ class _IsianSandiState extends State<IsianSandi> {
             onPressed: widget.aktif
                 ? () => setState(() => _terlihat = !_terlihat)
                 : null,
-            icon: Icon(_terlihat ? Ikon.visibilityOff : Ikon.visibility),
+            icon: Icon(
+              _terlihat ? Ikon.visibilityOff : Ikon.visibility,
+              size: _ukuranIkon,
+            ),
           ),
         ),
         onChanged: widget.onBerubah,
@@ -427,6 +437,9 @@ class _Rangka extends StatelessWidget {
 TextStyle _gayaIsi(bool aktif) {
   return Huruf.bodyLg.copyWith(color: aktif ? Warna.onSurface : Warna.outline);
 }
+
+/// Ditulis karena kolom rapat (`isDense`) mengecilkan ikon menjadi 18.
+const _ukuranIkon = 24.0;
 
 InputDecoration _hiasan({
   required bool adaGalat,
