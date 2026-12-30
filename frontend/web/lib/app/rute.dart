@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/sesi.dart';
+import '../fitur/akun/halaman_buat_akun.dart';
 import '../fitur/akun/halaman_daftar_akun.dart';
 import '../fitur/akun/halaman_detail_akun.dart';
 import '../fitur/akun/halaman_masuk.dart';
@@ -39,6 +40,12 @@ final ruterProvider = Provider<GoRouter>((ref) {
             path: ruteAkun,
             pageBuilder: (_, _) =>
                 const NoTransitionPage(child: HalamanDaftarAkun()),
+          ),
+          // Harus sebelum rute detail, supaya `buat` tidak dibaca sebagai id.
+          GoRoute(
+            path: ruteBuatAkun,
+            pageBuilder: (_, _) =>
+                const NoTransitionPage(child: HalamanBuatAkun()),
           ),
           GoRoute(
             path: ruteDetailAkun(':id'),

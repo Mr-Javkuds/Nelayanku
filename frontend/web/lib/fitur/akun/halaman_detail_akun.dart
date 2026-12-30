@@ -1,9 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
-import '../../app/alamat.dart';
 import '../../app/kerangka_web.dart';
 import '../../data/akun.dart';
 import '../../data/galat.dart';
@@ -23,7 +21,7 @@ class HalamanDetailAkun extends ConsumerWidget {
 
     return IsiHalaman(
       children: [
-        _JejakHalaman(akun?.namaPengguna),
+        JejakHalaman(akun?.namaPengguna),
         if (akun != null) ...[
           Wrap(
             spacing: Jarak.md,
@@ -52,34 +50,6 @@ class HalamanDetailAkun extends ConsumerWidget {
             isi: pesanGalat(hasil.error),
             onCobaLagi: () => ref.invalidate(akunProvider(id)),
           ),
-      ],
-    );
-  }
-}
-
-/// Tulisan `Akun / nama.pengguna` untuk kembali ke daftar.
-class _JejakHalaman extends StatelessWidget {
-  const _JejakHalaman(this.namaPengguna);
-
-  final String? namaPengguna;
-
-  @override
-  Widget build(BuildContext context) {
-    final abu = Huruf.bodyMd.copyWith(color: Warna.onSurfaceVariant);
-
-    return Row(
-      children: [
-        Semantics(
-          link: true,
-          child: InkWell(
-            onTap: () => context.go(ruteAkun),
-            child: Text(
-              'Akun',
-              style: Huruf.bodyMd.copyWith(color: Warna.primary),
-            ),
-          ),
-        ),
-        Expanded(child: Text('  /  ${namaPengguna ?? ''}', style: abu)),
       ],
     );
   }

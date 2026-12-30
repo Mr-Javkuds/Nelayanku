@@ -1,6 +1,8 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+import '../../app/alamat.dart';
 import '../../data/akun.dart';
 import '../../data/galat.dart';
 
@@ -20,6 +22,35 @@ class ChipStatusAkun extends StatelessWidget {
         StatusAkun.nonaktif => NadaLabel.netral,
         StatusAkun.terkunci => NadaLabel.peringatan,
       },
+    );
+  }
+}
+
+/// Tulisan seperti `Akun / Buat akun` untuk kembali ke daftar.
+class JejakHalaman extends StatelessWidget {
+  const JejakHalaman(this.judul, {super.key});
+
+  /// Kosong selama halamannya masih dimuat.
+  final String? judul;
+
+  @override
+  Widget build(BuildContext context) {
+    final abu = Huruf.bodyMd.copyWith(color: Warna.onSurfaceVariant);
+
+    return Row(
+      children: [
+        Semantics(
+          link: true,
+          child: InkWell(
+            onTap: () => context.go(ruteAkun),
+            child: Text(
+              'Akun',
+              style: Huruf.bodyMd.copyWith(color: Warna.primary),
+            ),
+          ),
+        ),
+        Expanded(child: Text('  /  ${judul ?? ''}', style: abu)),
+      ],
     );
   }
 }

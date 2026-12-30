@@ -70,6 +70,7 @@ void main() {
     await bukaAlamat(tester, LayananAkunPalsu(akun: const []), ruteAkun);
 
     expect(find.text('Belum ada akun.'), findsOneWidget);
+    expect(find.text('Buat akun dengan tombol + Buat akun.'), findsOneWidget);
   });
 
   testWidgets('pindah halaman dan kembali ke awal saat mencari', (
