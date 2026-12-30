@@ -10,12 +10,15 @@ Uri bacaAlamatServer() => periksaAlamatServer(
 ///
 /// Tanpa flavor, aturannya sama dengan prod: wajib https.
 Uri periksaAlamatServer(String alamat, {required String? flavor}) {
-  Never tolak(String alasan) =>
-      throw FormatException('ALAMAT_SERVER $alasan', alamat);
+  // Alamatnya tidak ikut ditulis di pesan karena bisa memuat kata sandi.
+  Never tolak(String alasan) => throw FormatException('ALAMAT_SERVER $alasan');
 
   final uri = Uri.tryParse(alamat);
   if (uri == null || uri.host.isEmpty) {
     tolak('harus URL lengkap, misalnya https://server.example');
+  }
+  if (uri.userInfo.isNotEmpty) {
+    tolak('tidak boleh memuat nama pengguna atau kata sandi');
   }
   final bolehHttp = flavor == 'dev' || flavor == 'demo';
   if (!uri.isScheme('https') && !(bolehHttp && uri.isScheme('http'))) {

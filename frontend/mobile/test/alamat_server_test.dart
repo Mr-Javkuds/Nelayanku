@@ -43,4 +43,20 @@ void main() {
       );
     });
   });
+
+  // Alamat kedua gagal dibaca karena port-nya bukan angka.
+  for (final alamat in ['https://u:rahasia@host', 'https://u:rahasia@host:x']) {
+    test('$alamat ditolak tanpa membocorkan sandi', () {
+      expect(
+        () => periksaAlamatServer(alamat, flavor: 'dev'),
+        throwsA(
+          isFormatException.having(
+            (e) => e.toString(),
+            'pesan',
+            isNot(contains('rahasia')),
+          ),
+        ),
+      );
+    });
+  }
 }
