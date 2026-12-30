@@ -90,10 +90,10 @@ class LayananAkunPalsu extends LayananAkunTiruan {
   }
 
   @override
-  Future<void> nonaktifkan(String id) async {
-    perubahan.add('nonaktifkan');
+  Future<void> ubahAktif(String id, {required bool aktif}) async {
+    perubahan.add(aktif ? 'aktifkan' : 'nonaktifkan');
     _periksa();
-    return super.nonaktifkan(id);
+    return super.ubahAktif(id, aktif: aktif);
   }
 
   @override

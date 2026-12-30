@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'galat.dart';
@@ -64,6 +66,16 @@ typedef PilihanKapal = ({
   bool punyaNelayanAktif,
 });
 
+/// Memeriksa sandi baru (SEC-9). Hasilnya pesan galat, atau `null` bila sah.
+///
+/// Batas atasnya dihitung per byte karena itu batas bcrypt di server. Satu
+/// huruf beraksen atau emoji bisa memakan lebih dari satu byte.
+String? periksaSandiBaru(String sandi) {
+  if (sandi.runes.length < 8) return 'Kata sandi minimal 8 karakter.';
+  if (utf8.encode(sandi).length > 72) return 'Kata sandi terlalu panjang.';
+  return null;
+}
+
 /// Pengelolaan akun oleh Admin (API-A1, API-A2).
 ///
 /// Penolakan server dilempar sebagai [GalatLayanan].
@@ -77,7 +89,8 @@ abstract interface class LayananAkun {
 
   Future<void> ubahKapal(String id, {required String idKapal});
 
-  Future<void> nonaktifkan(String id);
+  /// Mengaktifkan atau menonaktifkan akun.
+  Future<void> ubahAktif(String id, {required bool aktif});
 
   Future<List<PilihanKapal>> pilihanKapal();
 }

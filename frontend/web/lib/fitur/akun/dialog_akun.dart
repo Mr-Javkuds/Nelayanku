@@ -63,9 +63,7 @@ class _DialogResetSandiState extends ConsumerState<_DialogResetSandi> {
   Future<void> _simpan() async {
     if (_memuat) return;
     final sandi = _sandi.text;
-    final galatSandi = sandi.characters.length < 8
-        ? 'Kata sandi minimal 8 karakter.'
-        : null;
+    final galatSandi = periksaSandiBaru(sandi);
     final galatUlangi = _ulangi.text == sandi
         ? null
         : 'Isinya belum sama dengan sandi baru.';

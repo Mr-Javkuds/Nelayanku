@@ -1,14 +1,18 @@
+import 'package:flutter/foundation.dart';
+
 import 'akun.dart';
 import 'galat.dart';
 
 /// Pengganti server selama API akun belum tersambung.
 ///
 /// Isinya akun contoh dari dokumen desain dan kembali seperti semula setiap
-/// kali halaman dimuat ulang. Hapus berkas ini setelah API tersambung.
+/// kali halaman dimuat ulang. Di build rilis semua permintaan ditolak. Hapus
+/// berkas ini setelah API tersambung.
 class LayananAkunTiruan implements LayananAkun {
   LayananAkunTiruan({
     this.jeda = const Duration(milliseconds: 400),
     this.barisPerHalaman = 50,
+    this.rilis = kReleaseMode,
     List<Akun>? akun,
   }) : _akun = [...akun ?? _contoh];
 
@@ -33,6 +37,13 @@ class LayananAkunTiruan implements LayananAkun {
       pengelola: 'Wati Lestari',
     ),
   ];
+  static const _pesanKapalTerpakai =
+      'Kapal ini sudah punya akun nelayan. Nonaktifkan akun lama dulu.';
+  static const _kapalTerpakai = GalatLayanan(
+    kode: 'KAPAL_SUDAH_PUNYA_NELAYAN',
+    pesan: _pesanKapalTerpakai,
+    kolom: {'id_kapal': _pesanKapalTerpakai},
+  );
   static final _contoh = [
     const Akun(
       id: '9c4e2f10-6d3b-4b7e-9f21-7a5c8e0d2001',
@@ -85,9 +96,16 @@ class LayananAkunTiruan implements LayananAkun {
   /// Meniru waktu tunggu jaringan.
   final Duration jeda;
   final int barisPerHalaman;
+  final bool rilis;
   final List<Akun> _akun;
 
   Future<void> _tunggu() async {
+    if (rilis) {
+      throw const GalatLayanan(
+        kode: 'AKUN_BELUM_TERSEDIA',
+        pesan: 'Data akun belum tersedia di versi ini.',
+      );
+    }
     if (jeda > Duration.zero) await Future<void>.delayed(jeda);
   }
 
@@ -117,11 +135,12 @@ class LayananAkunTiruan implements LayananAkun {
   Future<void> resetSandi(String id, {required String sandiBaru}) async {
     await _tunggu();
     final posisi = _posisi(id);
-    if (sandiBaru.length < 8) {
-      throw const GalatLayanan(
+    final galatSandi = periksaSandiBaru(sandiBaru);
+    if (galatSandi != null) {
+      throw GalatLayanan(
         kode: 'ISIAN_TIDAK_SAH',
         pesan: 'Periksa kembali isian Anda.',
-        kolom: {'sandi_baru': 'Kata sandi minimal 8 karakter.'},
+        kolom: {'sandi_baru': galatSandi},
       );
     }
     final lama = _akun[posisi];
@@ -142,15 +161,7 @@ class LayananAkunTiruan implements LayananAkun {
   Future<void> ubahKapal(String id, {required String idKapal}) async {
     await _tunggu();
     final posisi = _posisi(id);
-    if (_punyaNelayanAktif(idKapal, selain: id)) {
-      const pesan =
-          'Kapal ini sudah punya akun nelayan. Nonaktifkan akun lama dulu.';
-      throw const GalatLayanan(
-        kode: 'KAPAL_SUDAH_PUNYA_NELAYAN',
-        pesan: pesan,
-        kolom: {'id_kapal': pesan},
-      );
-    }
+    if (_punyaNelayanAktif(idKapal, selain: id)) throw _kapalTerpakai;
     final lama = _akun[posisi];
     _akun[posisi] = Akun(
       id: lama.id,
@@ -165,16 +176,24 @@ class LayananAkunTiruan implements LayananAkun {
   }
 
   @override
-  Future<void> nonaktifkan(String id) async {
+  Future<void> ubahAktif(String id, {required bool aktif}) async {
     await _tunggu();
     final posisi = _posisi(id);
     final lama = _akun[posisi];
+    final idKapal = lama.kapal?.id;
+    if (aktif && idKapal != null && _punyaNelayanAktif(idKapal, selain: id)) {
+      throw _kapalTerpakai;
+    }
     _akun[posisi] = Akun(
       id: lama.id,
       namaPengguna: lama.namaPengguna,
       namaLengkap: lama.namaLengkap,
       peran: lama.peran,
-      status: StatusAkun.nonaktif,
+      status: switch (aktif) {
+        false => StatusAkun.nonaktif,
+        true when lama.terkunciHingga != null => StatusAkun.terkunci,
+        true => StatusAkun.aktif,
+      },
       kapal: lama.kapal,
       gagalLogin: lama.gagalLogin,
       terkunciHingga: lama.terkunciHingga,

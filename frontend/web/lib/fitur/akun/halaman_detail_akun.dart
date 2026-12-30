@@ -43,7 +43,8 @@ class HalamanDetailAkun extends ConsumerWidget {
           if (akun.status == StatusAkun.nonaktif)
             const BannerPesan('Akun nonaktif. Akun tidak dapat login.'),
           _KartuInformasi(akun),
-          _KartuTindakan(akun),
+          // Akun Admin tidak boleh direset atau dinonaktifkan dari sini.
+          if (akun.peran != Peran.admin) _KartuTindakan(akun),
         ] else if (hasil.isLoading)
           const KeadaanMemuat(jumlah: 2, tinggi: 200)
         else
@@ -194,12 +195,15 @@ class _KartuTindakanState extends ConsumerState<_KartuTindakan> {
       bahaya: true,
     );
     if (!setuju || !mounted) return;
+    await _ubahAktif(false, 'Akun ${akun.namaPengguna} dinonaktifkan.');
+  }
 
+  Future<void> _ubahAktif(bool aktif, String pesanBerhasil) async {
     setState(() => _memuat = true);
     try {
       final layanan = ref.read(layananAkunProvider);
-      await kirim(() => layanan.nonaktifkan(akun.id));
-      if (mounted) _berhasil('Akun ${akun.namaPengguna} dinonaktifkan.');
+      await kirim(() => layanan.ubahAktif(widget.akun.id, aktif: aktif));
+      if (mounted) _berhasil(pesanBerhasil);
     } on GalatLayanan catch (galat) {
       if (mounted) tampilkanPesanSingkat(context, galat.pesan);
     } finally {
@@ -219,11 +223,13 @@ class _KartuTindakanState extends ConsumerState<_KartuTindakan> {
         runSpacing: Jarak.md,
         children: [
           if (akun.status == StatusAkun.nonaktif)
-            const Tombol(
-              label: 'Akun sudah nonaktif',
+            Tombol(
+              label: 'Aktifkan akun',
+              gaya: GayaTombol.kedua,
               ukuran: UkuranTombol.sedang,
-              ikon: Ikon.block,
-              onTekan: null,
+              memuat: _memuat,
+              onTekan: () =>
+                  _ubahAktif(true, 'Akun ${akun.namaPengguna} diaktifkan.'),
             )
           else ...[
             Tombol(

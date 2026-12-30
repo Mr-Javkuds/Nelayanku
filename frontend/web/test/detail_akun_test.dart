@@ -11,6 +11,7 @@ import 'bantuan.dart';
 
 const _budi = '9c4e2f10-6d3b-4b7e-9f21-7a5c8e0d2001';
 const _sutrisno = '9c4e2f10-6d3b-4b7e-9f21-7a5c8e0d2002';
+const _admin = '9c4e2f10-6d3b-4b7e-9f21-7a5c8e0d2005';
 const _joko = '9c4e2f10-6d3b-4b7e-9f21-7a5c8e0d2004';
 const _rudi = '9c4e2f10-6d3b-4b7e-9f21-7a5c8e0d2006';
 
@@ -62,12 +63,11 @@ void main() {
     expect(find.text('Ubah tautan kapal'), findsNothing);
   });
 
-  testWidgets('akun nonaktif tidak punya tindakan lain', (tester) async {
+  testWidgets('akun nonaktif hanya bisa diaktifkan', (tester) async {
     await buka(tester, _joko);
 
     expect(find.text('Akun nonaktif. Akun tidak dapat login.'), findsOneWidget);
-    final tombol = find.widgetWithText(Tombol, 'Akun sudah nonaktif');
-    expect(tester.widget<Tombol>(tombol).onTekan, isNull);
+    expect(find.widgetWithText(Tombol, 'Aktifkan akun'), findsOneWidget);
     expect(find.text('Reset kata sandi'), findsNothing);
     expect(find.text('Nonaktifkan akun'), findsNothing);
   });
@@ -90,7 +90,7 @@ void main() {
     expect(find.text('Reset kata sandi'), findsOneWidget);
   });
 
-  testWidgets('sandi pendek atau ulangannya beda tidak dikirim', (
+  testWidgets('sandi pendek, kepanjangan, atau ulangannya beda tidak dikirim', (
     tester,
   ) async {
     await buka(tester, _sutrisno);
@@ -99,8 +99,13 @@ void main() {
     await isiSandi(tester, '1234567', '1234567');
     expect(find.text('Kata sandi minimal 8 karakter.'), findsOneWidget);
 
-    await isiSandi(tester, '12345678', '12345679');
+    final panjang = 'a' * 73;
+    await isiSandi(tester, panjang, panjang);
     expect(find.text('Kata sandi minimal 8 karakter.'), findsNothing);
+    expect(find.text('Kata sandi terlalu panjang.'), findsOneWidget);
+
+    await isiSandi(tester, '12345678', '12345679');
+    expect(find.text('Kata sandi terlalu panjang.'), findsNothing);
     expect(find.text('Isinya belum sama dengan sandi baru.'), findsOneWidget);
     expect(akun.perubahan, isEmpty);
   });
@@ -214,8 +219,36 @@ void main() {
     await tekan(tester, 'Nonaktifkan');
 
     expect(akun.perubahan, ['nonaktifkan']);
-    expect(find.text('Akun sudah nonaktif'), findsOneWidget);
+    expect(find.text('Akun nonaktif. Akun tidak dapat login.'), findsOneWidget);
     expect(find.text('Akun sutrisno.nakhoda dinonaktifkan.'), findsOneWidget);
+
+    await tekan(tester, 'Aktifkan akun');
+    expect(akun.perubahan, ['nonaktifkan', 'aktifkan']);
+    expect(find.widgetWithText(Tombol, 'Nonaktifkan akun'), findsOneWidget);
+  });
+
+  testWidgets('gagal diaktifkan bila kapalnya sudah punya nelayan aktif', (
+    tester,
+  ) async {
+    await buka(tester, _joko);
+    await tekan(tester, 'Aktifkan akun');
+
+    expect(
+      find.text(
+        'Kapal ini sudah punya akun nelayan. Nonaktifkan akun lama dulu.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.widgetWithText(Tombol, 'Aktifkan akun'), findsOneWidget);
+  });
+
+  testWidgets('akun Admin tidak punya tindakan', (tester) async {
+    await buka(tester, _admin);
+
+    expect(find.text('Informasi akun'), findsOneWidget);
+    expect(find.text('Tindakan'), findsNothing);
+    expect(find.text('Reset kata sandi'), findsNothing);
+    expect(find.text('Nonaktifkan akun'), findsNothing);
   });
 
   testWidgets('nonaktifkan yang gagal memberi pesan', (tester) async {
