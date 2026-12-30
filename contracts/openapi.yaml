@@ -29,6 +29,10 @@ tags:
     description: Siklus pelayaran, estimasi, riwayat, dan penjualan (F03, F04, F09)
   - name: Sinkronisasi
     description: Kirim dan ambil perubahan data HP Nelayan (F16)
+  - name: Pantauan
+    description: Laba/rugi, stok, perawatan, beranda Pengelola, dan laporan (F07, F10, F11, F12, F14, F15)
+  - name: Keterlambatan
+    description: Kasus keterlambatan, tindak lanjut, dan notifikasi (F17)
 
 security:
   - sesiAndroid: []
@@ -821,6 +825,42 @@ paths:
         '500':
           $ref: '#/components/responses/GalatServer'
 
+  /pelayaran/{id}/ringkasan:
+    parameters:
+      - $ref: '#/components/parameters/IdPelayaran'
+    get:
+      tags: [Pantauan]
+      operationId: ringkasanPelayaran
+      summary: Laba/rugi satu pelayaran (API-6)
+      description: |
+        NELAYAN dan PENGELOLA.
+
+        **USULAN**: `biaya_umum` di sini adalah semua biaya kapal yang tidak ditautkan ke pelayaran mana pun,
+        karena pelayaran tidak punya batas tanggal untuk biaya umum.
+      responses:
+        '200':
+          description: Ringkasan laba/rugi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Keuangan'
+              example:
+                pendapatan: 150000000
+                biaya_operasional: 55000000
+                biaya_perawatan: 5000000
+                laba_rugi: 90000000
+                biaya_umum: 3200000
+                final: false
+                perlu_dicek: false
+        '401':
+          $ref: '#/components/responses/SesiHabis'
+        '403':
+          $ref: '#/components/responses/AksesDitolak'
+        '404':
+          $ref: '#/components/responses/TidakDitemukan'
+        '500':
+          $ref: '#/components/responses/GalatServer'
+
   /pelayaran/{id}/penjualan:
     parameters:
       - $ref: '#/components/parameters/IdPelayaran'
@@ -903,6 +943,517 @@ paths:
                 kolom:
                   tanggal: Di luar rentang pelayaran.
                 id_permintaan: req-01
+        '500':
+          $ref: '#/components/responses/GalatServer'
+
+  /perbekalan:
+    get:
+      tags: [Pantauan]
+      operationId: daftarPerbekalan
+      summary: Stok perbekalan kapal (API-16)
+      description: |
+        NELAYAN dan PENGELOLA. Hanya baca; perubahan dikirim Nelayan lewat `POST /sync`.
+        Urut nama barang. Barang yang terhapus tidak dikirim.
+        Stok rendah berarti `stok_x100` sama dengan atau kurang dari `stok_minimum_x100`.
+      parameters:
+        - $ref: '#/components/parameters/IdKapalKueri'
+        - $ref: '#/components/parameters/Kursor'
+        - $ref: '#/components/parameters/Batas'
+      responses:
+        '200':
+          description: Satu halaman daftar perbekalan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DaftarPerbekalan'
+        '400':
+          $ref: '#/components/responses/PermintaanSalah'
+        '401':
+          $ref: '#/components/responses/SesiHabis'
+        '403':
+          $ref: '#/components/responses/AksesDitolak'
+        '404':
+          $ref: '#/components/responses/TidakDitemukan'
+        '422':
+          $ref: '#/components/responses/KapalBelumDipilih'
+        '500':
+          $ref: '#/components/responses/GalatServer'
+
+  /perawatan:
+    get:
+      tags: [Pantauan]
+      operationId: daftarPerawatan
+      summary: Perawatan kapal (API-16)
+      description: |
+        NELAYAN dan PENGELOLA. Hanya baca; perubahan dikirim Nelayan lewat `POST /sync`.
+        Urut tanggal terbaru. Memuat perawatan yang bertaut maupun tidak bertaut pelayaran.
+        Data yang terhapus tidak dikirim.
+      parameters:
+        - $ref: '#/components/parameters/IdKapalKueri'
+        - $ref: '#/components/parameters/Kursor'
+        - $ref: '#/components/parameters/Batas'
+      responses:
+        '200':
+          description: Satu halaman daftar perawatan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DaftarPerawatan'
+        '400':
+          $ref: '#/components/responses/PermintaanSalah'
+        '401':
+          $ref: '#/components/responses/SesiHabis'
+        '403':
+          $ref: '#/components/responses/AksesDitolak'
+        '404':
+          $ref: '#/components/responses/TidakDitemukan'
+        '422':
+          $ref: '#/components/responses/KapalBelumDipilih'
+        '500':
+          $ref: '#/components/responses/GalatServer'
+
+  /dashboard:
+    get:
+      tags: [Pantauan]
+      operationId: dashboardPengelola
+      summary: Beranda Pengelola untuk satu kapal (API-17)
+      description: |
+        Hanya PENGELOLA. Dashboard Nelayan dihitung dari data di HP.
+        Banner D05 (aplikasi bukan GPS) adalah teks tetap di aplikasi, tidak dikirim server.
+      parameters:
+        - $ref: '#/components/parameters/IdKapalWajib'
+      responses:
+        '200':
+          description: Isi beranda
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+              examples:
+                berlayar:
+                  summary: Pelayaran berjalan normal
+                  value:
+                    id_kapal: 7b0c6c1e-3f55-4f0e-9a35-0d5a2f1c1001
+                    nama_kapal: KM Sinar Laut Jaya
+                    sinkron_terakhir: '2026-12-21T00:45:00Z'
+                    jumlah_kapal_terlambat: 0
+                    pelayaran:
+                      id_pelayaran: 7b0c6c1e-3f55-4f0e-9a35-0d5a2f1c2001
+                      id_lokal: 7b0c6c1e-3f55-4f0e-9a35-0d5a2f1c2002
+                      id_kapal: 7b0c6c1e-3f55-4f0e-9a35-0d5a2f1c1001
+                      kode: PLY-2026-014
+                      status: Berlayar
+                      dengan_pengecualian: false
+                      tgl_rencana_berangkat: '2026-06-02'
+                      waktu_berangkat: '2026-06-02T22:10:00Z'
+                      estimasi_pulang: '2026-12-28T05:00:00Z'
+                      waktu_pulang_aktual: null
+                      alasan_batal: null
+                      catatan: null
+                      terlambat: false
+                      versi: 4
+                    kasus_aktif: null
+                    catatan_terbaru:
+                      entitas: penjualan
+                      teks: Penjualan Cakalang 500 kg di Pelabuhan Ambon
+                      waktu: '2026-12-18T03:20:00Z'
+                    persinggahan_terakhir:
+                      lokasi: Pelabuhan Ambon
+                      tgl_tiba: '2026-12-12'
+                    keuangan:
+                      pendapatan: 150000000
+                      biaya_operasional: 55000000
+                      biaya_perawatan: 5000000
+                      laba_rugi: 90000000
+                      biaya_umum: 3200000
+                      final: false
+                      perlu_dicek: false
+                    stok_ikan:
+                      - id_lokal_jenis: 7b0c6c1e-3f55-4f0e-9a35-0d5a2f1c3001
+                        nama_ikan: Tongkol
+                        tangkapan_x100: 480000
+                        terjual_x100: 360000
+                        stok_x100: 120000
+                    perbekalan_rendah:
+                      - id_perbekalan: 7b0c6c1e-3f55-4f0e-9a35-0d5a2f1c4001
+                        nama_item: Solar
+                        satuan: liter
+                        stok_x100: 120000
+                        stok_minimum_x100: 150000
+                tanpaPelayaran:
+                  summary: Belum ada pelayaran aktif
+                  value:
+                    id_kapal: 7b0c6c1e-3f55-4f0e-9a35-0d5a2f1c1002
+                    nama_kapal: KM Sinar Laut Abadi
+                    sinkron_terakhir: null
+                    jumlah_kapal_terlambat: 1
+                    pelayaran: null
+                    kasus_aktif: null
+                    catatan_terbaru: null
+                    persinggahan_terakhir: null
+                    keuangan: null
+                    stok_ikan: []
+                    perbekalan_rendah: []
+        '400':
+          $ref: '#/components/responses/PermintaanSalah'
+        '401':
+          $ref: '#/components/responses/SesiHabis'
+        '403':
+          $ref: '#/components/responses/AksesDitolak'
+        '404':
+          $ref: '#/components/responses/TidakDitemukan'
+        '422':
+          $ref: '#/components/responses/KapalBelumDipilih'
+        '500':
+          $ref: '#/components/responses/GalatServer'
+
+  /laporan:
+    get:
+      tags: [Pantauan]
+      operationId: laporan
+      summary: Laporan satu kapal per pelayaran, bulan, atau tahun (API-18)
+      description: |
+        Hanya PENGELOLA. Satu laporan memuat satu kapal.
+
+        **USULAN**
+        - Periode dikirim terpisah: `periode=pelayaran` dengan `id_pelayaran`, `periode=bulan` dengan
+          `tahun` dan `bulan`, atau `periode=tahun` dengan `tahun`.
+        - Laporan bulan dan tahun menghitung transaksi yang **tanggalnya** ada di periode itu (Asia/Jakarta),
+          bukan pelayaran yang selesai di periode itu. Pelayaran yang melewati pergantian bulan terbagi menurut tanggal transaksinya.
+        - Periode tanpa data tetap dijawab 200 dengan `ada_data: false` dan semua angka 0.
+      parameters:
+        - $ref: '#/components/parameters/IdKapalWajib'
+        - $ref: '#/components/parameters/PeriodeLaporan'
+        - $ref: '#/components/parameters/IdPelayaranLaporan'
+        - $ref: '#/components/parameters/TahunLaporan'
+        - $ref: '#/components/parameters/BulanLaporan'
+      responses:
+        '200':
+          description: Isi laporan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Laporan'
+              examples:
+                perPelayaran:
+                  value:
+                    id_kapal: 7b0c6c1e-3f55-4f0e-9a35-0d5a2f1c1001
+                    nama_kapal: KM Sinar Laut Jaya
+                    periode: pelayaran
+                    id_pelayaran: 7b0c6c1e-3f55-4f0e-9a35-0d5a2f1c2001
+                    kode_pelayaran: PLY-2026-014
+                    tahun: null
+                    bulan: null
+                    ada_data: true
+                    keuangan:
+                      pendapatan: 150000000
+                      biaya_operasional: 55000000
+                      biaya_perawatan: 5000000
+                      laba_rugi: 90000000
+                      biaya_umum: 3200000
+                      final: false
+                      perlu_dicek: false
+                bulanKosong:
+                  value:
+                    id_kapal: 7b0c6c1e-3f55-4f0e-9a35-0d5a2f1c1002
+                    nama_kapal: KM Sinar Laut Abadi
+                    periode: bulan
+                    id_pelayaran: null
+                    kode_pelayaran: null
+                    tahun: 2026
+                    bulan: 12
+                    ada_data: false
+                    keuangan:
+                      pendapatan: 0
+                      biaya_operasional: 0
+                      biaya_perawatan: 0
+                      laba_rugi: 0
+                      biaya_umum: 0
+                      final: true
+                      perlu_dicek: false
+        '400':
+          $ref: '#/components/responses/PermintaanSalah'
+        '401':
+          $ref: '#/components/responses/SesiHabis'
+        '403':
+          $ref: '#/components/responses/AksesDitolak'
+        '404':
+          $ref: '#/components/responses/TidakDitemukan'
+        '422':
+          $ref: '#/components/responses/PeriodeDitolak'
+        '500':
+          $ref: '#/components/responses/GalatServer'
+
+  /laporan/ekspor:
+    get:
+      tags: [Pantauan]
+      operationId: eksporLaporan
+      summary: Unduh laporan sebagai PDF atau Excel (API-18)
+      description: |
+        Hanya PENGELOLA. Isi berkas sama dengan `GET /laporan` untuk parameter yang sama.
+        Periode tanpa data menghasilkan berkas bertulisan "Tidak ada data".
+      parameters:
+        - $ref: '#/components/parameters/IdKapalWajib'
+        - $ref: '#/components/parameters/PeriodeLaporan'
+        - $ref: '#/components/parameters/IdPelayaranLaporan'
+        - $ref: '#/components/parameters/TahunLaporan'
+        - $ref: '#/components/parameters/BulanLaporan'
+        - name: format
+          in: query
+          required: true
+          description: Jenis berkas
+          schema:
+            type: string
+            enum: [pdf, xlsx]
+      responses:
+        '200':
+          description: Berkas laporan
+          headers:
+            Content-Disposition:
+              description: Nama berkas memuat nama kapal dan periode
+              schema:
+                type: string
+              example: attachment; filename="NelayanKU_KM-Sinar-Laut-Jaya_PLY-2026-014.pdf"
+          content:
+            application/pdf: {}
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: {}
+        '400':
+          $ref: '#/components/responses/PermintaanSalah'
+        '401':
+          $ref: '#/components/responses/SesiHabis'
+        '403':
+          $ref: '#/components/responses/AksesDitolak'
+        '404':
+          $ref: '#/components/responses/TidakDitemukan'
+        '422':
+          $ref: '#/components/responses/PeriodeDitolak'
+        '500':
+          $ref: '#/components/responses/GalatServer'
+
+  /keterlambatan:
+    get:
+      tags: [Keterlambatan]
+      operationId: daftarKeterlambatan
+      summary: Daftar kasus keterlambatan semua kapal (API-8)
+      description: |
+        Hanya PENGELOLA. Memuat semua kapal miliknya, tanpa `id_kapal`.
+        Kasus dibuat dan ditutup oleh server, tidak lewat API. Urut mulai terlambat terbaru.
+      parameters:
+        - name: status
+          in: query
+          description: "Kosongkan untuk semua kasus. **USULAN**: `riwayat` berarti kasus Direset dan Selesai, untuk tab Riwayat."
+          schema:
+            type: string
+            enum: [aktif, riwayat]
+        - $ref: '#/components/parameters/Kursor'
+        - $ref: '#/components/parameters/Batas'
+      responses:
+        '200':
+          description: Satu halaman daftar kasus
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DaftarKasus'
+              example:
+                data:
+                  - id_kasus: 7b0c6c1e-3f55-4f0e-9a35-0d5a2f1c5001
+                    id_kapal: 7b0c6c1e-3f55-4f0e-9a35-0d5a2f1c1001
+                    nama_kapal: KM Sinar Laut Jaya
+                    id_pelayaran: 7b0c6c1e-3f55-4f0e-9a35-0d5a2f1c2001
+                    kode_pelayaran: PLY-2026-014
+                    status: Aktif
+                    estimasi_acuan: '2026-11-15T05:00:00Z'
+                    mulai_terlambat: '2026-11-15T05:00:00Z'
+                    hari_terlambat: 36
+                    ambang_terkirim:
+                      - ambang_hari: 14
+                        dikirim_pada: '2026-11-29T05:30:00Z'
+                      - ambang_hari: 30
+                        dikirim_pada: '2026-12-15T05:30:00Z'
+                    ditutup_pada: null
+                    jumlah_tindak_lanjut: 1
+                    tindak_lanjut_terakhir: '2026-12-16T02:00:00Z'
+                kursor_berikutnya: null
+        '400':
+          $ref: '#/components/responses/PermintaanSalah'
+        '401':
+          $ref: '#/components/responses/SesiHabis'
+        '403':
+          $ref: '#/components/responses/AksesDitolak'
+        '500':
+          $ref: '#/components/responses/GalatServer'
+
+  /keterlambatan/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdKasus'
+    get:
+      tags: [Keterlambatan]
+      operationId: detailKeterlambatan
+      summary: Detail satu kasus keterlambatan (API-8)
+      description: Hanya PENGELOLA. Kasus kapal lain dijawab 404.
+      responses:
+        '200':
+          description: Detail kasus
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetailKasus'
+        '401':
+          $ref: '#/components/responses/SesiHabis'
+        '403':
+          $ref: '#/components/responses/AksesDitolak'
+        '404':
+          $ref: '#/components/responses/TidakDitemukan'
+        '500':
+          $ref: '#/components/responses/GalatServer'
+
+  /keterlambatan/{id}/tindak-lanjut:
+    parameters:
+      - $ref: '#/components/parameters/IdKasus'
+    post:
+      tags: [Keterlambatan]
+      operationId: catatTindakLanjut
+      summary: Catat tindak lanjut (API-8)
+      description: |
+        Hanya PENGELOLA. Waktu dan pelaku diisi server.
+        Tindak lanjut tidak bisa diubah atau dihapus (N06), jadi tidak ada endpoint untuk itu.
+
+        **USULAN**: tindak lanjut tetap boleh dicatat pada kasus yang sudah ditutup,
+        karena SRD tidak melarangnya dan kasus bisa tertutup sebelum Pengelola sempat mencatat.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BuatTindakLanjut'
+            example:
+              cara_kontak: Radio
+              hasil: Tidak terhubung
+              catatan: null
+      responses:
+        '201':
+          description: Tindak lanjut tersimpan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TindakLanjut'
+        '400':
+          $ref: '#/components/responses/PermintaanSalah'
+        '401':
+          $ref: '#/components/responses/SesiHabis'
+        '403':
+          $ref: '#/components/responses/AksesDitolak'
+        '404':
+          $ref: '#/components/responses/TidakDitemukan'
+        '422':
+          description: Cara kontak atau hasil kosong
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Galat'
+              example:
+                kode: ISIAN_TIDAK_SAH
+                pesan: Periksa kembali isian Anda.
+                kolom:
+                  hasil: Hasil wajib diisi.
+                id_permintaan: req-01
+        '500':
+          $ref: '#/components/responses/GalatServer'
+
+  /notifikasi:
+    get:
+      tags: [Keterlambatan]
+      operationId: daftarNotifikasi
+      summary: Notifikasi keterlambatan yang sudah terbit (API-9)
+      description: |
+        Hanya PENGELOLA. Memuat semua kapal miliknya, urut terbaru.
+        Pada mode `mock`, aplikasi memanggilnya tiap 1 menit selama terbuka dan sekali saat dibuka.
+        Aplikasi mengingat pasangan `id_kasus` dan `ambang_hari` yang sudah ditampilkan, supaya tidak muncul dua kali.
+
+        **USULAN**: hanya kasus aktif yang dikirim, supaya HP baru tidak menampilkan notifikasi lama.
+        Satu kasus punya paling banyak 4 ambang, jadi daftar ini tidak memakai kursor.
+      responses:
+        '200':
+          description: Daftar notifikasi
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Notifikasi'
+              example:
+                data:
+                  - id_kasus: 7b0c6c1e-3f55-4f0e-9a35-0d5a2f1c5001
+                    id_kapal: 7b0c6c1e-3f55-4f0e-9a35-0d5a2f1c1001
+                    nama_kapal: KM Sinar Laut Jaya
+                    ambang_hari: 30
+                    teks: Waktu kepulangan KM Sinar Laut Jaya lebih lambat 1 bulan dari estimasi.
+                    dikirim_pada: '2026-12-15T05:30:00Z'
+        '401':
+          $ref: '#/components/responses/SesiHabis'
+        '403':
+          $ref: '#/components/responses/AksesDitolak'
+        '500':
+          $ref: '#/components/responses/GalatServer'
+
+  /perangkat:
+    put:
+      tags: [Keterlambatan]
+      operationId: daftarkanPerangkat
+      summary: Daftarkan token push HP ini (API-21)
+      description: |
+        Hanya PENGELOLA. Dipanggil setelah login dan setiap kali FCM mengganti token.
+        Pada mode `mock`, permintaan tetap dijawab 204 tetapi token tidak disimpan (SEC-5).
+
+        **USULAN**: token melekat pada sesi login. Satu sesi punya satu token, dan token baru mengganti yang lama.
+        Token yang sebelumnya dipakai akun lain dipindah ke akun ini.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DaftarPerangkat'
+      responses:
+        '204':
+          description: Token diterima
+        '400':
+          $ref: '#/components/responses/PermintaanSalah'
+        '401':
+          $ref: '#/components/responses/SesiHabis'
+        '403':
+          $ref: '#/components/responses/AksesDitolak'
+        '422':
+          description: Token kosong atau terlalu panjang
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Galat'
+              example:
+                kode: ISIAN_TIDAK_SAH
+                pesan: Periksa kembali isian Anda.
+                kolom:
+                  token: Wajib diisi.
+                id_permintaan: req-01
+        '500':
+          $ref: '#/components/responses/GalatServer'
+    delete:
+      tags: [Keterlambatan]
+      operationId: cabutPerangkat
+      summary: Cabut token push HP ini (API-21)
+      description: |
+        Hanya PENGELOLA. Mencabut token milik sesi ini, tanpa isi permintaan. HP lain tidak terpengaruh.
+        Tetap 204 bila tokennya memang belum ada. Logout juga mencabut token (SEC-5).
+      responses:
+        '204':
+          description: Token dicabut
+        '401':
+          $ref: '#/components/responses/SesiHabis'
+        '403':
+          $ref: '#/components/responses/AksesDitolak'
         '500':
           $ref: '#/components/responses/GalatServer'
 
@@ -1089,6 +1640,44 @@ paths:
         '500':
           $ref: '#/components/responses/GalatServer'
 
+  /ready:
+    servers:
+      - url: /
+        description: Tanpa awalan /api/v1, hanya jaringan dalam
+    get:
+      tags: [Sinkronisasi]
+      operationId: cekKesiapan
+      summary: Cek server siap melayani (API-20)
+      description: |
+        Tanpa login, tetapi tidak dibuka ke internet. Dipakai deploy dan pemantauan, bukan aplikasi.
+        Siap berarti basis data terjangkau, versi migrasi cocok, dan penjadwal terakhir berjalan paling lama 2 jam lalu.
+
+        **USULAN**: jawaban 503 memakai bentuk yang sama dengan 200, bukan `Galat`, supaya terlihat bagian mana yang belum siap.
+      security: []
+      responses:
+        '200':
+          description: Siap
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Kesiapan'
+              example:
+                siap: true
+                basis_data: true
+                migrasi: true
+                penjadwal: true
+        '503':
+          description: Belum siap
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Kesiapan'
+              example:
+                siap: false
+                basis_data: true
+                migrasi: true
+                penjadwal: false
+
 components:
   securitySchemes:
     sesiAndroid:
@@ -1146,6 +1735,49 @@ components:
       description: Wajib untuk PENGELOLA, diabaikan untuk NELAYAN
       schema:
         $ref: '#/components/schemas/Id'
+    IdKapalWajib:
+      name: id_kapal
+      in: query
+      required: true
+      description: Kapal yang dipilih. Tanpa ini dijawab 422.
+      schema:
+        $ref: '#/components/schemas/Id'
+    IdKasus:
+      name: id
+      in: path
+      required: true
+      description: ID kasus keterlambatan
+      schema:
+        $ref: '#/components/schemas/Id'
+    PeriodeLaporan:
+      name: periode
+      in: query
+      required: true
+      description: Jenis periode
+      schema:
+        $ref: '#/components/schemas/JenisPeriode'
+    IdPelayaranLaporan:
+      name: id_pelayaran
+      in: query
+      description: Wajib bila `periode=pelayaran`
+      schema:
+        $ref: '#/components/schemas/Id'
+    TahunLaporan:
+      name: tahun
+      in: query
+      description: Wajib bila `periode=bulan` atau `periode=tahun`
+      schema:
+        type: integer
+        minimum: 2000
+        maximum: 9999
+    BulanLaporan:
+      name: bulan
+      in: query
+      description: Wajib bila `periode=bulan`. 1 berarti Januari.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 12
 
   responses:
     PermintaanSalah:
@@ -1294,6 +1926,27 @@ components:
                 kode: VERSI_BERBEDA
                 pesan: Data sudah berubah. Muat ulang, lalu coba lagi.
                 kolom: {}
+                id_permintaan: req-01
+    PeriodeDitolak:
+      description: Kapal belum dipilih, atau isian periode kurang
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Galat'
+          examples:
+            kapalBelumDipilih:
+              value:
+                kode: KAPAL_BELUM_DIPILIH
+                pesan: Pilih kapal dulu.
+                kolom:
+                  id_kapal: Wajib diisi.
+                id_permintaan: req-01
+            periodeKurang:
+              value:
+                kode: ISIAN_TIDAK_SAH
+                pesan: Periksa kembali isian Anda.
+                kolom:
+                  bulan: Wajib diisi.
                 id_permintaan: req-01
 
   schemas:
@@ -3101,3 +3754,433 @@ components:
         versi_aplikasi:
           type: string
           description: Versi server yang sedang berjalan
+
+    Keuangan:
+      type: object
+      description: Semua angka dalam rupiah. Data yang terhapus tidak ikut dihitung.
+      required:
+        - pendapatan
+        - biaya_operasional
+        - biaya_perawatan
+        - laba_rugi
+        - biaya_umum
+        - final
+        - perlu_dicek
+      properties:
+        pendapatan:
+          type: integer
+          minimum: 0
+          description: Jumlah total penjualan
+        biaya_operasional:
+          type: integer
+          minimum: 0
+          description: Biaya operasional yang bertaut pelayaran, termasuk pembelian perbekalan
+        biaya_perawatan:
+          type: integer
+          minimum: 0
+          description: Biaya perawatan yang bertaut pelayaran
+        laba_rugi:
+          type: integer
+          description: Pendapatan dikurangi biaya operasional dan biaya perawatan. Negatif berarti rugi.
+        biaya_umum:
+          type: integer
+          minimum: 0
+          description: "Biaya tanpa pelayaran, hanya informasi dan tidak mengurangi `laba_rugi` (D06). **USULAN**: termasuk perawatan yang tidak bertaut pelayaran."
+        final:
+          type: boolean
+          description: True bila semua pelayaran yang dihitung berstatus Selesai. False ditampilkan sebagai "sementara".
+        perlu_dicek:
+          type: boolean
+          description: Ada penjualan yang totalnya tidak sama dengan jumlah kali harga. Angka di sini sudah memakai hasil hitung ulang.
+
+    DaftarPerbekalan:
+      type: object
+      required: [data, kursor_berikutnya]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Perbekalan'
+        kursor_berikutnya:
+          type: [string, 'null']
+          description: Null bila ini halaman terakhir
+
+    DaftarPerawatan:
+      type: object
+      required: [data, kursor_berikutnya]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Perawatan'
+        kursor_berikutnya:
+          type: [string, 'null']
+          description: Null bila ini halaman terakhir
+
+    Dashboard:
+      type: object
+      required:
+        - id_kapal
+        - nama_kapal
+        - sinkron_terakhir
+        - jumlah_kapal_terlambat
+        - pelayaran
+        - kasus_aktif
+        - catatan_terbaru
+        - persinggahan_terakhir
+        - keuangan
+        - stok_ikan
+        - perbekalan_rendah
+      properties:
+        id_kapal:
+          $ref: '#/components/schemas/Id'
+        nama_kapal:
+          type: string
+        sinkron_terakhir:
+          type: [string, 'null']
+          format: date-time
+          description: Kabar terakhir, yaitu kapan data terakhir diterima dari HP Nelayan
+        jumlah_kapal_terlambat:
+          type: integer
+          minimum: 0
+          description: Dihitung dari semua kapal milik Pengelola, termasuk kapal ini. Untuk "[n] kapal lain terlambat", kurangi 1 bila `kasus_aktif` terisi.
+        pelayaran:
+          description: Pelayaran aktif. Null bila tidak ada.
+          anyOf:
+            - $ref: '#/components/schemas/Pelayaran'
+            - type: 'null'
+        kasus_aktif:
+          description: Null bila kapal ini tidak terlambat
+          anyOf:
+            - $ref: '#/components/schemas/KasusRingkas'
+            - type: 'null'
+        catatan_terbaru:
+          description: Catatan terakhir pada pelayaran aktif. Null bila belum ada.
+          anyOf:
+            - $ref: '#/components/schemas/CatatanTerbaru'
+            - type: 'null'
+        persinggahan_terakhir:
+          description: Null bila belum ada persinggahan
+          anyOf:
+            - $ref: '#/components/schemas/PersinggahanTerakhir'
+            - type: 'null'
+        keuangan:
+          description: Keuangan pelayaran aktif, sama dengan API-6. Null bila tidak ada pelayaran aktif.
+          anyOf:
+            - $ref: '#/components/schemas/Keuangan'
+            - type: 'null'
+        stok_ikan:
+          type: array
+          description: Stok pada pelayaran aktif
+          items:
+            $ref: '#/components/schemas/StokIkan'
+        perbekalan_rendah:
+          type: array
+          description: Barang kapal ini yang stoknya sama dengan atau di bawah minimum
+          items:
+            $ref: '#/components/schemas/PerbekalanRendah'
+
+    KasusRingkas:
+      type: object
+      required: [id_kasus, estimasi_acuan, hari_terlambat]
+      properties:
+        id_kasus:
+          $ref: '#/components/schemas/Id'
+        estimasi_acuan:
+          $ref: '#/components/schemas/Waktu'
+        hari_terlambat:
+          $ref: '#/components/schemas/HariTerlambat'
+
+    CatatanTerbaru:
+      type: object
+      required: [entitas, teks, waktu]
+      properties:
+        entitas:
+          type: string
+          description: "**USULAN**: hanya jenis-jenis ini, mengikuti contoh di layar PGL-02"
+          enum: [persinggahan, tangkapan, penjualan, estimasi]
+        teks:
+          type: string
+          description: Kalimat siap tampil, disusun server
+        waktu:
+          $ref: '#/components/schemas/Waktu'
+
+    PersinggahanTerakhir:
+      type: object
+      required: [lokasi, tgl_tiba]
+      properties:
+        lokasi:
+          type: string
+        tgl_tiba:
+          $ref: '#/components/schemas/Tanggal'
+
+    PerbekalanRendah:
+      type: object
+      required: [id_perbekalan, nama_item, satuan, stok_x100, stok_minimum_x100]
+      properties:
+        id_perbekalan:
+          $ref: '#/components/schemas/Id'
+        nama_item:
+          type: string
+        satuan:
+          type: string
+        stok_x100:
+          type: integer
+          minimum: 0
+          description: Perseratus satuan barang
+        stok_minimum_x100:
+          type: integer
+          minimum: 0
+
+    JenisPeriode:
+      type: string
+      enum: [pelayaran, bulan, tahun]
+
+    Laporan:
+      type: object
+      required:
+        - id_kapal
+        - nama_kapal
+        - periode
+        - id_pelayaran
+        - kode_pelayaran
+        - tahun
+        - bulan
+        - ada_data
+        - keuangan
+      properties:
+        id_kapal:
+          $ref: '#/components/schemas/Id'
+        nama_kapal:
+          type: string
+        periode:
+          $ref: '#/components/schemas/JenisPeriode'
+        id_pelayaran:
+          type: [string, 'null']
+          format: uuid
+          description: Terisi bila `periode` adalah pelayaran
+        kode_pelayaran:
+          type: [string, 'null']
+        tahun:
+          type: [integer, 'null']
+          description: Null bila `periode` adalah pelayaran
+        bulan:
+          type: [integer, 'null']
+          description: Terisi hanya bila `periode` adalah bulan
+        ada_data:
+          type: boolean
+          description: False ditampilkan sebagai "Tidak ada data"
+        keuangan:
+          $ref: '#/components/schemas/Keuangan'
+
+    HariTerlambat:
+      type: integer
+      minimum: 0
+      description: Jumlah hari penuh sejak `estimasi_acuan` sampai sekarang, atau sampai kasus ditutup. Dihitung server.
+
+    AmbangHari:
+      type: integer
+      enum: [14, 30, 60, 90]
+      description: Batas hari terlambat, yaitu 2 minggu, 1 bulan, 2 bulan, dan 3 bulan
+
+    AmbangTerkirim:
+      type: object
+      required: [ambang_hari, dikirim_pada]
+      properties:
+        ambang_hari:
+          $ref: '#/components/schemas/AmbangHari'
+        dikirim_pada:
+          $ref: '#/components/schemas/Waktu'
+
+    Kasus:
+      type: object
+      required:
+        - id_kasus
+        - id_kapal
+        - nama_kapal
+        - id_pelayaran
+        - kode_pelayaran
+        - status
+        - estimasi_acuan
+        - mulai_terlambat
+        - hari_terlambat
+        - ambang_terkirim
+        - ditutup_pada
+        - jumlah_tindak_lanjut
+        - tindak_lanjut_terakhir
+      properties:
+        id_kasus:
+          $ref: '#/components/schemas/Id'
+        id_kapal:
+          $ref: '#/components/schemas/Id'
+        nama_kapal:
+          type: string
+        id_pelayaran:
+          $ref: '#/components/schemas/Id'
+        kode_pelayaran:
+          type: string
+        status:
+          type: string
+          enum: [Aktif, Direset, Selesai]
+          description: Direset berarti estimasi diperbarui. Selesai berarti pelayaran ditutup.
+        estimasi_acuan:
+          $ref: '#/components/schemas/Waktu'
+        mulai_terlambat:
+          $ref: '#/components/schemas/Waktu'
+        hari_terlambat:
+          $ref: '#/components/schemas/HariTerlambat'
+        ambang_terkirim:
+          type: array
+          description: Urut dari ambang terkecil. Kosong bila belum 14 hari.
+          items:
+            $ref: '#/components/schemas/AmbangTerkirim'
+        ditutup_pada:
+          type: [string, 'null']
+          format: date-time
+          description: Null selama kasus aktif
+        jumlah_tindak_lanjut:
+          type: integer
+          minimum: 0
+        tindak_lanjut_terakhir:
+          type: [string, 'null']
+          format: date-time
+          description: Null bila belum ada tindak lanjut
+
+    DaftarKasus:
+      type: object
+      required: [data, kursor_berikutnya]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Kasus'
+        kursor_berikutnya:
+          type: [string, 'null']
+          description: Null bila ini halaman terakhir
+
+    DetailKasus:
+      allOf:
+        - $ref: '#/components/schemas/Kasus'
+        - $ref: '#/components/schemas/RincianKasus'
+
+    RincianKasus:
+      type: object
+      required:
+        - estimasi_pulang
+        - versi
+        - sinkron_terakhir
+        - persinggahan_terakhir
+        - riwayat_estimasi
+        - tindak_lanjut
+      properties:
+        estimasi_pulang:
+          $ref: '#/components/schemas/Waktu'
+          description: Estimasi pelayaran yang berlaku sekarang
+        versi:
+          $ref: '#/components/schemas/Versi'
+          description: Versi pelayaran, dikirim lagi saat memperbarui estimasi (API-4)
+        sinkron_terakhir:
+          type: [string, 'null']
+          format: date-time
+          description: Kabar terakhir, yaitu kapan data terakhir diterima dari HP Nelayan
+        persinggahan_terakhir:
+          description: Null bila belum ada persinggahan
+          anyOf:
+            - $ref: '#/components/schemas/PersinggahanTerakhir'
+            - type: 'null'
+        riwayat_estimasi:
+          type: array
+          description: Urut waktu, dari yang terlama. Alasan keterlambatan terakhir adalah `alasan` pada baris paling akhir.
+          items:
+            $ref: '#/components/schemas/Riwayat'
+        tindak_lanjut:
+          type: array
+          description: Urut waktu, dari yang terlama
+          items:
+            $ref: '#/components/schemas/TindakLanjut'
+
+    CaraKontak:
+      type: string
+      enum: [Radio, Telepon, Lainnya]
+
+    BuatTindakLanjut:
+      type: object
+      required: [cara_kontak, hasil]
+      properties:
+        cara_kontak:
+          $ref: '#/components/schemas/CaraKontak'
+        hasil:
+          type: string
+          minLength: 1
+        catatan:
+          type: [string, 'null']
+
+    TindakLanjut:
+      type: object
+      required: [id_tindak_lanjut, id_kasus, waktu, cara_kontak, hasil, catatan, nama_pelaku]
+      properties:
+        id_tindak_lanjut:
+          $ref: '#/components/schemas/Id'
+        id_kasus:
+          $ref: '#/components/schemas/Id'
+        waktu:
+          $ref: '#/components/schemas/Waktu'
+        cara_kontak:
+          $ref: '#/components/schemas/CaraKontak'
+        hasil:
+          type: string
+        catatan:
+          type: [string, 'null']
+        nama_pelaku:
+          type: string
+          description: Nama lengkap
+      example:
+        id_tindak_lanjut: 7b0c6c1e-3f55-4f0e-9a35-0d5a2f1c6001
+        id_kasus: 7b0c6c1e-3f55-4f0e-9a35-0d5a2f1c5001
+        waktu: '2026-12-16T02:00:00Z'
+        cara_kontak: Radio
+        hasil: Tidak terhubung
+        catatan: null
+        nama_pelaku: Budi Hartono
+
+    Notifikasi:
+      type: object
+      required: [id_kasus, id_kapal, nama_kapal, ambang_hari, teks, dikirim_pada]
+      properties:
+        id_kasus:
+          $ref: '#/components/schemas/Id'
+        id_kapal:
+          $ref: '#/components/schemas/Id'
+        nama_kapal:
+          type: string
+        ambang_hari:
+          $ref: '#/components/schemas/AmbangHari'
+        teks:
+          type: string
+          description: Kalimat siap tampil sesuai SRD 5.3
+        dikirim_pada:
+          $ref: '#/components/schemas/Waktu'
+
+    DaftarPerangkat:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 4096
+          description: Token dari Firebase Cloud Messaging. Tidak boleh dicatat di log.
+
+    Kesiapan:
+      type: object
+      required: [siap, basis_data, migrasi, penjadwal]
+      properties:
+        siap:
+          type: boolean
+          description: True bila ketiga pemeriksaan lulus
+        basis_data:
+          type: boolean
+        migrasi:
+          type: boolean
+        penjadwal:
+          type: boolean
