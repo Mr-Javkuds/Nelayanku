@@ -4,9 +4,9 @@ Web untuk Admin mengelola akun Nelayan dan Pengelola.
 
 | Folder | Isi |
 |---|---|
-| `lib/app/` | Rute dan akar aplikasi |
-| `lib/data/` | Sesi login dan layanan data |
-| `lib/fitur/` | Layar: `akun/`, `beranda/` |
+| `lib/app/` | Rute, menu samping, dan bar atas |
+| `lib/data/` | Sesi login, akun, dan layanan data |
+| `lib/fitur/` | Layar: `akun/`, `beranda/`, `tentang/` |
 
 Menjalankan dari folder ini:
 
@@ -20,4 +20,4 @@ Membangun untuk server, supaya tetap terbuka tanpa internet (TEK-2):
 flutter build web --no-web-resources-cdn
 ```
 
-Login masih memakai data tiruan di `lib/data/layanan_sesi_tiruan.dart`.
+Login dan akun masih memakai data tiruan di `lib/data/layanan_*_tiruan.dart`.

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 import 'rute.dart';
 
@@ -12,6 +13,7 @@ class Aplikasi extends ConsumerWidget {
     return MaterialApp.router(
       title: 'NelayanKU',
       debugShowCheckedModeBanner: false,
+      theme: temaTerang(),
       routerConfig: ref.watch(ruterProvider),
     );
   }

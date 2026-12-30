@@ -1,8 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nelayanku_web/app/alamat.dart';
 import 'package:nelayanku_web/app/rute.dart';
+import 'package:nelayanku_web/data/galat.dart';
 import 'package:nelayanku_web/data/sesi.dart';
+import 'package:nelayanku_web/fitur/akun/halaman_daftar_akun.dart';
 import 'package:nelayanku_web/fitur/akun/halaman_masuk.dart';
 import 'package:nelayanku_web/fitur/beranda/halaman_beranda.dart';
+import 'package:nelayanku_web/fitur/tentang/halaman_tentang.dart';
 
 import 'bantuan.dart';
 
@@ -11,7 +15,7 @@ void main() {
 
   setUp(() => layanan = LayananSesiPalsu());
 
-  for (final alamat in ['/', ruteBeranda]) {
+  for (final alamat in ['/', ruteBeranda, ruteAkun, ruteDetailAkun('x')]) {
     testWidgets('belum masuk: $alamat dialihkan ke halaman masuk', (
       tester,
     ) async {
@@ -47,10 +51,22 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('menu samping membuka halamannya', (tester) async {
+    await bukaAlamat(tester, LayananAkunPalsu(), ruteBeranda);
+
+    await tester.tap(find.text('Akun'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HalamanDaftarAkun), findsOneWidget);
+
+    await tester.tap(find.text('Tentang'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HalamanTentang), findsOneWidget);
+  });
+
   group('keluar', () {
     Future<void> masukLaluKeluar(
       WidgetTester tester, {
-      GalatSesi? galat,
+      GalatLayanan? galat,
     }) async {
       final wadah = await bukaWeb(tester, layanan);
       await wadah
@@ -74,7 +90,7 @@ void main() {
       const pesan = 'Terjadi gangguan. Coba lagi nanti.';
       await masukLaluKeluar(
         tester,
-        galat: const GalatSesi(kode: 'GALAT_SERVER', pesan: pesan),
+        galat: const GalatLayanan(kode: 'GALAT_SERVER', pesan: pesan),
       );
 
       expect(find.byType(HalamanBeranda), findsOneWidget);

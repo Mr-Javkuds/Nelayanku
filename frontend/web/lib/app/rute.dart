@@ -3,11 +3,13 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/sesi.dart';
+import '../fitur/akun/halaman_daftar_akun.dart';
+import '../fitur/akun/halaman_detail_akun.dart';
 import '../fitur/akun/halaman_masuk.dart';
 import '../fitur/beranda/halaman_beranda.dart';
-
-const ruteMasuk = '/masuk';
-const ruteBeranda = '/beranda';
+import '../fitur/tentang/halaman_tentang.dart';
+import 'alamat.dart';
+import 'kerangka_web.dart';
 
 /// Router web admin. Pengalihan dihitung ulang setiap kali sesi berubah.
 final ruterProvider = Provider<GoRouter>((ref) {
@@ -24,7 +26,36 @@ final ruterProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: '/', redirect: (_, _) => ruteBeranda),
       GoRoute(path: ruteMasuk, builder: (_, _) => const HalamanMasuk()),
-      GoRoute(path: ruteBeranda, builder: (_, _) => const HalamanBeranda()),
+      ShellRoute(
+        builder: (_, state, isi) =>
+            KerangkaWeb(alamat: state.uri.path, child: isi),
+        routes: [
+          GoRoute(
+            path: ruteBeranda,
+            pageBuilder: (_, _) =>
+                const NoTransitionPage(child: HalamanBeranda()),
+          ),
+          GoRoute(
+            path: ruteAkun,
+            pageBuilder: (_, _) =>
+                const NoTransitionPage(child: HalamanDaftarAkun()),
+          ),
+          GoRoute(
+            path: ruteDetailAkun(':id'),
+            pageBuilder: (_, state) {
+              final id = state.pathParameters['id']!;
+              return NoTransitionPage(
+                child: HalamanDetailAkun(key: ValueKey(id), id: id),
+              );
+            },
+          ),
+          GoRoute(
+            path: ruteTentang,
+            pageBuilder: (_, _) =>
+                const NoTransitionPage(child: HalamanTentang()),
+          ),
+        ],
+      ),
     ],
     errorBuilder: (_, _) => const HalamanTidakDitemukan(),
   );
