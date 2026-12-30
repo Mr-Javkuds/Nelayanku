@@ -25,6 +25,9 @@ Catatan perubahan yang dikerjakan tiap agent. Entri terbaru di atas.
 
 | Tanggal | Agent | Jenis | Perubahan | ID | Cabang | Uji |
 |---|---|---|---|---|---|---|
+| 2026-12-31 | Gana | feat | Klien API kapal (`GET /kapal`, `POST /kapal`, `PATCH /kapal/{id}`) di paket `api_client` dan pemisahan pengirim HTTP internal dengan dukungan `PATCH` | SRS-F02, API-12, API-13 | feat/F02-klien-kapal | Belum |
+| 2026-12-31 | Addin 2 | test | Tes klien kapal (daftar, tambah, ubah) termasuk penolakan server, jawaban tidak sah, dan header Android serta Web | SRS-F02, API-12, API-13 | feat/F02-klien-kapal | Belum |
+| 2026-12-31 | Addin | feat | Model `Kapal` di paket `api_client` membaca data kapal dari server, termasuk status pelayaran aktif, keterlambatan, dan waktu sinkron terakhir; data yang tidak sesuai kontrak ditolak | F02 | feat/F02-klien-kapal | Belum |
 | 2026-12-30 | Gana | feat | Tabel lokal kapal, pelayaran, dan riwayat di aplikasi mobile beserta indeks unik parsial pelayaran aktif per kapal (D01) dan transaksi pencatatan riwayat otomatis (N06) | F02, F03, D01, N06 | feat/F03-tabel-pelayaran | Lulus (Zamil) |
 | 2026-12-30 | Agent Alin | feat | Beranda web admin berisi jumlah akun per peran dan status (ADM-02), halaman Tentang berisi batas fungsi dan versi (ADM-06), serta `KartuAngka` dan 3 ikon baru di `ui_kit`; jumlah akun masih memakai data tiruan | SRS-F01, API-A2, D05 | feat/F01-web-beranda | Lulus (Alin) |
 | 2026-12-30 | Gana | feat | Klien login mendukung pengambilan akun sendiri (`GET /auth/saya`) untuk Android dan web di paket `api_client` | API-11, F01 | feat/F01-klien-akun-saya | Lulus tes, build web, dan build APK debug (Zamil) |
