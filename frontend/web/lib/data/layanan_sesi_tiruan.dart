@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'galat.dart';
 import 'sesi.dart';
 
 /// Pengganti server selama API login belum tersambung.
@@ -22,7 +23,7 @@ class LayananSesiTiruan implements LayananSesi {
   };
   static const _batasGagal = 5;
   static const _lamaTerkunci = Duration(minutes: 15);
-  static const _terkunci = GalatSesi(
+  static const _terkunci = GalatLayanan(
     kode: 'AKUN_TERKUNCI',
     pesan: 'Akun terkunci sementara. Coba lagi dalam 15 menit.',
   );
@@ -41,7 +42,7 @@ class LayananSesiTiruan implements LayananSesi {
     required String kataSandi,
   }) async {
     if (rilis) {
-      throw const GalatSesi(
+      throw const GalatLayanan(
         kode: 'LOGIN_BELUM_TERSEDIA',
         pesan: 'Login belum tersedia di versi ini.',
       );
@@ -57,7 +58,7 @@ class LayananSesiTiruan implements LayananSesi {
 
     final sandiCocok = kataSandi.length >= 8;
     if (sandiCocok && _bukanAdmin.contains(namaPengguna)) {
-      throw const GalatSesi(
+      throw const GalatLayanan(
         kode: 'PLATFORM_TIDAK_SESUAI',
         pesan: 'Gunakan aplikasi yang sesuai untuk peran Anda.',
       );
@@ -71,7 +72,7 @@ class LayananSesiTiruan implements LayananSesi {
       _terkunciHingga = jam().add(_lamaTerkunci);
       throw _terkunci;
     }
-    throw const GalatSesi(
+    throw const GalatLayanan(
       kode: 'KREDENSIAL_SALAH',
       pesan: 'Nama pengguna atau kata sandi salah',
     );

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+import '../../data/galat.dart';
 import '../../data/sesi.dart';
 
 /// Login web admin (ADM-01).
@@ -16,7 +17,7 @@ class _HalamanMasukState extends ConsumerState<HalamanMasuk> {
   final _namaPengguna = TextEditingController();
   final _kataSandi = TextEditingController();
 
-  GalatSesi? _galat;
+  GalatLayanan? _galat;
   Map<String, String> _galatKolom = const {};
   bool _memuat = false;
 
@@ -49,12 +50,12 @@ class _HalamanMasukState extends ConsumerState<HalamanMasuk> {
     });
     if (galatIsian.isNotEmpty) return;
 
-    GalatSesi? galat;
+    GalatLayanan? galat;
     try {
       await ref
           .read(sesiProvider.notifier)
           .masuk(namaPengguna: namaPengguna, kataSandi: kataSandi);
-    } on GalatSesi catch (ditolak) {
+    } on GalatLayanan catch (ditolak) {
       galat = ditolak;
     } finally {
       if (mounted) {
