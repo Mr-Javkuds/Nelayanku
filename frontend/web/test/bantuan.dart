@@ -6,6 +6,7 @@ import 'package:nelayanku_web/app/rute.dart';
 import 'package:nelayanku_web/data/akun.dart';
 import 'package:nelayanku_web/data/layanan_akun_tiruan.dart';
 import 'package:nelayanku_web/data/sesi.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 /// Layanan yang jawabannya diatur dari tes.
 class LayananSesiPalsu implements LayananSesi {
@@ -48,10 +49,11 @@ class LayananAkunPalsu extends LayananAkunTiruan {
   /// Isi untuk menggagalkan semua permintaan.
   Exception? galat;
 
-  /// Isi untuk menahan reset sandi sampai diselesaikan tes.
+  /// Isi untuk menahan buat akun dan reset sandi sampai diselesaikan tes.
   Future<void>? tunggu;
 
   final cariTerkirim = <String>[];
+  final akunTerkirim = <AkunBaru>[];
 
   /// Perubahan yang diminta, misalnya `nonaktifkan`.
   final perubahan = <String>[];
@@ -72,6 +74,14 @@ class LayananAkunPalsu extends LayananAkunTiruan {
   Future<Akun> lihat(String id) async {
     _periksa();
     return super.lihat(id);
+  }
+
+  @override
+  Future<void> buat(AkunBaru akun) async {
+    akunTerkirim.add(akun);
+    await tunggu;
+    _periksa();
+    return super.buat(akun);
   }
 
   @override
@@ -129,6 +139,19 @@ Future<ProviderContainer> bukaWeb(
   );
   await tester.pumpAndSettle();
   return wadah;
+}
+
+/// Memilih kapal di kolom Kapal, misalnya `KM Bahari Mulya – Wati Lestari`.
+Future<void> pilihKapal(WidgetTester tester, String kapal) async {
+  await tester.tap(
+    find.descendant(
+      of: find.byType(IsianPilihan<String>),
+      matching: find.byType(InputDecorator),
+    ),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(kapal).last);
+  await tester.pumpAndSettle();
 }
 
 /// Masuk sebagai Admin lalu membuka [alamat] dengan data [akun].

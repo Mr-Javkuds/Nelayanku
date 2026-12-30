@@ -4,7 +4,7 @@ import 'package:ui_kit/ui_kit.dart';
 
 import '../../data/akun.dart';
 import '../../data/galat.dart';
-import 'tampilan_akun.dart';
+import 'isian_kapal.dart';
 
 /// Membuka dialog reset sandi. Hasilnya `true` bila sandi sudah diganti.
 Future<bool> bukaResetSandi(BuildContext context, Akun akun) {
@@ -165,8 +165,7 @@ class _DialogUbahKapalState extends ConsumerState<_DialogUbahKapal> {
   Widget build(BuildContext context) {
     final akun = widget.akun;
     final sekarang = akun.kapal;
-    final hasil = ref.watch(pilihanKapalProvider);
-    final semua = hasil.value;
+    final semua = ref.watch(pilihanKapalProvider).value;
 
     return _RangkaDialog(
       judul: 'Ubah tautan kapal',
@@ -178,40 +177,24 @@ class _DialogUbahKapalState extends ConsumerState<_DialogUbahKapal> {
       memuat: _memuat,
       onSimpan: semua == null ? null : _simpan,
       isian: [
-        if (semua != null)
-          IsianPilihan<String>(
-            label: 'Kapal',
-            wajib: true,
-            petunjuk: 'Pilih kapal',
-            nilai: _idKapal,
-            pilihan: {
-              for (final kapal in semua)
-                if (kapal.id != sekarang?.id)
-                  kapal.id: '${kapal.nama} – ${kapal.namaPengelola}',
-            },
-            bantuan:
-                semua.any(
-                  (kapal) => kapal.id == _idKapal && !kapal.punyaNelayanAktif,
-                )
-                ? 'Kapal ini belum punya akun nelayan aktif.'
-                : null,
-            galat: _galatKapal,
-            aktif: !_memuat,
-            onPilih: (id) => setState(() {
-              _idKapal = id;
-              _galat = null;
-              _galatKapal = null;
-            }),
-          )
-        else if (hasil.isLoading)
-          const KeadaanMemuat(jumlah: 1, tinggi: 78)
-        else
-          BannerPesan(
-            pesanGalat(hasil.error),
-            nada: NadaBanner.galat,
-            aksi: 'Coba lagi',
-            onAksi: () => ref.invalidate(pilihanKapalProvider),
-          ),
+        IsianKapal(
+          nilai: _idKapal,
+          kecuali: sekarang?.id,
+          bantuan:
+              semua != null &&
+                  semua.any(
+                    (kapal) => kapal.id == _idKapal && !kapal.punyaNelayanAktif,
+                  )
+              ? 'Kapal ini belum punya akun nelayan aktif.'
+              : null,
+          galat: _galatKapal,
+          aktif: !_memuat,
+          onPilih: (id) => setState(() {
+            _idKapal = id;
+            _galat = null;
+            _galatKapal = null;
+          }),
+        ),
       ],
     );
   }

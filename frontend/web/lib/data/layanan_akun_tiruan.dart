@@ -132,6 +132,51 @@ class LayananAkunTiruan implements LayananAkun {
   }
 
   @override
+  Future<void> buat(AkunBaru akun) async {
+    await _tunggu();
+    final idKapal = akun.idKapal;
+    final galatNama = periksaNamaPengguna(akun.namaPengguna);
+    final galatLengkap = periksaNamaLengkap(akun.namaLengkap);
+    final galatSandi = periksaSandiBaru(akun.sandiAwal);
+    final kolom = {
+      'nama_pengguna': ?galatNama,
+      'nama_lengkap': ?galatLengkap,
+      'sandi_awal': ?galatSandi,
+      if (akun.peran == Peran.nelayan && idKapal == null)
+        'id_kapal': 'Pilih kapal untuk akun nelayan.',
+    };
+    if (kolom.isNotEmpty) {
+      throw GalatLayanan(
+        kode: 'ISIAN_TIDAK_SAH',
+        pesan: 'Periksa kembali isian Anda.',
+        kolom: kolom,
+      );
+    }
+    final nama = akun.namaPengguna.toLowerCase();
+    if (_akun.any((lama) => lama.namaPengguna.toLowerCase() == nama)) {
+      const pesan = 'Nama pengguna sudah dipakai.';
+      throw const GalatLayanan(
+        kode: 'NAMA_PENGGUNA_DIPAKAI',
+        pesan: pesan,
+        kolom: {'nama_pengguna': pesan},
+      );
+    }
+    if (idKapal != null && _punyaNelayanAktif(idKapal)) throw _kapalTerpakai;
+
+    final urutan = '${_akun.length + 1}'.padLeft(3, '0');
+    _akun.add(
+      Akun(
+        id: '9c4e2f10-6d3b-4b7e-9f21-7a5c8e0d2$urutan',
+        namaPengguna: akun.namaPengguna,
+        namaLengkap: akun.namaLengkap,
+        peran: akun.peran,
+        status: StatusAkun.aktif,
+        kapal: idKapal == null ? null : _cariKapal(idKapal),
+      ),
+    );
+  }
+
+  @override
   Future<void> resetSandi(String id, {required String sandiBaru}) async {
     await _tunggu();
     final posisi = _posisi(id);
@@ -169,7 +214,7 @@ class LayananAkunTiruan implements LayananAkun {
       namaLengkap: lama.namaLengkap,
       peran: lama.peran,
       status: lama.status,
-      kapal: _kapal.firstWhere((baris) => baris.kapal.id == idKapal).kapal,
+      kapal: _cariKapal(idKapal),
       gagalLogin: lama.gagalLogin,
       terkunciHingga: lama.terkunciHingga,
     );
@@ -223,6 +268,10 @@ class LayananAkunTiruan implements LayananAkun {
       );
     }
     return posisi;
+  }
+
+  KapalTertaut _cariKapal(String id) {
+    return _kapal.firstWhere((baris) => baris.kapal.id == id).kapal;
   }
 
   bool _punyaNelayanAktif(String idKapal, {String? selain}) {

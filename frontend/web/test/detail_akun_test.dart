@@ -150,18 +150,6 @@ void main() {
   });
 
   group('ubah tautan kapal', () {
-    Future<void> pilih(WidgetTester tester, String kapal) async {
-      await tester.tap(
-        find.descendant(
-          of: find.byType(IsianPilihan<String>),
-          matching: find.byType(InputDecorator),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(kapal).last);
-      await tester.pumpAndSettle();
-    }
-
     testWidgets('berhasil memindahkan ke kapal lain', (tester) async {
       await buka(tester, _sutrisno);
       await tekan(tester, 'Ubah tautan kapal');
@@ -174,7 +162,7 @@ void main() {
       expect(find.text('Pilih kapal untuk akun nelayan.'), findsOneWidget);
       expect(akun.perubahan, isEmpty);
 
-      await pilih(tester, 'KM Bahari Mulya – Wati Lestari');
+      await pilihKapal(tester, 'KM Bahari Mulya – Wati Lestari');
       expect(
         find.text('Kapal ini belum punya akun nelayan aktif.'),
         findsOneWidget,
@@ -190,7 +178,7 @@ void main() {
           'Kapal ini sudah punya akun nelayan. Nonaktifkan akun lama dulu.';
       await buka(tester, _sutrisno);
       await tekan(tester, 'Ubah tautan kapal');
-      await pilih(tester, 'KM Bahari Mulya – Wati Lestari');
+      await pilihKapal(tester, 'KM Bahari Mulya – Wati Lestari');
       akun.galat = const GalatLayanan(
         kode: 'KAPAL_SUDAH_PUNYA_NELAYAN',
         pesan: pesan,

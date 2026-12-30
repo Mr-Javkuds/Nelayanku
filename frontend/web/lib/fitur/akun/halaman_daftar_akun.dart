@@ -81,7 +81,18 @@ class _HalamanDaftarAkunState extends ConsumerState<HalamanDaftarAkun> {
 
     return IsiHalaman(
       children: [
-        const Text('Akun', style: Huruf.headlineLg),
+        Row(
+          spacing: Jarak.lg,
+          children: [
+            const Expanded(child: Text('Akun', style: Huruf.headlineLg)),
+            Tombol(
+              label: 'Buat akun',
+              ukuran: UkuranTombol.sedang,
+              ikon: Ikon.add,
+              onTekan: () => context.go(ruteBuatAkun),
+            ),
+          ],
+        ),
         Align(
           alignment: Alignment.centerLeft,
           child: ConstrainedBox(
@@ -142,7 +153,9 @@ class _TabelAkun extends StatelessWidget {
               judul: sedangMencari
                   ? 'Tidak ada akun yang cocok.'
                   : 'Belum ada akun.',
-              isi: sedangMencari ? 'Periksa ejaan nama pengguna.' : null,
+              isi: sedangMencari
+                  ? 'Periksa ejaan nama pengguna.'
+                  : 'Buat akun dengan tombol + Buat akun.',
             ),
           for (final satu in akun) _BarisAkun(satu),
         ],
