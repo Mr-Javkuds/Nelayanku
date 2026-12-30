@@ -180,6 +180,11 @@ abstract final class Ikon {
     fontPackage: _paket,
   );
   static const sync = IconData(0xe627, fontFamily: _font, fontPackage: _paket);
+  static const syncProblem = IconData(
+    0xe629,
+    fontFamily: _font,
+    fontPackage: _paket,
+  );
   static const tableView = IconData(
     0xf1be,
     fontFamily: _font,

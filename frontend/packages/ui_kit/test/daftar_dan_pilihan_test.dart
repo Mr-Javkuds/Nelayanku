@@ -1,0 +1,161 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ui_kit/ui_kit.dart';
+
+import 'bantuan.dart';
+
+void main() {
+  testWidgets('panah hanya ada di baris yang bisa ditekan', (tester) async {
+    var jumlah = 0;
+    await pasang(
+      tester,
+      KartuDaftar(
+        baris: [
+          BarisDaftar(judul: 'Tongkol 400 kg', onTekan: () => jumlah++),
+          const BarisDaftar(judul: 'Cakalang 1.200 kg', nilai: 'Rp12.000.000'),
+        ],
+      ),
+    );
+
+    expect(find.byIcon(Ikon.chevronRight), findsOneWidget);
+    await tester.tap(find.text('Tongkol 400 kg'));
+    expect(jumlah, 1);
+  });
+
+  testWidgets('daftar dan rekap aman saat huruf dibesarkan', (tester) async {
+    await pasang(
+      tester,
+      Column(
+        children: [
+          KartuDaftar(
+            baris: [
+              BarisDaftar(
+                judul: 'Tongkol 400 kg',
+                keterangan: '20 Des 2026 · Laut Banda',
+                ikon: Ikon.setMeal,
+                nilai: formatRupiah(12000000),
+                onTekan: () {},
+              ),
+            ],
+          ),
+          KartuRekap(
+            judul: 'Rekap keuangan',
+            baris: [
+              (label: 'Perbekalan & pembelian', nilai: formatRupiah(-55000000)),
+            ],
+            total: (label: 'Laba', nilai: formatRupiah(90000000)),
+            warnaTotal: Warna.success,
+          ),
+        ],
+      ),
+      skalaHuruf: 2,
+    );
+
+    expect(tester.takeException(), isNull);
+    final total = tester.widget<Text>(find.text('Rp90.000.000'));
+    expect(total.style!.color, Warna.success);
+  });
+
+  testWidgets('tab mengirim urutan yang ditekan', (tester) async {
+    int? dipilih;
+    await pasang(
+      tester,
+      TabKapsul(
+        label: const ['Ringkasan', 'Persinggahan', 'Checklist'],
+        aktif: 0,
+        onPilih: (urutan) => dipilih = urutan,
+      ),
+    );
+
+    await tester.tap(find.text('Persinggahan'));
+
+    expect(dipilih, 1);
+    expect(tester.getSize(find.byType(TabKapsul)).height, 48);
+  });
+
+  testWidgets('pilihan berjajar mengirim nilainya', (tester) async {
+    String? dipilih;
+    const opsi = [
+      OpsiPilihan('siap', 'Siap', nada: NadaPilihan.sukses),
+      OpsiPilihan('belum', 'Belum siap', nada: NadaPilihan.peringatan),
+    ];
+    await pasang(
+      tester,
+      PilihanBerjajar(
+        opsi: opsi,
+        nilai: 'siap',
+        onPilih: (nilai) => dipilih = nilai,
+      ),
+    );
+    final terpilih = tester.widget<Text>(find.text('Siap'));
+    expect(terpilih.style!.color, Warna.success);
+    expect(tester.getSize(find.byType(InkWell).first).height, 48);
+
+    await tester.tap(find.text('Belum siap'));
+    expect(dipilih, 'belum');
+  });
+
+  testWidgets('pilihan berjajar tanpa aksi hanya bisa dibaca', (tester) async {
+    await pasang(
+      tester,
+      const PilihanBerjajar<int>(
+        opsi: [OpsiPilihan(1, 'Siap')],
+        nilai: 1,
+        onPilih: null,
+      ),
+    );
+
+    expect(tester.widget<InkWell>(find.byType(InkWell)).onTap, isNull);
+  });
+
+  testWidgets('pilihan bulat cukup besar untuk ditekan', (tester) async {
+    var jumlah = 0;
+    await pasang(
+      tester,
+      PilihanBulat(label: 'Telepon', terpilih: false, onTekan: () => jumlah++),
+    );
+
+    await tester.tap(find.text('Telepon'));
+
+    expect(jumlah, 1);
+    expect(tester.getSize(find.byType(PilihanBulat)).height, 48);
+  });
+
+  testWidgets('sakelar berubah lewat baris maupun sakelarnya', (tester) async {
+    final hasil = <bool>[];
+    await pasang(
+      tester,
+      BarisSakelar(judul: 'Pengingat', nyala: true, onUbah: hasil.add),
+    );
+
+    await tester.tap(find.text('Pengingat'));
+    await tester.tap(find.byType(Switch));
+
+    expect(hasil, [false, false]);
+  });
+
+  testWidgets('lencana sinkron yang bisa ditekan setinggi 48', (tester) async {
+    var jumlah = 0;
+    await pasang(
+      tester,
+      Align(
+        child: LencanaSinkron(KeadaanSinkron.gagal, onTekan: () => jumlah++),
+      ),
+    );
+
+    await tester.tap(find.text('Gagal sinkron'));
+
+    expect(jumlah, 1);
+    expect(tester.getSize(find.byType(InkWell)).height, 48);
+  });
+
+  testWidgets('chip label memakai warna nadanya', (tester) async {
+    await pasang(
+      tester,
+      const ChipLabel('stok rendah', nada: NadaLabel.peringatan),
+    );
+
+    final teks = tester.widget<Text>(find.text('stok rendah'));
+    expect(teks.style!.color, Warna.warning);
+  });
+}
