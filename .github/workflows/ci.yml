@@ -1,0 +1,187 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, staging, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  GO_VERSION: '1.27.x'
+  FLUTTER_VERSION: '3.50.0'
+
+jobs:
+  # Menentukan bagian yang perlu diperiksa. Bagian yang tidak berubah atau
+  # belum ada kodenya dilewati.
+  ubah:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.cek.outputs.backend }}
+      frontend: ${{ steps.cek.outputs.frontend }}
+      kontrak: ${{ steps.cek.outputs.kontrak }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: cek
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: bash infra/skrip/ci-ubah.sh "$BASE_SHA" >> "$GITHUB_OUTPUT"
+
+  backend:
+    needs: ubah
+    if: needs.ubah.outputs.backend == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: nelayanku
+          POSTGRES_PASSWORD: khusus-ci
+          POSTGRES_DB: nelayanku_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U nelayanku -d nelayanku_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Basis data sementara di runner, bukan kredensial sungguhan.
+      DATABASE_URL: postgres://nelayanku:khusus-ci@localhost:5432/nelayanku_ci?sslmode=disable
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: backend/go.sum
+      - name: gofmt
+        run: |
+          hasil="$(gofmt -l .)"
+          if [ -n "$hasil" ]; then
+            echo "Berkas belum diformat:"
+            echo "$hasil"
+            exit 1
+          fi
+      - name: go vet
+        run: go vet ./...
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
+        with:
+          version: v2.16.0
+          working-directory: backend
+      - name: Migrasi dari nol
+        run: |
+          if compgen -G 'db/migrations/*.sql' > /dev/null; then
+            go run github.com/pressly/goose/v3/cmd/goose@v3.30.2 -dir db/migrations postgres "$DATABASE_URL" up
+          else
+            echo "Belum ada migrasi, dilewati."
+          fi
+      - name: go test
+        run: go test -race ./...
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+  frontend:
+    needs: ubah
+    if: needs.ubah.outputs.frontend == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Ambil dependensi
+        run: flutter pub get --enforce-lockfile
+      - name: dart format
+        run: dart format --output=none --set-exit-if-changed .
+      - name: flutter analyze
+        run: flutter analyze
+      - name: Tes tiap paket
+        run: bash ../infra/skrip/ci-tes-frontend.sh
+      - name: Build web
+        run: |
+          if [ -f web/pubspec.yaml ]; then
+            cd web && flutter build web
+          else
+            echo "Web admin belum ada, dilewati."
+          fi
+      # APK tidak dibangun di sini. Build APK dikerjakan di workflow rilis.
+
+  kontrak:
+    needs: ubah
+    if: needs.ubah.outputs.kontrak == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - name: Validasi OpenAPI
+        run: npx --yes @redocly/cli@2.99.0 lint contracts/openapi.yaml --extends=minimal
+      - name: Tolak perubahan yang merusak
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git cat-file -e "$BASE_SHA:contracts/openapi.yaml" 2> /dev/null; then
+            git show "$BASE_SHA:contracts/openapi.yaml" > "$RUNNER_TEMP/kontrak-lama.yaml"
+            go run github.com/oasdiff/oasdiff@v1.46.0 breaking --fail-on ERR "$RUNNER_TEMP/kontrak-lama.yaml" contracts/openapi.yaml
+          else
+            echo "Kontrak baru pertama kali masuk, tidak ada pembanding."
+          fi
+
+  keamanan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - name: Cari kredensial di commit PR
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: go run github.com/zricethezav/gitleaks/v8@v8.30.1 git --redact --verbose --log-opts="$BASE_SHA..HEAD" .
+
+  # Satu-satunya pemeriksaan yang dijadikan wajib di aturan cabang.
+  ci-gate:
+    needs: [ubah, backend, frontend, kontrak, keamanan]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Pastikan tidak ada yang gagal
+        env:
+          HASIL: ${{ toJSON(needs) }}
+        run: |
+          echo "$HASIL" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$HASIL" | jq -e '.ubah.result == "success" and .keamanan.result == "success" and all(.[]; .result == "success" or .result == "skipped")' > /dev/null
