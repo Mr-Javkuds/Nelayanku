@@ -26,6 +26,20 @@ void main() {
     expect(jumlah, 1);
   });
 
+  testWidgets('tombol kembali tetap 48 saat tema dirapatkan', (tester) async {
+    await pasang(
+      tester,
+      Theme(
+        data: temaTerang().copyWith(visualDensity: VisualDensity.compact),
+        child: barAtas(onKembali: () {}),
+      ),
+    );
+
+    final ukuran = tester.getSize(find.byType(IconButton));
+    expect(ukuran.width, greaterThanOrEqualTo(Sentuh.minimal));
+    expect(ukuran.height, greaterThanOrEqualTo(Sentuh.minimal));
+  });
+
   testWidgets('bar atas muat bersama lencana saat huruf dibesarkan', (
     tester,
   ) async {

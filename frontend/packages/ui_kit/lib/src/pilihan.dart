@@ -193,35 +193,38 @@ class PilihanBulat extends StatelessWidget {
       child: InkWell(
         onTap: onTekan,
         borderRadius: BorderRadius.circular(Sudut.sm),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: Jarak.md),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: Jarak.md,
-            children: [
-              Container(
-                width: 22,
-                height: 22,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: terpilih ? Warna.primary : Warna.outline,
-                    width: 2,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Sentuh.minimal),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: Jarak.md),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: Jarak.md,
+              children: [
+                Container(
+                  width: 22,
+                  height: 22,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: terpilih ? Warna.primary : Warna.outline,
+                      width: 2,
+                    ),
                   ),
+                  child: terpilih
+                      ? const DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: Warna.primary,
+                            shape: BoxShape.circle,
+                          ),
+                          child: SizedBox.square(dimension: 10),
+                        )
+                      : null,
                 ),
-                child: terpilih
-                    ? const DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: Warna.primary,
-                          shape: BoxShape.circle,
-                        ),
-                        child: SizedBox.square(dimension: 10),
-                      )
-                    : null,
-              ),
-              Flexible(child: Text(label, style: Huruf.bodyLg)),
-            ],
+                Flexible(child: Text(label, style: Huruf.bodyLg)),
+              ],
+            ),
           ),
         ),
       ),

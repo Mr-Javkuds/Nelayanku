@@ -121,6 +121,19 @@ void main() {
     expect(tester.getSize(find.byType(PilihanBulat)).height, 48);
   });
 
+  testWidgets('pilihan bulat tetap 48 saat huruf dikecilkan', (tester) async {
+    await pasang(
+      tester,
+      PilihanBulat(label: 'Telepon', terpilih: true, onTekan: () {}),
+      skalaHuruf: 0.8,
+    );
+
+    expect(
+      tester.getSize(find.byType(PilihanBulat)).height,
+      greaterThanOrEqualTo(Sentuh.minimal),
+    );
+  });
+
   testWidgets('sakelar berubah lewat baris maupun sakelarnya', (tester) async {
     final hasil = <bool>[];
     await pasang(

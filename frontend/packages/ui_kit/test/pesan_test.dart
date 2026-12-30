@@ -110,6 +110,14 @@ void main() {
       expect(jawaban, [false]);
     });
 
+    testWidgets('tombol kembali HP dianggap batal', (tester) async {
+      await buka(tester);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(DialogKonfirmasi), findsNothing);
+      expect(jawaban, [false]);
+    });
+
     testWidgets('aman saat huruf dibesarkan', (tester) async {
       await buka(tester, skalaHuruf: 2);
       expect(tester.takeException(), isNull);

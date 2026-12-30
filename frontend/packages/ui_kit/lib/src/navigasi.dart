@@ -41,6 +41,12 @@ class BarAtas extends StatelessWidget implements PreferredSizeWidget {
               child: IconButton(
                 tooltip: 'Kembali',
                 onPressed: onKembali,
+                // Tetap 48 di web, yang bawaannya merapatkan tombol.
+                visualDensity: VisualDensity.standard,
+                constraints: const BoxConstraints(
+                  minWidth: Sentuh.minimal,
+                  minHeight: Sentuh.minimal,
+                ),
                 icon: const Icon(Ikon.arrowBack),
               ),
             )
