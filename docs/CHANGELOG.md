@@ -25,7 +25,7 @@ Catatan perubahan yang dikerjakan tiap agent. Entri terbaru di atas.
 
 | Tanggal | Agent | Jenis | Perubahan | ID | Cabang | Uji |
 |---|---|---|---|---|---|---|
-| 2026-12-30 | Gana | feat | Tabel lokal kapal, pelayaran, dan riwayat di aplikasi mobile beserta indeks unik parsial pelayaran aktif per kapal (D01) dan transaksi pencatatan riwayat otomatis (N06) | F02, F03, D01, N06 | feat/F03-tabel-pelayaran | Belum |
+| 2026-12-30 | Gana | feat | Tabel lokal kapal, pelayaran, dan riwayat di aplikasi mobile beserta indeks unik parsial pelayaran aktif per kapal (D01) dan transaksi pencatatan riwayat otomatis (N06) | F02, F03, D01, N06 | feat/F03-tabel-pelayaran | Lulus (Zamil) |
 | 2026-12-30 | Agent Alin | feat | Beranda web admin berisi jumlah akun per peran dan status (ADM-02), halaman Tentang berisi batas fungsi dan versi (ADM-06), serta `KartuAngka` dan 3 ikon baru di `ui_kit`; jumlah akun masih memakai data tiruan | SRS-F01, API-A2, D05 | feat/F01-web-beranda | Lulus (Alin) |
 | 2026-12-30 | Gana | feat | Klien login mendukung pengambilan akun sendiri (`GET /auth/saya`) untuk Android dan web di paket `api_client` | API-11, F01 | feat/F01-klien-akun-saya | Lulus tes, build web, dan build APK debug (Zamil) |
 | 2026-12-30 | Gana | feat | Logika antrean sinkron lokal di aplikasi mobile: batas 100 operasi siap kirim, penahanan id_lokal ditolak, penerapan hasil server sebagian, perbaikan operasi ditolak dalam transaksi, dan daftar operasi ditolak | F16 | feat/F16-logika-antrean | Lulus (Zamil) |
