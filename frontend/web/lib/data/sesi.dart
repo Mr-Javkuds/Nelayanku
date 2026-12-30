@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'galat.dart';
@@ -23,9 +24,9 @@ abstract interface class LayananSesi {
   Future<void> keluar();
 }
 
-/// Menyala dengan `--dart-define=PAKAI_SERVER=true`. Bawaannya data tiruan,
-/// karena server belum tersedia.
-const _pakaiServer = bool.fromEnvironment('PAKAI_SERVER');
+/// Build rilis selalu memakai server. Selain itu bawaannya data tiruan, dan
+/// server dinyalakan dengan `--dart-define=PAKAI_SERVER=true`.
+const _pakaiServer = kReleaseMode || bool.fromEnvironment('PAKAI_SERVER');
 
 final layananSesiProvider = Provider<LayananSesi>(
   (ref) => _pakaiServer ? LayananSesiServer() : LayananSesiTiruan(),

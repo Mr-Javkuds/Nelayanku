@@ -20,6 +20,11 @@ Membangun untuk server, supaya tetap terbuka tanpa internet (TEK-2):
 flutter build web --no-web-resources-cdn
 ```
 
-Login dan akun memakai data tiruan di `lib/data/layanan_*_tiruan.dart`. Supaya
-login memakai server, tambahkan `--dart-define=PAKAI_SERVER=true` pada perintah
-di atas. Data akun belum tersambung ke server.
+Di build rilis, login selalu memakai server. Saat pengembangan bawaannya data
+tiruan di `lib/data/layanan_*_tiruan.dart`. Untuk memakai server:
+
+```
+flutter run -d chrome --dart-define=PAKAI_SERVER=true
+```
+
+Data akun belum tersambung ke server, jadi di build rilis belum tersedia.
