@@ -1,10 +1,4 @@
-enum StatusPelayaranAktif {
-  persiapan('Persiapan'),
-  berlayar('Berlayar');
-
-  const StatusPelayaranAktif(this.nilai);
-  final String nilai;
-}
+enum StatusPelayaranAktif { persiapan, berlayar }
 
 class Kapal {
   const Kapal({
@@ -32,8 +26,8 @@ class Kapal {
   final DateTime? sinkronTerakhir;
 
   factory Kapal.dariJson(Map<String, dynamic> json) {
-    final terlambat = json['terlambat'];
-    if (terlambat is! bool) throw const FormatException();
+    final status = _teksAtauNull(json, 'status_pelayaran');
+    final sinkron = _teksAtauNull(json, 'sinkron_terakhir');
     return Kapal(
       idKapal: _teksWajib(json, 'id_kapal'),
       namaKapal: _teksWajib(json, 'nama_kapal'),
@@ -42,36 +36,22 @@ class Kapal {
       catatan: _teksAtauNull(json, 'catatan'),
       namaPengelola: _teksWajib(json, 'nama_pengelola'),
       namaNakhoda: _teksAtauNull(json, 'nama_nakhoda'),
-      statusPelayaran: switch (_teksAtauNull(json, 'status_pelayaran')) {
-        null => null,
-        'Persiapan' => StatusPelayaranAktif.persiapan,
-        'Berlayar' => StatusPelayaranAktif.berlayar,
-        _ => throw const FormatException(),
-      },
-      terlambat: terlambat,
-      sinkronTerakhir: _waktuAtauNull(json, 'sinkron_terakhir'),
+      statusPelayaran: status == null
+          ? null
+          : StatusPelayaranAktif.values.byName(status.toLowerCase()),
+      terlambat: json['terlambat'] as bool,
+      sinkronTerakhir: sinkron == null ? null : DateTime.parse(sinkron).toUtc(),
     );
   }
 }
 
 String _teksWajib(Map<String, dynamic> json, String kunci) {
-  final nilai = json[kunci];
-  if (nilai is! String || nilai.trim().isEmpty) throw const FormatException();
+  final nilai = json[kunci] as String;
+  if (nilai.trim().isEmpty) throw const FormatException();
   return nilai;
 }
 
 String? _teksAtauNull(Map<String, dynamic> json, String kunci) {
   if (!json.containsKey(kunci)) throw const FormatException();
-  final nilai = json[kunci];
-  if (nilai is! String?) throw const FormatException();
-  return nilai;
-}
-
-DateTime? _waktuAtauNull(Map<String, dynamic> json, String kunci) {
-  final nilai = _teksAtauNull(json, kunci);
-  if (nilai == null) return null;
-  // tryParse dipakai karena galat DateTime.parse memuat isi JSON.
-  final waktu = DateTime.tryParse(nilai);
-  if (waktu == null) throw const FormatException();
-  return waktu.toUtc();
+  return json[kunci] as String?;
 }

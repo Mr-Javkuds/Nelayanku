@@ -29,16 +29,13 @@ class KlienKapal {
       statusSukses: 200,
       headerTambahan: _pengirim.headerSesi('GET', token: token),
     );
-    return _pengirim.bacaJson(response, (json) {
-      final data = json['data'];
-      if (data is! List) throw const FormatException();
-      final hasil = <Kapal>[];
-      for (final item in data) {
-        if (item is! Map<String, dynamic>) throw const FormatException();
-        hasil.add(Kapal.dariJson(item));
-      }
-      return hasil;
-    });
+    return _pengirim.bacaJson(
+      response,
+      (json) => [
+        for (final k in json['data'] as List)
+          Kapal.dariJson(k as Map<String, dynamic>),
+      ],
+    );
   }
 
   Future<Kapal> buat({

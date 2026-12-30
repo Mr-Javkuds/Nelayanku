@@ -20,9 +20,6 @@ class PengirimApi {
   final Duration batasWaktu;
 
   Map<String, String> headerSesi(String metode, {String? token}) {
-    if (metode != 'GET' && metode != 'POST' && metode != 'PATCH') {
-      throw ArgumentError.value(metode, 'metode');
-    }
     switch (platform) {
       case PlatformLogin.android:
         if (token == null || token.trim().isEmpty) {
@@ -32,9 +29,7 @@ class PengirimApi {
         }
         return {'Authorization': 'Bearer $token'};
       case PlatformLogin.web:
-        return metode == 'POST' || metode == 'PATCH'
-            ? const {'X-NelayanKU-Web': '1'}
-            : const {};
+        return metode != 'GET' ? const {'X-NelayanKU-Web': '1'} : const {};
     }
   }
 
