@@ -71,6 +71,12 @@ class LayananAkunPalsu extends LayananAkunTiruan {
   }
 
   @override
+  Future<RingkasanAkun> ringkasan() async {
+    _periksa();
+    return super.ringkasan();
+  }
+
+  @override
   Future<Akun> lihat(String id) async {
     _periksa();
     return super.lihat(id);

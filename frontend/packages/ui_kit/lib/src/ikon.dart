@@ -14,6 +14,11 @@ abstract final class Ikon {
     fontPackage: _paket,
   );
   static const add = IconData(0xe145, fontFamily: _font, fontPackage: _paket);
+  static const adminPanelSettings = IconData(
+    0xef3d,
+    fontFamily: _font,
+    fontPackage: _paket,
+  );
   static const anchor = IconData(
     0xf1cd,
     fontFamily: _font,
@@ -36,6 +41,11 @@ abstract final class Ikon {
   );
   static const block = IconData(0xf08c, fontFamily: _font, fontPackage: _paket);
   static const build = IconData(0xf8cd, fontFamily: _font, fontPackage: _paket);
+  static const businessCenter = IconData(
+    0xeb3f,
+    fontFamily: _font,
+    fontPackage: _paket,
+  );
   static const campaign = IconData(
     0xef49,
     fontFamily: _font,
@@ -120,6 +130,7 @@ abstract final class Ikon {
     fontFamily: _font,
     fontPackage: _paket,
   );
+  static const lock = IconData(0xe899, fontFamily: _font, fontPackage: _paket);
   static const logout = IconData(
     0xe9ba,
     fontFamily: _font,
