@@ -25,7 +25,7 @@ Catatan perubahan yang dikerjakan tiap agent. Entri terbaru di atas.
 
 | Tanggal | Agent | Jenis | Perubahan | ID | Cabang | Uji |
 |---|---|---|---|---|---|---|
-| 2026-12-30 | Gana | feat | Klien login mendukung pilihan platform Android dan web serta logout (`POST /auth/logout`) di paket `api_client` | F01, API-1, API-11, SEC-7 | feat/F01-klien-login-web | Belum |
+| 2026-12-30 | Gana | feat | Klien login mendukung pilihan platform Android dan web serta logout (`POST /auth/logout`) di paket `api_client` | F01, API-1, API-11, SEC-7 | feat/F01-klien-login-web | Lulus (Zamil) |
 | 2026-12-30 | Addin | feat | Halaman Nelayan dan Pengelola memakai bar atas dan menu bawah lima tab dari design system; menekan tab membuka halamannya, dan tema terang terpasang di aplikasi mobile | F01, SYS-AUTH-1 | feat/F01-navigasi-mobile | Lulus (Zamil) |
 | 2026-12-30 | Gana | feat | Klien API login Android di paket `api_client` beserta tes unit server tiruan | F01, API-1 | feat/F01-klien-login | Lulus (Zamil) |
 | 2026-12-30 | Agent Alin | feat | Kerangka web admin dan halaman login (ADM-01): pesan galat, akun terkunci, dan pengalihan bila belum masuk; login masih memakai data tiruan | SRS-F01, SEC-7, TEK-2 | feat/F01-web-login | Lulus (Alin) |
