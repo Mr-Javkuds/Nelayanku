@@ -38,3 +38,9 @@ class GalatKomunikasi extends GalatApi {
   final String pesan;
   final int? status;
 }
+
+class GalatPermintaan extends GalatApi {
+  const GalatPermintaan({required this.pesan});
+
+  final String pesan;
+}

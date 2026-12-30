@@ -6,6 +6,7 @@ import 'package:nelayanku/app/rute.dart';
 import 'package:nelayanku/fitur/akun/halaman_masuk.dart';
 import 'package:nelayanku/fitur/nelayan/halaman_nelayan.dart';
 import 'package:nelayanku/fitur/pengelola/halaman_pengelola.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 void main() {
   /// Membuka aplikasi dengan [peran], lalu membuka [alamat] bila diisi.
@@ -35,6 +36,7 @@ void main() {
     await buka(tester);
 
     expect(find.byType(HalamanMasuk), findsOneWidget);
+    expect(find.byType(MenuBawah), findsNothing);
   });
 
   for (final alamat in ['/nelayan/beranda', '/pengelola/beranda']) {
@@ -123,7 +125,38 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(alamatSekarang(wadah), '/${peran.name}/$tab');
-        expect(find.text(judul), findsOneWidget);
+        expect(find.widgetWithText(BarAtas, judul), findsOneWidget);
+      }
+    });
+  }
+
+  const labelTab = {
+    Peran.nelayan: ['Beranda', 'Pelayaran', 'Tangkapan', 'Catatan', 'Sinkron'],
+    Peran.pengelola: ['Beranda', 'Pelayaran', 'Terlambat', 'Laporan', 'Kapal'],
+  };
+  for (final MapEntry(key: peran, value: daftarLabel) in labelTab.entries) {
+    testWidgets('menekan tab ${peran.name} membuka halamannya', (tester) async {
+      final wadah = await buka(tester, peran: peran);
+      final alamatTab = judulTab[peran]!.keys.toList();
+      final judul = judulTab[peran]!.values.toList();
+
+      MenuBawah menu() => tester.widget(find.byType(MenuBawah));
+      expect(menu().tujuan.map((t) => t.label), daftarLabel);
+      expect(menu().aktif, 0);
+
+      // Dari tab terakhir ke pertama, supaya Beranda juga benar-benar dibuka.
+      for (var i = daftarLabel.length - 1; i >= 0; i--) {
+        await tester.tap(
+          find.descendant(
+            of: find.byType(MenuBawah),
+            matching: find.text(daftarLabel[i]),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(alamatSekarang(wadah), '/${peran.name}/${alamatTab[i]}');
+        expect(menu().aktif, i);
+        expect(find.widgetWithText(BarAtas, judul[i]), findsOneWidget);
       }
     });
   }
