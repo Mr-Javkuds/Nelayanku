@@ -348,70 +348,86 @@ class DatabaseLokal extends _$DatabaseLokal {
     );
   });
 
-  Future<bool> _adaAktif<T extends Table, D>(
-    TableInfo<T, D> tabel,
-    Expression<bool> Function(T t) syarat,
-  ) async =>
-      (await (select(tabel)
-            ..where(syarat)
-            ..limit(1))
-          .getSingleOrNull()) !=
-      null;
-
-  Future<bool> _hapusJikaBebas<T extends Table, D>(
-    TableInfo<T, D> tabel,
-    Expression<bool> Function(T t) target,
-    Insertable<D> data,
-    Future<bool> Function() dipakai,
-  ) => transaction(() async {
-    if (await dipakai()) return false;
-    return (await (update(tabel)..where(target)).write(data)) > 0;
-  });
-
   /// Menandai jenis ikan terhapus bila tak dipakai tangkapan/penjualan aktif.
   Future<bool> hapusJenisIkan({
     required String idLokal,
     required DateTime dihapusPada,
-  }) => _hapusJikaBebas(
-    jenisIkan,
-    (t) => t.idLokal.equals(idLokal) & t.dihapusPada.isNull(),
-    JenisIkanCompanion(dihapusPada: Value(dihapusPada.toUtc())),
-    () async =>
-        await _adaAktif(
-          tangkapan,
-          (t) => t.idLokalJenis.equals(idLokal) & t.dihapusPada.isNull(),
-        ) ||
-        await _adaAktif(
-          penjualan,
-          (t) => t.idLokalJenis.equals(idLokal) & t.dihapusPada.isNull(),
-        ),
-  );
+  }) => transaction(() async {
+    final dipakaiTangkapan =
+        await (select(tangkapan)
+              ..where(
+                (t) => t.idLokalJenis.equals(idLokal) & t.dihapusPada.isNull(),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    if (dipakaiTangkapan != null) return false;
+
+    final dipakaiPenjualan =
+        await (select(penjualan)
+              ..where(
+                (t) => t.idLokalJenis.equals(idLokal) & t.dihapusPada.isNull(),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    if (dipakaiPenjualan != null) return false;
+
+    final berubah =
+        await (update(
+              jenisIkan,
+            )..where((t) => t.idLokal.equals(idLokal) & t.dihapusPada.isNull()))
+            .write(JenisIkanCompanion(dihapusPada: Value(dihapusPada.toUtc())));
+    return berubah > 0;
+  });
 
   /// Menandai persinggahan terhapus bila tak dipakai penjualan aktif.
   Future<bool> hapusPersinggahan({
     required String idLokal,
     required DateTime dihapusPada,
-  }) => _hapusJikaBebas(
-    persinggahan,
-    (t) => t.idLokal.equals(idLokal) & t.dihapusPada.isNull(),
-    PersinggahanCompanion(dihapusPada: Value(dihapusPada.toUtc())),
-    () => _adaAktif(
-      penjualan,
-      (t) => t.idLokalPersinggahan.equals(idLokal) & t.dihapusPada.isNull(),
-    ),
-  );
+  }) => transaction(() async {
+    final dipakai =
+        await (select(penjualan)
+              ..where(
+                (t) =>
+                    t.idLokalPersinggahan.equals(idLokal) &
+                    t.dihapusPada.isNull(),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    if (dipakai != null) return false;
+
+    final berubah =
+        await (update(
+              persinggahan,
+            )..where((t) => t.idLokal.equals(idLokal) & t.dihapusPada.isNull()))
+            .write(
+              PersinggahanCompanion(dihapusPada: Value(dihapusPada.toUtc())),
+            );
+    return berubah > 0;
+  });
 
   /// Menandai perbekalan terhapus bila tak dipakai pembelian aktif.
   Future<bool> hapusPerbekalan({
     required String idLokal,
     required DateTime dihapusPada,
-  }) => _hapusJikaBebas(
-    perbekalan,
-    (t) => t.idLokal.equals(idLokal) & t.dihapusPada.isNull(),
-    PerbekalanCompanion(dihapusPada: Value(dihapusPada.toUtc())),
-    () => _adaAktif(
-      biaya,
-      (t) => t.idLokalPerbekalan.equals(idLokal) & t.dihapusPada.isNull(),
-    ),
-  );
+  }) => transaction(() async {
+    final dipakai =
+        await (select(biaya)
+              ..where(
+                (t) =>
+                    t.idLokalPerbekalan.equals(idLokal) &
+                    t.dihapusPada.isNull(),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    if (dipakai != null) return false;
+
+    final berubah =
+        await (update(
+              perbekalan,
+            )..where((t) => t.idLokal.equals(idLokal) & t.dihapusPada.isNull()))
+            .write(
+              PerbekalanCompanion(dihapusPada: Value(dihapusPada.toUtc())),
+            );
+    return berubah > 0;
+  });
 }
