@@ -1,26 +1,141 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nelayanku/app/aplikasi.dart';
+import 'package:nelayanku/app/peran.dart';
 import 'package:nelayanku/app/rute.dart';
+import 'package:nelayanku/fitur/akun/halaman_masuk.dart';
+import 'package:nelayanku/fitur/nelayan/halaman_nelayan.dart';
+import 'package:nelayanku/fitur/pengelola/halaman_pengelola.dart';
 
 void main() {
-  testWidgets('aplikasi terbuka di rute awal dan menampilkan halaman awal', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const ProviderScope(child: Aplikasi()));
+  /// Membuka aplikasi dengan [peran], lalu membuka [alamat] bila diisi.
+  Future<ProviderContainer> buka(
+    WidgetTester tester, {
+    Peran? peran,
+    String? alamat,
+  }) async {
+    final wadah = ProviderContainer();
+    addTearDown(wadah.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: wadah, child: const Aplikasi()),
+    );
+    wadah.read(peranProvider.notifier).ubah(peran);
+    await tester.pumpAndSettle();
+    if (alamat != null) {
+      wadah.read(ruterProvider).go(alamat);
+      await tester.pumpAndSettle();
+    }
+    return wadah;
+  }
 
-    expect(find.text('NelayanKU'), findsOneWidget);
+  String alamatSekarang(ProviderContainer wadah) =>
+      wadah.read(ruterProvider).state.uri.path;
+
+  testWidgets('belum masuk: aplikasi terbuka di halaman masuk', (tester) async {
+    await buka(tester);
+
+    expect(find.byType(HalamanMasuk), findsOneWidget);
   });
 
-  testWidgets('rute tidak dikenal menampilkan halaman fallback tanpa crash', (
+  for (final alamat in ['/nelayan/beranda', '/pengelola/beranda']) {
+    testWidgets('belum masuk: $alamat dialihkan ke halaman masuk', (
+      tester,
+    ) async {
+      await buka(tester, alamat: alamat);
+
+      expect(find.byType(HalamanMasuk), findsOneWidget);
+    });
+  }
+
+  testWidgets('Nelayan masuk ke beranda Nelayan', (tester) async {
+    final wadah = await buka(tester, peran: Peran.nelayan);
+
+    expect(alamatSekarang(wadah), '/nelayan/beranda');
+    expect(find.byType(HalamanNelayan), findsOneWidget);
+  });
+
+  testWidgets('Pengelola masuk ke beranda Pengelola', (tester) async {
+    final wadah = await buka(tester, peran: Peran.pengelola);
+
+    expect(alamatSekarang(wadah), '/pengelola/beranda');
+    expect(find.byType(HalamanPengelola), findsOneWidget);
+  });
+
+  testWidgets('Nelayan membuka alamat Pengelola: kembali ke berandanya', (
     tester,
   ) async {
-    final router = buatRouter(initialLocation: '/rute-tidak-dikenal');
-    addTearDown(router.dispose);
+    final wadah = await buka(
+      tester,
+      peran: Peran.nelayan,
+      alamat: '/pengelola/laporan',
+    );
 
-    await tester.pumpWidget(ProviderScope(child: Aplikasi(router: router)));
-
-    expect(tester.takeException(), isNull);
-    expect(find.text('Halaman tidak ditemukan'), findsOneWidget);
+    expect(alamatSekarang(wadah), '/nelayan/beranda');
+    expect(find.byType(HalamanPengelola), findsNothing);
   });
+
+  testWidgets('Pengelola membuka alamat Nelayan: kembali ke berandanya', (
+    tester,
+  ) async {
+    final wadah = await buka(
+      tester,
+      peran: Peran.pengelola,
+      alamat: '/nelayan/tangkapan',
+    );
+
+    expect(alamatSekarang(wadah), '/pengelola/beranda');
+    expect(find.byType(HalamanNelayan), findsNothing);
+  });
+
+  testWidgets('peran dikosongkan: kembali ke halaman masuk', (tester) async {
+    final wadah = await buka(tester, peran: Peran.nelayan);
+
+    wadah.read(peranProvider.notifier).ubah(null);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(HalamanMasuk), findsOneWidget);
+  });
+
+  const judulTab = {
+    Peran.nelayan: {
+      'beranda': 'Beranda',
+      'pelayaran': 'Pelayaran',
+      'tangkapan': 'Tangkapan',
+      'catatan': 'Catatan',
+      'sinkron': 'Sinkron',
+    },
+    Peran.pengelola: {
+      'beranda': 'Beranda',
+      'pelayaran': 'Pelayaran',
+      'terlambat': 'Keterlambatan',
+      'laporan': 'Laporan',
+      'kapal': 'Kapal',
+    },
+  };
+  for (final MapEntry(key: peran, value: daftarTab) in judulTab.entries) {
+    testWidgets('semua tab ${peran.name} terbuka dengan judulnya', (
+      tester,
+    ) async {
+      final wadah = await buka(tester, peran: peran);
+
+      for (final MapEntry(key: tab, value: judul) in daftarTab.entries) {
+        wadah.read(ruterProvider).go('/${peran.name}/$tab');
+        await tester.pumpAndSettle();
+
+        expect(alamatSekarang(wadah), '/${peran.name}/$tab');
+        expect(find.text(judul), findsOneWidget);
+      }
+    });
+  }
+
+  for (final peran in [null, ...Peran.values]) {
+    testWidgets('alamat tidak dikenal (peran: ${peran?.name}) tidak crash', (
+      tester,
+    ) async {
+      await buka(tester, peran: peran, alamat: '/rute-tidak-dikenal');
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Halaman tidak ditemukan'), findsOneWidget);
+    });
+  }
 }
