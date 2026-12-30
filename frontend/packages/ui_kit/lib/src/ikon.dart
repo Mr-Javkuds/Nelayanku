@@ -34,6 +34,7 @@ abstract final class Ikon {
     fontFamily: _font,
     fontPackage: _paket,
   );
+  static const block = IconData(0xf08c, fontFamily: _font, fontPackage: _paket);
   static const build = IconData(0xf8cd, fontFamily: _font, fontPackage: _paket);
   static const campaign = IconData(
     0xef49,
@@ -64,6 +65,11 @@ abstract final class Ikon {
   );
   static const cloudOff = IconData(
     0xe2c1,
+    fontFamily: _font,
+    fontPackage: _paket,
+  );
+  static const dashboard = IconData(
+    0xe871,
     fontFamily: _font,
     fontPackage: _paket,
   );
@@ -103,6 +109,7 @@ abstract final class Ikon {
     fontFamily: _font,
     fontPackage: _paket,
   );
+  static const key = IconData(0xe73c, fontFamily: _font, fontPackage: _paket);
   static const localGasStation = IconData(
     0xe546,
     fontFamily: _font,
@@ -115,6 +122,11 @@ abstract final class Ikon {
   );
   static const logout = IconData(
     0xe9ba,
+    fontFamily: _font,
+    fontPackage: _paket,
+  );
+  static const manageAccounts = IconData(
+    0xf02e,
     fontFamily: _font,
     fontPackage: _paket,
   );

@@ -15,7 +15,6 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "id.goldenfish.nelayanku"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
@@ -27,6 +26,31 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+
+    // HTTP tanpa TLS ditolak di manifest utama; hanya manifest dev dan demo
+    // yang mengizinkannya (SRD 11.1, SEC-3).
+    flavorDimensions += "lingkungan"
+    productFlavors {
+        create("dev") {
+            dimension = "lingkungan"
+            applicationIdSuffix = ".dev"
+            manifestPlaceholders["namaAplikasi"] = "NelayanKU Dev"
+        }
+        create("demo") {
+            dimension = "lingkungan"
+            applicationIdSuffix = ".demo"
+            manifestPlaceholders["namaAplikasi"] = "NelayanKU Demo"
+        }
+        create("staging") {
+            dimension = "lingkungan"
+            applicationIdSuffix = ".staging"
+            manifestPlaceholders["namaAplikasi"] = "NelayanKU Staging"
+        }
+        create("prod") {
+            dimension = "lingkungan"
+            manifestPlaceholders["namaAplikasi"] = "NelayanKU"
+        }
     }
 
     buildTypes {
