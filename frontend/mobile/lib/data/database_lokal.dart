@@ -98,17 +98,22 @@ class DatabaseLokal extends _$DatabaseLokal {
   }
 
   /// Mengambil paling banyak 100 operasi `menunggu` urut `nomor_urut` naik,
-  /// menahan operasi yang ber-`id_lokal` sama dengan operasi `ditolak`.
+  /// menahan operasi yang didahului operasi `ditolak` dengan `id_lokal` sama.
   Future<List<ItemAntreanSinkron>> ambilAntreanSiapKirim() {
-    final idLokalDitolak = selectOnly(antreanSinkron)
-      ..addColumns([antreanSinkron.idLokal])
-      ..where(antreanSinkron.status.equalsValue(StatusSinkron.ditolak));
-
+    final ditolak = alias(antreanSinkron, 'ditolak');
     return (select(antreanSinkron)
           ..where(
             (t) =>
                 t.status.equalsValue(StatusSinkron.menunggu) &
-                t.idLokal.isNotInQuery(idLokalDitolak),
+                notExistsQuery(
+                  selectOnly(ditolak)
+                    ..addColumns([ditolak.nomorUrut])
+                    ..where(
+                      ditolak.status.equalsValue(StatusSinkron.ditolak) &
+                          ditolak.idLokal.equalsExp(t.idLokal) &
+                          ditolak.nomorUrut.isSmallerThan(t.nomorUrut),
+                    ),
+                ),
           )
           ..orderBy([(t) => OrderingTerm.asc(t.nomorUrut)])
           ..limit(batasOperasiSync))
@@ -116,18 +121,29 @@ class DatabaseLokal extends _$DatabaseLokal {
   }
 
   /// Menerapkan hasil jawaban `POST /sync` per `id_operasi` dalam satu
-  /// transaksi. Operasi yang tidak ada di [hasil] tetap berstatus `menunggu`.
+  /// transaksi. Hanya mengubah baris `menunggu`; operasi tanpa jawaban tetap
+  /// `menunggu`.
   Future<void> terapkanHasilSync(List<HasilSinkronOperasi> hasil) {
     return transaction(() async {
       for (final item in hasil) {
-        await ubahStatusAntrean(
-          idOperasi: item.idOperasi,
-          status: item.diterima
-              ? StatusSinkron.diterima
-              : StatusSinkron.ditolak,
-          kodePenolakan: item.diterima ? null : item.kodePenolakan,
-          pesanPenolakan: item.diterima ? null : item.pesanPenolakan,
-        );
+        await (update(antreanSinkron)..where(
+              (t) =>
+                  t.idOperasi.equals(item.idOperasi) &
+                  t.status.equalsValue(StatusSinkron.menunggu),
+            ))
+            .write(
+              AntreanSinkronCompanion(
+                status: Value(
+                  item.diterima
+                      ? StatusSinkron.diterima
+                      : StatusSinkron.ditolak,
+                ),
+                kodePenolakan: Value(item.diterima ? null : item.kodePenolakan),
+                pesanPenolakan: Value(
+                  item.diterima ? null : item.pesanPenolakan,
+                ),
+              ),
+            );
       }
     });
   }
@@ -164,7 +180,7 @@ class DatabaseLokal extends _$DatabaseLokal {
           operasi: lama.operasi,
           idLokal: lama.idLokal,
           waktuPerubahan: waktuPerubahan.toUtc(),
-          data: Value(data),
+          data: Value(data ?? lama.data),
         ),
       );
     });

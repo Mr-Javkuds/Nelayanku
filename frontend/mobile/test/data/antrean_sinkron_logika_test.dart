@@ -139,5 +139,68 @@ void main() {
       expect(siapKirim.first.waktuPerubahan, waktuPerbaikan.toUtc());
       expect(siapKirim.first.status, StatusSinkron.menunggu);
     });
+
+    test('perbaikan tanpa data baru mempertahankan isi data lama', () async {
+      await tambah('op-lama', 'lokal-a', data: '{"berat_x100":12345}');
+      await db.terapkanHasilSync([
+        const HasilSinkronOperasi.ditolak('op-lama'),
+      ]);
+
+      await db.perbaikiOperasiDitolak(
+        idOperasiLama: 'op-lama',
+        idOperasiBaru: 'op-baru',
+        waktuPerubahan: waktuDasar,
+      );
+
+      final siapKirim = await db.ambilAntreanSiapKirim();
+      expect(siapKirim.single.idOperasi, 'op-baru');
+      expect(siapKirim.single.data, '{"berat_x100":12345}');
+    });
+
+    test('perbaikan operasi pertama dapat terkirim sambil tetap menahan operasi setelah ditolak berikutnya', () async {
+      await tambah('op-1', 'lokal-a');
+      await tambah('op-2', 'lokal-a', operasi: OperasiSinkron.ubah);
+      await tambah('op-3', 'lokal-a', operasi: OperasiSinkron.ubah);
+      await db.terapkanHasilSync([
+        const HasilSinkronOperasi.ditolak(
+          'op-1',
+          kodePenolakan: 'STOK_TIDAK_CUKUP',
+          pesanPenolakan: 'Stok kurang.',
+        ),
+        const HasilSinkronOperasi.ditolak(
+          'op-2',
+          kodePenolakan: 'INDUK_DITOLAK',
+          pesanPenolakan: 'Operasi sebelumnya ditolak.',
+        ),
+      ]);
+
+      await db.perbaikiOperasiDitolak(
+        idOperasiLama: 'op-1',
+        idOperasiBaru: 'op-1-baru',
+        waktuPerubahan: waktuDasar,
+      );
+
+      final siapKirim = await db.ambilAntreanSiapKirim();
+      expect(siapKirim.map((e) => e.idOperasi).toList(), ['op-1-baru']);
+    });
+
+    test('balasan ditolak untuk operasi yang sudah diterima tidak mengubah statusnya', () async {
+      await tambah('op-1', 'lokal-a');
+      await db.terapkanHasilSync([const HasilSinkronOperasi.diterima('op-1')]);
+      await db.terapkanHasilSync([
+        const HasilSinkronOperasi.ditolak(
+          'op-1',
+          kodePenolakan: 'STOK_TIDAK_CUKUP',
+          pesanPenolakan: 'Stok kurang.',
+        ),
+      ]);
+
+      final baris = await (db.select(
+        db.antreanSinkron,
+      )..where((t) => t.idOperasi.equals('op-1'))).getSingle();
+      expect(baris.status, StatusSinkron.diterima);
+      expect(baris.kodePenolakan, isNull);
+      expect(baris.pesanPenolakan, isNull);
+    });
   });
 }
