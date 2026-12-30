@@ -66,6 +66,30 @@ typedef PilihanKapal = ({
   bool punyaNelayanAktif,
 });
 
+/// Isian untuk membuat akun. [idKapal] hanya diisi untuk Nelayan.
+typedef AkunBaru = ({
+  String namaPengguna,
+  String namaLengkap,
+  String sandiAwal,
+  Peran peran,
+  String? idKapal,
+});
+
+/// Memeriksa nama pengguna. Hasilnya pesan galat, atau `null` bila sah.
+String? periksaNamaPengguna(String nama) {
+  if (nama.isEmpty) return 'Nama pengguna wajib diisi.';
+  final panjang = nama.runes.length;
+  if (panjang < 4 || panjang > 50) return 'Nama pengguna harus 4–50 karakter.';
+  return null;
+}
+
+/// Memeriksa nama lengkap. Hasilnya pesan galat, atau `null` bila sah.
+String? periksaNamaLengkap(String nama) {
+  if (nama.isEmpty) return 'Nama lengkap wajib diisi.';
+  if (nama.runes.length > 100) return 'Nama lengkap maksimal 100 karakter.';
+  return null;
+}
+
 /// Memeriksa sandi baru (SEC-9). Hasilnya pesan galat, atau `null` bila sah.
 ///
 /// Batas atasnya dihitung per byte karena itu batas bcrypt di server. Satu
@@ -84,6 +108,8 @@ abstract interface class LayananAkun {
   Future<HalamanAkun> daftar({String cari = '', String? kursor});
 
   Future<Akun> lihat(String id);
+
+  Future<void> buat(AkunBaru akun);
 
   Future<void> resetSandi(String id, {required String sandiBaru});
 
