@@ -346,4 +346,137 @@ void main() {
       );
     },
   );
+
+  test('ambilAkunSaya Nelayan Android: GET, Bearer, tanpa anti-CSRF', () async {
+    late http.Request terkirim;
+    final klien = _klienTiruan((req) async {
+      terkirim = req;
+      return http.Response(
+        jsonEncode({
+          'id_pengguna': '11111111-1111-4111-8111-111111111111',
+          'nama_pengguna': 'sutrisno.nakhoda',
+          'nama_lengkap': 'Sutrisno',
+          'peran': 'NELAYAN',
+          'kapal': {'id_kapal': 'kapal-1', 'nama_kapal': 'KM Sinar Laut Jaya'},
+        }),
+        200,
+      );
+    });
+
+    final akun = await klien.ambilAkunSaya(token: 'token-nelayan-123');
+    expect(terkirim.method, 'GET');
+    expect(
+      terkirim.url.toString(),
+      'https://api.nelayanku.example/api/v1/auth/saya',
+    );
+    expect(terkirim.headers['Authorization'], 'Bearer token-nelayan-123');
+    expect(
+      terkirim.headers.keys.map((k) => k.toLowerCase()),
+      isNot(contains('x-nelayanku-web')),
+    );
+    expect(akun.idPengguna, '11111111-1111-4111-8111-111111111111');
+    expect(akun.namaPengguna, 'sutrisno.nakhoda');
+    expect(akun.namaLengkap, 'Sutrisno');
+    expect(akun.peran, Peran.nelayan);
+    expect(akun.kapal?.idKapal, 'kapal-1');
+    expect(akun.kapal?.namaKapal, 'KM Sinar Laut Jaya');
+  });
+
+  test('ambilAkunSaya Admin Web: GET, kapal null, tanpa header sesi', () async {
+    late http.Request terkirim;
+    final klien = _klienTiruan(platform: PlatformLogin.web, (req) async {
+      terkirim = req;
+      return http.Response(
+        jsonEncode({
+          'id_pengguna': '22222222-2222-4222-8222-222222222222',
+          'nama_pengguna': 'admin.utama',
+          'nama_lengkap': 'Admin Utama',
+          'peran': 'ADMIN',
+          'kapal': null,
+        }),
+        200,
+      );
+    });
+
+    final akun = await klien.ambilAkunSaya(token: 'token-diabaikan');
+    final kunci = terkirim.headers.keys.map((k) => k.toLowerCase());
+    expect(terkirim.method, 'GET');
+    expect(kunci, isNot(contains('authorization')));
+    expect(kunci, isNot(contains('x-nelayanku-web')));
+    expect(akun.peran, Peran.admin);
+    expect(akun.kapal, isNull);
+  });
+
+  test('ambilAkunSaya Android tanpa token ditolak tanpa jaringan', () async {
+    var dipanggil = 0;
+    final klien = _klienTiruan((_) async {
+      dipanggil++;
+      return http.Response('{}', 200);
+    });
+
+    for (final token in [null, '', '   ']) {
+      await expectLater(
+        () => klien.ambilAkunSaya(token: token),
+        throwsA(isA<GalatPermintaan>()),
+      );
+    }
+    expect(dipanggil, 0);
+  });
+
+  test('ambilAkunSaya 401 menjadi GalatServer tanpa bocor rahasia', () async {
+    const token = 'token-rahasia-saya-123';
+    final isi = jsonEncode({
+      'kode': 'SESI_HABIS',
+      'pesan': 'Sesi berakhir. Silakan login lagi.',
+      'kolom': <String, String>{},
+      'id_permintaan': 'req-rahasia-77',
+    });
+    final klien = _klienTiruan((_) async => http.Response(isi, 401));
+
+    try {
+      await klien.ambilAkunSaya(token: token);
+      fail('Harusnya melempar GalatServer');
+    } on GalatServer catch (g) {
+      expect(g.status, 401);
+      expect(g.kode, 'SESI_HABIS');
+      expect(g.pesan, isNot(contains(token)));
+      expect(g.pesan, isNot(contains('req-rahasia-77')));
+      expect(g.toString(), isNot(contains(token)));
+      expect(g.toString(), isNot(contains(isi)));
+    }
+  });
+
+  test('ambilAkunSaya jawaban rusak menjadi GalatKomunikasi', () async {
+    const token = 'token-rahasia-rusak-456';
+    const dasar = {
+      'id_pengguna': '1',
+      'nama_pengguna': 'budi',
+      'nama_lengkap': 'Budi',
+      'peran': 'NELAYAN',
+    };
+    for (final isi in [
+      'bukan-json-rahasia-1',
+      '["daftar-rahasia"]',
+      jsonEncode(dasar),
+      jsonEncode({...dasar, 'peran': 'ASING', 'kapal': null}),
+      jsonEncode({...dasar, 'kapal': 'bukan-objek'}),
+      jsonEncode({
+        ...dasar,
+        'kapal': {'id_kapal': '1'},
+      }),
+    ]) {
+      final klien = _klienTiruan((_) async => http.Response(isi, 200));
+      try {
+        await klien.ambilAkunSaya(token: token);
+        fail('Harusnya melempar GalatKomunikasi');
+      } on GalatKomunikasi catch (g) {
+        expect(g.jenis, JenisGalatKomunikasi.jawabanTidakSah);
+        expect(g.status, 200);
+        expect(g.pesan, isNot(contains(token)));
+        expect(g.pesan, isNot(contains(isi)));
+        expect(g.toString(), isNot(contains(token)));
+        expect(g.toString(), isNot(contains(isi)));
+      }
+    }
+  });
 }
