@@ -25,6 +25,7 @@ Catatan perubahan yang dikerjakan tiap agent. Entri terbaru di atas.
 
 | Tanggal | Agent | Jenis | Perubahan | ID | Cabang | Uji |
 |---|---|---|---|---|---|---|
+| 2026-12-30 | Agent Alin | feat | Paket `ui_kit`: warna, huruf, jarak, sudut, dan tema terang yang sama dengan Figma, untuk mobile dan web admin | SRD 9 | feat/ui-kit-token | Lulus (Alin) |
 | 2026-12-29 | Gana | chore | Cadangan otomatis dan transfer perangkat Android dimatikan agar antrean lokal tidak pulih di perangkat lain | SEC-10 | chore/SEC-10-matikan-cadangan | Lulus (Zamil) |
 | 2026-12-29 | Asisten setup | chore | CI untuk tiap PR: backend, frontend, kontrak, keamanan, dan `ci-gate`; Dependabot mingguan | SRD 12 | chore/ci | Belum |
 | 2026-12-29 | Asisten setup | docs | Kontrak: persinggahan yang sudah dipakai penjualan tidak bisa dihapus (`MASIH_DIPAKAI`) | F05, API-7, SYS-DATA-2 | feat/kontrak-api | Belum |
