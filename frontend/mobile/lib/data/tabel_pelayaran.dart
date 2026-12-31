@@ -2,14 +2,6 @@ import 'package:drift/drift.dart';
 
 import 'tabel_antrean_sinkron.dart';
 
-/// Nilai `StatusPelayaran` sesuai `contracts/openapi.yaml`.
-abstract final class StatusPelayaran {
-  static const persiapan = 'Persiapan';
-  static const berlayar = 'Berlayar';
-  static const selesai = 'Selesai';
-  static const dibatalkan = 'Dibatalkan';
-}
-
 /// Nilai `JenisRiwayat` sesuai `contracts/openapi.yaml`.
 abstract final class JenisRiwayat {
   static const status = 'STATUS';
@@ -93,5 +85,36 @@ class Riwayat extends Table {
     "CHECK (jenis IN ('STATUS', 'ESTIMASI'))",
     "CHECK (peran_pelaku IN ('NELAYAN', 'PENGELOLA', 'ADMIN'))",
     "CHECK (sumber IN ('online', 'offline'))",
+  ];
+}
+
+/// Nilai `StatusChecklist` sesuai `contracts/openapi.yaml`.
+abstract final class NilaiStatusChecklist {
+  static const siap = 'Siap';
+  static const belumSiap = 'Belum siap';
+  static const dikecualikan = 'Dikecualikan';
+}
+
+/// Tabel lokal checklist mengikuti skema `IsianChecklist` di
+/// `contracts/openapi.yaml`.
+@DataClassName('DataChecklist')
+class Checklist extends Table {
+  TextColumn get idLokal => text()();
+  TextColumn get idLokalPelayaran => text()();
+  TextColumn get namaItem => text()();
+  TextColumn get kategori => text()();
+  TextColumn get status => text()();
+  TextColumn get alasanPengecualian => text().nullable()();
+  TextColumn get dihapusPada =>
+      text().nullable().map(const KonverterWaktuUtc())();
+
+  @override
+  Set<Column> get primaryKey => {idLokal};
+
+  @override
+  List<String> get customConstraints => [
+    "CHECK (kategori IN ('BBM', 'Es/Freezer', 'Makanan', 'Alat tangkap', "
+        "'Keselamatan', 'Obat', 'Suku cadang', 'Perawatan kapal', 'Lainnya'))",
+    "CHECK (status IN ('Siap', 'Belum siap', 'Dikecualikan'))",
   ];
 }
