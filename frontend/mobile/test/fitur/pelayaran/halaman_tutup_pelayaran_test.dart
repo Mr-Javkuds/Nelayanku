@@ -46,6 +46,7 @@ void main() {
     String idKapal = 'kapal-1',
     String statusAwal = 'Berlayar',
     LayananBiayaPalsu? biaya,
+    bool stokGagal = false,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 1400);
@@ -94,6 +95,9 @@ void main() {
             beratX100: 120000,
           ),
         );
+    if (stokGagal) {
+      await db.customStatement('ALTER TABLE tangkapan RENAME TO disimpan');
+    }
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: wadah,
@@ -156,6 +160,36 @@ void main() {
     await tutup(tester);
   });
 
+  testWidgets('waktu di masa depan ditolak', (tester) async {
+    await tampilkan(tester);
+    await pilihWaktu(tester, DateTime.now().add(const Duration(days: 1)));
+    await tekanTutup(tester);
+    expect(
+      find.text('Waktu tidak boleh lebih dari waktu sekarang.'),
+      findsOneWidget,
+    );
+    expect(find.byType(DialogKonfirmasi), findsNothing);
+    expect(await status(), 'Berlayar');
+    expect(selesai, 0);
+    await tutup(tester);
+  });
+
+  testWidgets('Coba lagi memuat ulang stok yang gagal', (tester) async {
+    await tampilkan(tester, stokGagal: true);
+    expect(find.byType(KeadaanGalat), findsOneWidget);
+    expect(find.text('Coba lagi'), findsOneWidget);
+    expect(find.text('Stok sisa ikan'), findsNothing);
+    expect(_tombol, findsNothing);
+
+    await db.customStatement('ALTER TABLE disimpan RENAME TO tangkapan');
+    await tester.tap(find.text('Coba lagi'));
+    await tungguMuat(tester);
+    expect(find.byType(KeadaanGalat), findsNothing);
+    expect(find.text('1.200 kg'), findsOneWidget);
+    expect(_tombol, findsOneWidget);
+    await tutup(tester);
+  });
+
   testWidgets('Coba lagi memuat ulang biaya yang gagal', (tester) async {
     final biaya = LayananBiayaPalsu()..galat = Exception('gagal');
     await tampilkan(tester, biaya: biaya);
@@ -176,6 +210,16 @@ void main() {
     await tutup(tester);
 
     await tampilkan(tester, statusAwal: 'Persiapan');
+    expect(_tombol, findsNothing);
+    await tutup(tester);
+  });
+
+  testWidgets('Selesai hanya dapat dibaca', (tester) async {
+    await tampilkan(tester, statusAwal: 'Selesai');
+    expect(
+      find.text('Pelayaran sudah Selesai dan hanya dapat dibaca.'),
+      findsOneWidget,
+    );
     expect(_tombol, findsNothing);
     await tutup(tester);
   });
