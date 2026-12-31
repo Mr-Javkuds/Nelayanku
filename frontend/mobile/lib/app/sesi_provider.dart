@@ -1,0 +1,97 @@
+import 'package:api_client/api_client.dart' as api;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../data/sesi.dart';
+import 'alamat_server.dart';
+import 'peran.dart';
+
+/// Klien login Android yang dapat diganti di tes.
+final klienLoginProvider = Provider<api.KlienLogin>(
+  (ref) => api.KlienLogin(
+    alamatServer: bacaAlamatServer().toString(),
+    platform: api.PlatformLogin.android,
+  ),
+);
+
+/// Sesi pengguna yang sedang aktif. `null` berarti belum masuk.
+final sesiProvider = NotifierProvider<SesiNotifier, Sesi?>(SesiNotifier.new);
+
+class SesiNotifier extends Notifier<Sesi?> {
+  static const _penyimpanan = PenyimpananSesi();
+
+  @override
+  Sesi? build() => null;
+
+  void _tetapkan(Sesi? sesi) {
+    state = sesi;
+    ref.read(peranProvider.notifier).ubah(sesi?.peran);
+  }
+
+  Future<void> masuk(String namaPengguna, String kataSandi) async {
+    final klien = ref.read(klienLoginProvider);
+    final login = await klien.login(
+      namaPengguna: namaPengguna,
+      kataSandi: kataSandi,
+    );
+    final token = login.token!;
+    try {
+      final akun = await klien.ambilAkunSaya(token: token);
+      final peran = _peranMobile(akun.peran);
+      if (peran == Peran.nelayan && akun.kapal == null) {
+        throw const api.GalatPermintaan(
+          pesan: 'Akun belum dapat digunakan. Hubungi Admin.',
+        );
+      }
+      final sesi = Sesi(
+        token: token,
+        peran: peran,
+        idPengguna: akun.idPengguna,
+        namaLengkap: akun.namaLengkap,
+        idKapal: akun.kapal?.idKapal,
+        kedaluwarsa: login.kedaluwarsa.toUtc(),
+      );
+      await _penyimpanan.simpan(sesi);
+      _tetapkan(sesi);
+    } catch (_) {
+      await _logoutAman(klien, token);
+      rethrow;
+    }
+  }
+
+  Future<void> pulihkan() async {
+    final sesi = await _penyimpanan.baca();
+    final habis =
+        sesi != null && !sesi.kedaluwarsa.isAfter(DateTime.now().toUtc());
+    if (sesi == null || (sesi.peran == Peran.pengelola && habis)) {
+      if (sesi != null) {
+        try {
+          await _penyimpanan.hapus();
+        } catch (_) {}
+      }
+      _tetapkan(null);
+      return;
+    }
+    _tetapkan(sesi);
+  }
+
+  Future<void> keluar() async {
+    final token = state?.token;
+    await _penyimpanan.hapus();
+    _tetapkan(null);
+    if (token != null) await _logoutAman(ref.read(klienLoginProvider), token);
+  }
+
+  static Peran _peranMobile(api.Peran peran) => switch (peran) {
+    api.Peran.nelayan => Peran.nelayan,
+    api.Peran.pengelola => Peran.pengelola,
+    api.Peran.admin => throw const api.GalatPermintaan(
+      pesan: 'Gunakan aplikasi yang sesuai untuk peran Anda.',
+    ),
+  };
+
+  static Future<void> _logoutAman(api.KlienLogin klien, String token) async {
+    try {
+      await klien.logout(token: token);
+    } catch (_) {}
+  }
+}

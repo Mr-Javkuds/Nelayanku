@@ -4,11 +4,32 @@ import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'tabel_antrean_sinkron.dart';
+import 'tabel_hasil.dart';
+import 'tabel_operasional.dart';
+import 'tabel_pelayaran.dart';
 
 part 'database_lokal.g.dart';
 
 /// Batas maksimal operasi per permintaan `POST /sync` (API-7).
 const int batasOperasiSync = 100;
+
+final _polaIdPengguna = RegExp(r'^[a-zA-Z0-9-]+$');
+
+/// Menyusun nama berkas SQLite khusus untuk satu akun pengguna (SRS-F16).
+String namaBerkasDatabase(String idPengguna) {
+  if (!_polaIdPengguna.hasMatch(idPengguna)) {
+    throw ArgumentError('ID pengguna tidak valid untuk nama berkas database.');
+  }
+  return 'nelayanku_$idPengguna';
+}
+
+/// Membuka koneksi SQLite khusus untuk satu akun pengguna (SRS-F16).
+QueryExecutor bukaKoneksiDatabase(String idPengguna) => driftDatabase(
+  name: namaBerkasDatabase(idPengguna),
+  native: const DriftNativeOptions(
+    databaseDirectory: getApplicationSupportDirectory,
+  ),
+);
 
 /// Hasil pemrosesan satu operasi dari jawaban `POST /sync` (API-7).
 class HasilSinkronOperasi {
@@ -30,9 +51,23 @@ class HasilSinkronOperasi {
 }
 
 /// Basis data SQLite lokal aplikasi mobile (Drift).
-@DriftDatabase(tables: [AntreanSinkron])
+@DriftDatabase(
+  tables: [
+    AntreanSinkron,
+    Kapal,
+    Pelayaran,
+    Riwayat,
+    Persinggahan,
+    JenisIkan,
+    Tangkapan,
+    Penjualan,
+    Perbekalan,
+    Biaya,
+    Perawatan,
+  ],
+)
 class DatabaseLokal extends _$DatabaseLokal {
-  DatabaseLokal([QueryExecutor? executor]) : super(executor ?? _bukaKoneksi());
+  DatabaseLokal(super.executor);
 
   /// Membuka database di memori untuk kebutuhan pengujian otomatis.
   DatabaseLokal.memori() : super(NativeDatabase.memory());
@@ -40,14 +75,17 @@ class DatabaseLokal extends _$DatabaseLokal {
   @override
   int get schemaVersion => 1;
 
-  static QueryExecutor _bukaKoneksi() {
-    return driftDatabase(
-      name: 'nelayanku',
-      native: const DriftNativeOptions(
-        databaseDirectory: getApplicationSupportDirectory,
-      ),
-    );
-  }
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) async {
+      await m.createAll();
+      await customStatement(
+        'CREATE UNIQUE INDEX idx_pelayaran_aktif_per_kapal '
+        'ON pelayaran (id_kapal) '
+        "WHERE status IN ('Persiapan', 'Berlayar')",
+      );
+    },
+  );
 
   /// Menambahkan satu operasi ke antrean sinkronisasi dengan status `menunggu`.
   Future<int> tambahAntreanSinkron({
@@ -193,4 +231,212 @@ class DatabaseLokal extends _$DatabaseLokal {
           ..orderBy([(t) => OrderingTerm.asc(t.nomorUrut)]))
         .get();
   }
+
+  Future<DataPelayaran> _ambilPelayaran(String idLokalPelayaran) async {
+    final data = await (select(
+      pelayaran,
+    )..where((t) => t.idLokal.equals(idLokalPelayaran))).getSingleOrNull();
+    if (data == null) {
+      throw StateError('Pelayaran $idLokalPelayaran tidak ditemukan');
+    }
+    return data;
+  }
+
+  /// Membuka pelayaran berstatus `Persiapan` dan menulis riwayat awal dalam
+  /// satu transaksi (SRS-F03, D01, N06).
+  Future<void> bukaPelayaran({
+    required String idLokal,
+    required String idLokalRiwayat,
+    required String idKapal,
+    required String tglRencanaBerangkat,
+    required DateTime estimasiPulang,
+    required DateTime waktuPerubahan,
+    required String namaPelaku,
+    required String peranPelaku,
+    String sumber = 'offline',
+    String? catatan,
+  }) => transaction(() async {
+    await into(pelayaran).insert(
+      PelayaranCompanion.insert(
+        idLokal: idLokal,
+        idKapal: idKapal,
+        status: StatusPelayaran.persiapan,
+        tglRencanaBerangkat: tglRencanaBerangkat,
+        estimasiPulang: estimasiPulang.toUtc(),
+        catatan: Value(catatan),
+      ),
+    );
+    await into(riwayat).insert(
+      RiwayatCompanion.insert(
+        idLokal: idLokalRiwayat,
+        idLokalPelayaran: idLokal,
+        jenis: JenisRiwayat.status,
+        nilaiBaru: StatusPelayaran.persiapan,
+        waktuPerubahan: waktuPerubahan.toUtc(),
+        namaPelaku: namaPelaku,
+        peranPelaku: peranPelaku,
+        sumber: sumber,
+      ),
+    );
+  });
+
+  /// Mengubah status pelayaran dan mencatat riwayat `STATUS` dalam satu
+  /// transaksi. `nilai_lama` dibaca langsung dari database (SRS-F03, N06).
+  Future<void> ubahStatusPelayaran({
+    required String idLokalPelayaran,
+    required String idLokalRiwayat,
+    required String statusBaru,
+    required DateTime waktuPerubahan,
+    required String namaPelaku,
+    required String peranPelaku,
+    String sumber = 'offline',
+    DateTime? waktuBerangkat,
+    DateTime? waktuPulangAktual,
+    String? alasan,
+    bool? denganPengecualian,
+  }) => transaction(() async {
+    final lama = await _ambilPelayaran(idLokalPelayaran);
+    await (update(
+      pelayaran,
+    )..where((t) => t.idLokal.equals(idLokalPelayaran))).write(
+      PelayaranCompanion(
+        status: Value(statusBaru),
+        waktuBerangkat: Value.absentIfNull(waktuBerangkat?.toUtc()),
+        waktuPulangAktual: Value.absentIfNull(waktuPulangAktual?.toUtc()),
+        alasanBatal: statusBaru == StatusPelayaran.dibatalkan
+            ? Value.absentIfNull(alasan)
+            : const Value.absent(),
+        denganPengecualian: Value.absentIfNull(denganPengecualian),
+      ),
+    );
+    await into(riwayat).insert(
+      RiwayatCompanion.insert(
+        idLokal: idLokalRiwayat,
+        idLokalPelayaran: idLokalPelayaran,
+        jenis: JenisRiwayat.status,
+        nilaiLama: Value(lama.status),
+        nilaiBaru: statusBaru,
+        alasan: Value(alasan),
+        waktuPerubahan: waktuPerubahan.toUtc(),
+        namaPelaku: namaPelaku,
+        peranPelaku: peranPelaku,
+        sumber: sumber,
+      ),
+    );
+  });
+
+  /// Mengubah estimasi pulang pelayaran dan mencatat riwayat `ESTIMASI` dalam
+  /// satu transaksi. `nilai_lama` dibaca langsung dari database (SRS-F04, N06).
+  Future<void> ubahEstimasiPelayaran({
+    required String idLokalPelayaran,
+    required String idLokalRiwayat,
+    required DateTime estimasiBaru,
+    required DateTime waktuPerubahan,
+    required String namaPelaku,
+    required String peranPelaku,
+    String? alasan,
+    String sumber = 'offline',
+  }) => transaction(() async {
+    final lama = await _ambilPelayaran(idLokalPelayaran);
+    final estimasiUtc = estimasiBaru.toUtc();
+    await (update(pelayaran)..where((t) => t.idLokal.equals(idLokalPelayaran)))
+        .write(PelayaranCompanion(estimasiPulang: Value(estimasiUtc)));
+    await into(riwayat).insert(
+      RiwayatCompanion.insert(
+        idLokal: idLokalRiwayat,
+        idLokalPelayaran: idLokalPelayaran,
+        jenis: JenisRiwayat.estimasi,
+        nilaiLama: Value(lama.estimasiPulang.toUtc().toIso8601String()),
+        nilaiBaru: estimasiUtc.toIso8601String(),
+        alasan: Value(alasan),
+        waktuPerubahan: waktuPerubahan.toUtc(),
+        namaPelaku: namaPelaku,
+        peranPelaku: peranPelaku,
+        sumber: sumber,
+      ),
+    );
+  });
+
+  /// Menandai jenis ikan terhapus bila tak dipakai tangkapan/penjualan aktif.
+  Future<bool> hapusJenisIkan({
+    required String idLokal,
+    required DateTime dihapusPada,
+  }) => transaction(() async {
+    final dipakaiTangkapan =
+        await (select(tangkapan)
+              ..where(
+                (t) => t.idLokalJenis.equals(idLokal) & t.dihapusPada.isNull(),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    if (dipakaiTangkapan != null) return false;
+
+    final dipakaiPenjualan =
+        await (select(penjualan)
+              ..where(
+                (t) => t.idLokalJenis.equals(idLokal) & t.dihapusPada.isNull(),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    if (dipakaiPenjualan != null) return false;
+
+    final berubah =
+        await (update(
+              jenisIkan,
+            )..where((t) => t.idLokal.equals(idLokal) & t.dihapusPada.isNull()))
+            .write(JenisIkanCompanion(dihapusPada: Value(dihapusPada.toUtc())));
+    return berubah > 0;
+  });
+
+  /// Menandai persinggahan terhapus bila tak dipakai penjualan aktif.
+  Future<bool> hapusPersinggahan({
+    required String idLokal,
+    required DateTime dihapusPada,
+  }) => transaction(() async {
+    final dipakai =
+        await (select(penjualan)
+              ..where(
+                (t) =>
+                    t.idLokalPersinggahan.equals(idLokal) &
+                    t.dihapusPada.isNull(),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    if (dipakai != null) return false;
+
+    final berubah =
+        await (update(
+              persinggahan,
+            )..where((t) => t.idLokal.equals(idLokal) & t.dihapusPada.isNull()))
+            .write(
+              PersinggahanCompanion(dihapusPada: Value(dihapusPada.toUtc())),
+            );
+    return berubah > 0;
+  });
+
+  /// Menandai perbekalan terhapus bila tak dipakai pembelian aktif.
+  Future<bool> hapusPerbekalan({
+    required String idLokal,
+    required DateTime dihapusPada,
+  }) => transaction(() async {
+    final dipakai =
+        await (select(biaya)
+              ..where(
+                (t) =>
+                    t.idLokalPerbekalan.equals(idLokal) &
+                    t.dihapusPada.isNull(),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    if (dipakai != null) return false;
+
+    final berubah =
+        await (update(
+              perbekalan,
+            )..where((t) => t.idLokal.equals(idLokal) & t.dihapusPada.isNull()))
+            .write(
+              PerbekalanCompanion(dihapusPada: Value(dihapusPada.toUtc())),
+            );
+    return berubah > 0;
+  });
 }

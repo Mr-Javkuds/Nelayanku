@@ -93,10 +93,12 @@ class IsianAngka extends StatelessWidget {
     this.bantuan,
     this.galat,
     this.aktif = true,
+    this.satuan,
     this.onBerubah,
   });
 
-  /// Satuan ditulis di label, misalnya `Berat (kg)` atau `Jumlah (Rp)`.
+  /// Satuan yang tetap ditulis di label, misalnya `Berat (kg)`. Untuk satuan
+  /// yang berbeda-beda, pakai [satuan].
   final String label;
   final TextEditingController controller;
   final int desimal;
@@ -105,10 +107,15 @@ class IsianAngka extends StatelessWidget {
   final String? bantuan;
   final String? galat;
   final bool aktif;
+
+  /// Tulisan di kanan kolom, misalnya `liter`.
+  final String? satuan;
   final ValueChanged<int?>? onBerubah;
 
   @override
   Widget build(BuildContext context) {
+    final satuan = this.satuan;
+
     return _Rangka(
       label: label,
       wajib: wajib,
@@ -124,8 +131,37 @@ class IsianAngka extends StatelessWidget {
           adaGalat: galat != null,
           aktif: aktif,
           petunjuk: petunjuk,
+          ikonKanan: satuan == null || satuan.isEmpty ? null : _Satuan(satuan),
         ),
         onChanged: (teks) => onBerubah?.call(bacaAngka(teks, desimal: desimal)),
+      ),
+    );
+  }
+}
+
+class _Satuan extends StatelessWidget {
+  const _Satuan(this.teks);
+
+  final String teks;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: Jarak.sm, right: Jarak.lg),
+      child: Align(
+        alignment: Alignment.centerRight,
+        widthFactor: 1,
+        heightFactor: 1,
+        child: ConstrainedBox(
+          // Satuan yang panjang tidak boleh menghabiskan tempat angkanya.
+          constraints: const BoxConstraints(maxWidth: 72),
+          child: Text(
+            teks,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Huruf.bodyMd.copyWith(color: Warna.onSurfaceVariant),
+          ),
+        ),
       ),
     );
   }
@@ -211,6 +247,7 @@ class IsianTanggal extends StatelessWidget {
     this.bantuan,
     this.galat,
     this.aktif = true,
+    this.onKosongkan,
   });
 
   final String label;
@@ -226,6 +263,10 @@ class IsianTanggal extends StatelessWidget {
   final String? bantuan;
   final String? galat;
   final bool aktif;
+
+  /// Bila diisi, tanggal yang sudah dipilih bisa dikosongkan lagi. Untuk kolom
+  /// yang tidak wajib.
+  final VoidCallback? onKosongkan;
 
   Future<void> _pilih(BuildContext context) async {
     var awal = nilai ?? DateTime.now();
@@ -289,7 +330,13 @@ class IsianTanggal extends StatelessWidget {
             decoration: _hiasan(
               adaGalat: galat != null,
               aktif: aktif,
-              ikonKanan: Icon(denganJam ? Ikon.schedule : Ikon.event),
+              ikonKanan: waktu != null && aktif && onKosongkan != null
+                  ? IconButton(
+                      tooltip: 'Kosongkan $label',
+                      onPressed: onKosongkan,
+                      icon: const Icon(Ikon.close, size: _ukuranIkon),
+                    )
+                  : Icon(denganJam ? Ikon.schedule : Ikon.event),
             ),
             child: Text(
               teks,

@@ -166,6 +166,11 @@ abstract final class Ikon {
     fontFamily: _font,
     fontPackage: _paket,
   );
+  static const receiptLong = IconData(
+    0xef6e,
+    fontFamily: _font,
+    fontPackage: _paket,
+  );
   static const riceBowl = IconData(
     0xf1f5,
     fontFamily: _font,

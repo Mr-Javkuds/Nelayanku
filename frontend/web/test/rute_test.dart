@@ -42,6 +42,48 @@ void main() {
     });
   }
 
+  group('muat ulang halaman', () {
+    Future<void> bukaLangsung(WidgetTester tester, String alamat) async {
+      tester.platformDispatcher.defaultRouteNameTestValue = alamat;
+      addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+      await bukaWeb(tester, layanan);
+    }
+
+    testWidgets('sesi masih berlaku: tetap di alamatnya', (tester) async {
+      layanan.sesiTersimpan = 'Admin Sistem';
+      await bukaLangsung(tester, ruteAkun);
+
+      expect(find.byType(HalamanDaftarAkun), findsOneWidget);
+      expect(layanan.masukTerkirim, isEmpty);
+    });
+
+    testWidgets('sesi habis: halaman masuk', (tester) async {
+      await bukaLangsung(tester, ruteAkun);
+
+      expect(find.byType(HalamanMasuk), findsOneWidget);
+    });
+
+    testWidgets('server terganggu: bisa dicoba lagi', (tester) async {
+      layanan
+        ..sesiTersimpan = 'Admin Sistem'
+        ..galatPulihkan = GalatLayanan.gangguan;
+      await bukaLangsung(tester, ruteAkun);
+      expect(find.text(GalatLayanan.gangguan.pesan), findsOneWidget);
+      expect(find.byType(HalamanMasuk), findsNothing);
+
+      // Masih terganggu.
+      await tester.tap(find.text('Coba lagi'));
+      await tester.pumpAndSettle();
+      expect(find.text(GalatLayanan.gangguan.pesan), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      layanan.galatPulihkan = null;
+      await tester.tap(find.text('Coba lagi'));
+      await tester.pumpAndSettle();
+      expect(find.byType(HalamanDaftarAkun), findsOneWidget);
+    });
+  });
+
   testWidgets('alamat tidak dikenal punya halaman sendiri', (tester) async {
     final wadah = await bukaWeb(tester, layanan);
     wadah.read(ruterProvider).go('/tidak-ada');

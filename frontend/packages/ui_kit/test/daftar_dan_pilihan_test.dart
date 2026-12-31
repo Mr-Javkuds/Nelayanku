@@ -22,6 +22,16 @@ void main() {
     expect(jumlah, 1);
   });
 
+  testWidgets('judul panjang bisa dibatasi barisnya', (tester) async {
+    await pasang(
+      tester,
+      BarisDaftar(judul: 'Ganti oli dan filter mesin ' * 10, barisJudul: 2),
+    );
+
+    // Dua baris judul setinggi 22 ditambah jarak atas dan bawah.
+    expect(tester.getSize(find.byType(BarisDaftar)).height, 68);
+  });
+
   testWidgets('daftar dan rekap aman saat huruf dibesarkan', (tester) async {
     await pasang(
       tester,
@@ -71,6 +81,26 @@ void main() {
 
     expect(dipilih, 1);
     expect(tester.getSize(find.byType(TabKapsul)).height, 48);
+  });
+
+  testWidgets('tab kapsul bisa membagi rata lebar layar', (tester) async {
+    await pasang(
+      tester,
+      TabKapsul(
+        label: const ['Stok', 'Pembelian'],
+        aktif: 0,
+        penuh: true,
+        onPilih: (_) {},
+      ),
+    );
+
+    final tab = find.descendant(
+      of: find.byType(TabKapsul),
+      matching: find.byType(InkWell),
+    );
+    // Lebar layar 390, dikurangi tepi 32 dan jarak antartab 8, dibagi dua.
+    expect(tester.getSize(tab.first), const Size(175, 48));
+    expect(tester.getSize(tab.last), const Size(175, 48));
   });
 
   testWidgets('pilihan berjajar mengirim nilainya', (tester) async {

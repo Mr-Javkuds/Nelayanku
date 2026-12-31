@@ -10,6 +10,12 @@ import 'package:ui_kit/ui_kit.dart';
 
 /// Layanan yang jawabannya diatur dari tes.
 class LayananSesiPalsu implements LayananSesi {
+  /// Nama Admin yang sesinya masih berlaku saat web dibuka.
+  String? sesiTersimpan;
+
+  /// Isi untuk menggagalkan pemeriksaan sesi saat web dibuka.
+  Exception? galatPulihkan;
+
   /// Isi untuk menggagalkan login atau logout.
   Exception? galat;
 
@@ -20,12 +26,20 @@ class LayananSesiPalsu implements LayananSesi {
   int jumlahKeluar = 0;
 
   @override
-  Future<void> masuk({
+  Future<String> masuk({
     required String namaPengguna,
     required String kataSandi,
-  }) {
+  }) async {
     masukTerkirim.add((namaPengguna, kataSandi));
-    return _jawab();
+    await _jawab();
+    return 'Admin Sistem';
+  }
+
+  @override
+  Future<String?> pulihkan() async {
+    final galat = galatPulihkan;
+    if (galat != null) throw galat;
+    return sesiTersimpan;
   }
 
   @override

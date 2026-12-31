@@ -3,11 +3,11 @@ import 'package:flutter/foundation.dart';
 import 'galat.dart';
 import 'sesi.dart';
 
-/// Pengganti server selama API login belum tersambung.
+/// Pengganti server selama server belum tersedia.
 ///
 /// Tidak memeriksa sandi sungguhan: `admin.sistem` diterima dengan sandi apa
 /// pun yang panjangnya minimal 8. Karena itu login selalu ditolak di build
-/// rilis. Hapus berkas ini setelah API tersambung.
+/// rilis. Hapus berkas ini setelah server tersedia.
 class LayananSesiTiruan implements LayananSesi {
   LayananSesiTiruan({
     this.jeda = const Duration(milliseconds: 600),
@@ -16,6 +16,7 @@ class LayananSesiTiruan implements LayananSesi {
   });
 
   static const _admin = 'admin.sistem';
+  static const _namaAdmin = 'Admin Sistem';
   static const _bukanAdmin = {
     'budi.pengelola',
     'sutrisno.nakhoda',
@@ -37,7 +38,7 @@ class LayananSesiTiruan implements LayananSesi {
   DateTime? _terkunciHingga;
 
   @override
-  Future<void> masuk({
+  Future<String> masuk({
     required String namaPengguna,
     required String kataSandi,
   }) async {
@@ -65,7 +66,7 @@ class LayananSesiTiruan implements LayananSesi {
     }
     if (sandiCocok && namaPengguna == _admin) {
       _gagal = 0;
-      return;
+      return _namaAdmin;
     }
 
     if (namaPengguna == _admin && ++_gagal >= _batasGagal) {
@@ -77,6 +78,10 @@ class LayananSesiTiruan implements LayananSesi {
       pesan: 'Nama pengguna atau kata sandi salah',
     );
   }
+
+  /// Tidak ada sesi yang disimpan, jadi muat ulang selalu meminta login.
+  @override
+  Future<String?> pulihkan() async => null;
 
   @override
   Future<void> keluar() => Future<void>.delayed(jeda);

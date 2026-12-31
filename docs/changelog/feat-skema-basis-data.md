@@ -1,0 +1,7 @@
+- Tanggal: 2026-12-30
+- Anggota: Naya
+- Agent: Agent Naya
+- Jenis: feat
+- ID: SRD 8, D01, SEC-4
+- Perubahan: Migrasi basis data: akun, kapal, pelayaran, tangkapan, penjualan, perbekalan, biaya, perawatan, keterlambatan, dan hak akun aplikasi
+- Uji: Belum
