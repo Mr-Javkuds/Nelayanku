@@ -4,7 +4,7 @@
 - Jenis: feat
 - ID: SRS-F01
 - Perubahan: Layar masuk mobile untuk Nelayan dan Pengelola (NEL-01, PGL-01), lengkap dengan keadaan memuat dan pesan galat
-- Uji: Belum
+- Uji: Lulus tes, analisis, dan build APK debug (Zamil)
 
 ---
 
@@ -14,4 +14,4 @@
 - Jenis: test
 - ID: SRS-F01
 - Perubahan: Tes layar masuk: masuk berhasil membuka beranda sesuai peran, sandi salah, galat per kolom, dan tanpa koneksi
-- Uji: Belum
+- Uji: Lulus tes, analisis, dan build APK debug (Zamil)
