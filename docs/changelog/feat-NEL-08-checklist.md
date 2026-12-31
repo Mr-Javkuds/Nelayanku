@@ -25,3 +25,23 @@
 - ID: NEL-08, SRS-F06, D04, D05
 - Perubahan: Layar checklist kesiapan (tandai, kecualikan beralasan, tambah, hapus, hanya-baca setelah Berlayar); pelayaran baru langsung berisi 8 item Belum siap
 - Uji: Belum
+
+---
+
+- Tanggal: 2026-12-31
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: fix
+- ID: SRS-F06, SRS-F16, NEL-08
+- Perubahan: Menghapus item checklist ikut membersihkan antrean sinkronnya, jadi item yang belum pernah diterima server tidak menyisakan antrean. Tombol tambah item kini berupa tombol teks "+ Tambah item"
+- Uji: Belum
+
+---
+
+- Tanggal: 2026-12-31
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: chore
+- ID: SRS-F03, SRS-F06
+- Perubahan: Checklist digabung dengan database pelayaran terbaru, termasuk aturan waktu berangkat dan pulang yang tidak boleh lebih dari waktu sekarang
+- Uji: Belum
