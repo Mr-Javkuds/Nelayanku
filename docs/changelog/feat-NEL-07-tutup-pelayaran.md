@@ -65,3 +65,13 @@
 - ID: SRS-F03, D02
 - Perubahan: Tes database untuk waktu pulang besok yang ditolak dan pelayaran Selesai yang tidak bisa ditutup ulang
 - Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: chore
+- ID: SRS-F03, SRS-F06, D04
+- Perubahan: Layar tutup pelayaran digabung dengan aturan baru: mulai berlayar ditolak bila checklist masih kosong
+- Uji: Belum
