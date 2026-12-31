@@ -83,7 +83,9 @@ class LayananPerawatanLokal implements LayananPerawatan {
       idLokal,
       PerawatanCompanion(dihapusPada: Value(DateTime.now().toUtc())),
     );
-    await _antre(OperasiSinkron.hapus, idLokal, null);
+    if (await _db.bersihkanAntreanSebelumHapus(idLokal)) {
+      await _antre(OperasiSinkron.hapus, idLokal, null);
+    }
   });
 
   PelayaranCatatan _keCatatan(DataPelayaran pelayaran) => (

@@ -141,4 +141,48 @@ void main() {
     final baris = await db.select(db.perawatan).getSingle();
     expect(baris.idLokalPelayaran, 'p1');
   });
+
+  Future<void> jawab(ItemAntreanSinkron operasi, {bool diterima = false}) =>
+      db.terapkanHasilSync([
+        diterima
+            ? HasilSinkronOperasi.diterima(operasi.idOperasi)
+            : HasilSinkronOperasi.ditolak(operasi.idOperasi),
+      ]);
+
+  test('hapus setelah "buat" ditolak tidak menyisakan antrean', () async {
+    await layanan.catat(isian());
+    final buat = (await db.ambilAntreanMenunggu()).single;
+    await jawab(buat);
+
+    await layanan.hapus(buat.idLokal);
+
+    expect(await db.select(db.antreanSinkron).get(), isEmpty);
+    expect((await layanan.muat()).catatan, isEmpty);
+  });
+
+  test('hapus setelah "ubah" ditolak tetap siap dikirim', () async {
+    await layanan.catat(isian());
+    final buat = (await db.ambilAntreanMenunggu()).single;
+    await jawab(buat, diterima: true);
+    await layanan.ubah(buat.idLokal, isian(biaya: 0));
+    await jawab((await db.ambilAntreanMenunggu()).single);
+
+    await layanan.hapus(buat.idLokal);
+
+    final siap = await db.ambilAntreanSiapKirim();
+    expect(siap.single.operasi, OperasiSinkron.hapus);
+    expect(await db.ambilAntreanDitolak(), isEmpty);
+  });
+
+  test('antrean gagal ditulis membatalkan perubahan data', () async {
+    await layanan.catat(isian());
+    final sebelum = await db.select(db.perawatan).get();
+    final id = sebelum.single.idLokal;
+    await db.customStatement('DROP TABLE antrean_sinkron');
+
+    await expectLater(layanan.catat(isian()), throwsA(anything));
+    await expectLater(layanan.ubah(id, isian(biaya: 0)), throwsA(anything));
+    await expectLater(layanan.hapus(id), throwsA(anything));
+    expect(await db.select(db.perawatan).get(), sebelum);
+  });
 }
