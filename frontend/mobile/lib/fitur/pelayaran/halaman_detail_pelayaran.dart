@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+import '../../app/lencana_antrean.dart';
 import '../../data/database_lokal.dart';
 import '../../data/tabel_pelayaran.dart';
 import '../catatan/kerangka_catatan.dart';
@@ -49,6 +50,7 @@ class HalamanDetailPelayaran extends ConsumerWidget {
             ? 'Detail pelayaran'
             : pelayaran.kode ?? 'Pelayaran baru (belum sinkron)',
         onKembali: onKembali,
+        kanan: const [LencanaAntrean()],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(

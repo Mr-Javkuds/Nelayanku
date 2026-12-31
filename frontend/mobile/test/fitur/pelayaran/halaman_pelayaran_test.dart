@@ -17,9 +17,9 @@ void main() {
   late DatabaseLokal db;
 
   Future<Penolakan?> buka() => db.bukaPelayaran(
-    rencanaBerangkat: DateTime(2027, 1, 5),
-    estimasiPulang: DateTime(2027, 6, 30, 12).toUtc(),
-    waktuPerubahan: DateTime.utc(2027),
+    rencanaBerangkat: DateTime(2026, 1, 5),
+    estimasiPulang: DateTime(2026, 6, 30, 12).toUtc(),
+    waktuPerubahan: DateTime.utc(2026, 7),
     sesi: buatSesi('1'),
   );
 
@@ -28,7 +28,7 @@ void main() {
     await db.ubahStatusPelayaran(
       idLokalPelayaran: (await db.select(db.pelayaran).get()).last.idLokal,
       statusBaru: ke,
-      waktuPerubahan: DateTime.utc(2027),
+      waktuPerubahan: DateTime.utc(2026, 7),
       sesi: buatSesi('1'),
       waktu: waktu,
       alasan: 'cuaca buruk',
@@ -52,6 +52,7 @@ void main() {
       Builder(
         builder: (context) => HalamanPelayaran(
           onPilihTab: (_) {},
+          onBukaDetail: (_) {},
           onBukaPelayaran: () => Navigator.push(
             context,
             MaterialPageRoute<void>(
@@ -74,7 +75,7 @@ void main() {
     await tester.tap(_tombolBuka);
     await tester.pumpAndSettle();
     final kolom = tester.widgetList<IsianTanggal>(find.byType(IsianTanggal));
-    kolom.first.onPilih(DateTime(2027, 1, 5));
+    kolom.first.onPilih(DateTime(2026, 1, 5));
     kolom.last.onPilih(estimasi);
     await tester.enterText(find.byType(TextField), catatan);
     await tester.pump();
@@ -96,8 +97,8 @@ void main() {
         await buka();
         await ubah(StatusPelayaran.dibatalkan);
         await buka();
-        await ubah(StatusPelayaran.berlayar, waktu: DateTime(2027, 1, 5, 5));
-        await ubah(StatusPelayaran.selesai, waktu: DateTime(2027, 6, 29, 10));
+        await ubah(StatusPelayaran.berlayar, waktu: DateTime(2026, 1, 5, 5));
+        await ubah(StatusPelayaran.selesai, waktu: DateTime(2026, 6, 29, 10));
         await buka();
       },
     );
@@ -106,10 +107,10 @@ void main() {
     }
     expect(find.text('hanya-baca'), findsNWidgets(2));
     expect(find.text('Pelayaran baru (belum sinkron)'), findsNWidgets(3));
-    expect(find.text('Rencana berangkat: 5 Jan 2027'), findsNWidgets(3));
-    expect(find.text('Estimasi pulang: 30 Jun 2027, 12.00'), findsNWidgets(3));
+    expect(find.text('Rencana berangkat: 5 Jan 2026'), findsNWidgets(3));
+    expect(find.text('Estimasi pulang: 30 Jun 2026, 12.00'), findsNWidgets(3));
     expect(
-      find.text('Waktu pulang aktual: 29 Jun 2027, 10.00'),
+      find.text('Waktu pulang aktual: 29 Jun 2026, 10.00'),
       findsOneWidget,
     );
     expect(_tombolBuka, findsNothing);
@@ -121,7 +122,7 @@ void main() {
       tester,
       isi: () async {
         await buka();
-        await ubah(StatusPelayaran.berlayar, waktu: DateTime(2027, 1, 5, 5));
+        await ubah(StatusPelayaran.berlayar, waktu: DateTime(2026, 1, 5, 5));
       },
     );
     expect(find.text('Berlayar'), findsOneWidget);
@@ -147,7 +148,7 @@ void main() {
 
   testWidgets('simpan berhasil walau tombol ditekan dua kali', (tester) async {
     final wadah = await tampilkan(tester);
-    await isiFormulir(tester, DateTime(2027, 6, 30, 12));
+    await isiFormulir(tester, DateTime(2026, 6, 30, 12));
     await tester.tap(_tombolSimpan);
     await tester.tap(_tombolSimpan);
     await tester.pumpAndSettle();
@@ -157,8 +158,8 @@ void main() {
     expect(find.text('Persiapan'), findsOneWidget);
     expect(_tombolBuka, findsNothing);
     final baris = await db.select(db.pelayaran).getSingle();
-    expect(baris.tglRencanaBerangkat, '2027-01-05');
-    expect(baris.estimasiPulang, DateTime(2027, 6, 30, 12).toUtc());
+    expect(baris.tglRencanaBerangkat, '2026-01-05');
+    expect(baris.estimasiPulang, DateTime(2026, 6, 30, 12).toUtc());
     expect(baris.catatan, 'Bawa es tambahan');
     await tutupLayar(tester, wadah);
   });
@@ -167,12 +168,12 @@ void main() {
     tester,
   ) async {
     final wadah = await tampilkan(tester);
-    await isiFormulir(tester, DateTime(2027, 1, 5, 12), catatan: '   ');
+    await isiFormulir(tester, DateTime(2026, 1, 5, 12), catatan: '   ');
     await tester.tap(_tombolSimpan);
     await tester.pumpAndSettle();
     expect(find.byType(HalamanBukaPelayaran), findsNothing);
     final baris = await db.select(db.pelayaran).getSingle();
-    expect(baris.estimasiPulang, DateTime(2027, 1, 5, 12).toUtc());
+    expect(baris.estimasiPulang, DateTime(2026, 1, 5, 12).toUtc());
     expect(baris.catatan, isNull);
     await tutupLayar(tester, wadah);
   });
@@ -181,13 +182,13 @@ void main() {
     tester,
   ) async {
     final wadah = await tampilkan(tester);
-    await isiFormulir(tester, DateTime(2027, 6, 30, 12));
+    await isiFormulir(tester, DateTime(2026, 6, 30, 12));
     await rusakkan();
     await tester.tap(_tombolSimpan);
     await tester.pumpAndSettle();
     expect(find.text(gangguan), findsOneWidget);
-    expect(find.text('5 Jan 2027'), findsOneWidget);
-    expect(find.text('30 Jun 2027, 12.00'), findsOneWidget);
+    expect(find.text('5 Jan 2026'), findsOneWidget);
+    expect(find.text('30 Jun 2026, 12.00'), findsOneWidget);
     expect(find.text('Bawa es tambahan'), findsOneWidget);
     expect(tester.widget<Tombol>(_tombolSimpan).memuat, isFalse);
     await tutupLayar(tester, wadah);
@@ -204,14 +205,14 @@ void main() {
     await tester.tap(find.byTooltip('Kembali'));
     await tester.pumpAndSettle();
 
-    await isiFormulir(tester, DateTime(2027, 1, 3, 12));
+    await isiFormulir(tester, DateTime(2026, 1, 3, 12));
     await tester.tap(_tombolSimpan);
     await tester.pumpAndSettle();
     expect(
       tester.widget<IsianTanggal>(find.byType(IsianTanggal).last).galat,
       'Estimasi pulang tidak boleh sebelum rencana berangkat.',
     );
-    expect(find.text('3 Jan 2027, 12.00'), findsOneWidget);
+    expect(find.text('3 Jan 2026, 12.00'), findsOneWidget);
     expect(find.text('Bawa es tambahan'), findsOneWidget);
     expect(await db.select(db.pelayaran).get(), isEmpty);
     await tutupLayar(tester, wadah);
@@ -219,7 +220,7 @@ void main() {
 
   testWidgets('pelayaran aktif ganda ditolak dengan dialog', (tester) async {
     final wadah = await tampilkan(tester);
-    await isiFormulir(tester, DateTime(2027, 6, 30, 12));
+    await isiFormulir(tester, DateTime(2026, 6, 30, 12));
     // Misalnya masuk lewat sinkron selagi formulir terbuka.
     await buka();
     await tester.tap(_tombolSimpan);
@@ -230,7 +231,7 @@ void main() {
     );
     await tester.tap(find.text('Mengerti'));
     await tester.pumpAndSettle();
-    expect(find.text('30 Jun 2027, 12.00'), findsOneWidget);
+    expect(find.text('30 Jun 2026, 12.00'), findsOneWidget);
     expect(find.text('Bawa es tambahan'), findsOneWidget);
     await tutupLayar(tester, wadah);
   });

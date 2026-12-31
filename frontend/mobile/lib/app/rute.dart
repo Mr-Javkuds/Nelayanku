@@ -5,10 +5,14 @@ import 'package:material_ui/material_ui.dart';
 import '../fitur/akun/halaman_masuk.dart';
 import '../fitur/biaya/halaman_biaya.dart';
 import '../fitur/biaya/halaman_form_biaya.dart';
+import '../fitur/checklist/halaman_checklist.dart';
 import '../fitur/kapal/halaman_kapal.dart';
 import '../fitur/kapal/halaman_profil_kapal.dart';
 import '../fitur/nelayan/halaman_nelayan.dart';
 import '../fitur/nelayan/menu_catatan.dart';
+import '../fitur/pelayaran/halaman_buka_pelayaran.dart';
+import '../fitur/pelayaran/halaman_detail_pelayaran.dart';
+import '../fitur/pelayaran/halaman_pelayaran.dart';
 import '../fitur/pengelola/halaman_pengelola.dart';
 import '../fitur/perawatan/halaman_form_perawatan.dart';
 import '../fitur/perawatan/halaman_perawatan.dart';
@@ -23,6 +27,7 @@ const String _ruteKapal = '/pengelola/kapal';
 /// Alamat dan judul halaman tiap tab. Urutannya sama dengan `TujuanMenu`.
 const tabNelayan = [
   ('beranda', 'Beranda'),
+  // Punya rute sendiri, tetap di sini karena urutannya dipakai menu bawah.
   ('pelayaran', 'Pelayaran'),
   ('tangkapan', 'Tangkapan'),
   ('catatan', 'Catatan'),
@@ -53,15 +58,17 @@ final ruterProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: ruteMasuk, builder: (_, _) => const HalamanMasuk()),
       for (final (urutan, (tab, judul)) in tabNelayan.indexed)
-        GoRoute(
-          path: '/nelayan/$tab',
-          builder: (context, _) => HalamanNelayan(
-            judul: judul,
-            tabAktif: urutan,
-            onPilihTab: (i) => context.go('/nelayan/${tabNelayan[i].$1}'),
-            isi: tab == 'catatan' ? MenuCatatan(onBuka: context.push) : null,
+        if (tab != 'pelayaran')
+          GoRoute(
+            path: '/nelayan/$tab',
+            builder: (context, _) => HalamanNelayan(
+              judul: judul,
+              tabAktif: urutan,
+              onPilihTab: (i) => _bukaTabNelayan(context, i),
+              isi: tab == 'catatan' ? MenuCatatan(onBuka: context.push) : null,
+            ),
           ),
-        ),
+      _rutePelayaran(),
       ..._ruteCatatan(),
       for (final (urutan, (tab, judul)) in tabPengelola.indexed)
         if (tab != 'kapal')
@@ -107,6 +114,60 @@ final ruterProvider = Provider<GoRouter>((ref) {
   return ruter;
 });
 
+void _bukaTabNelayan(BuildContext context, int i) =>
+    context.go('/nelayan/${tabNelayan[i].$1}');
+
+/// Kembali ke layar sebelumnya. [asal] hanya dipakai bila alamatnya dibuka
+/// langsung, tanpa `push`.
+void _kembali(BuildContext context, String asal) =>
+    context.canPop() ? context.pop() : context.go(asal);
+
+/// Tab Pelayaran Nelayan: daftar, buka pelayaran, detail, lalu checklist.
+/// `:id` berisi `id_lokal`, karena pelayaran baru belum punya id server.
+RouteBase _rutePelayaran() {
+  const pelayaran = '/nelayan/pelayaran';
+
+  return GoRoute(
+    path: pelayaran,
+    builder: (context, _) => HalamanPelayaran(
+      onPilihTab: (i) => _bukaTabNelayan(context, i),
+      onBukaPelayaran: () => context.push('$pelayaran/buka'),
+      onBukaDetail: (id) => context.push('$pelayaran/$id'),
+    ),
+    routes: [
+      // Ditulis sebelum `:id` supaya "buka" tidak dibaca sebagai id.
+      GoRoute(
+        path: 'buka',
+        builder: (context, _) =>
+            HalamanBukaPelayaran(onKembali: () => _kembali(context, pelayaran)),
+      ),
+      GoRoute(
+        path: ':id',
+        builder: (context, state) {
+          final id = state.pathParameters['id']!;
+          return HalamanDetailPelayaran(
+            idLokal: id,
+            onKembali: () => _kembali(context, pelayaran),
+            onBukaChecklist: () => context.push('$pelayaran/$id/checklist'),
+          );
+        },
+        routes: [
+          GoRoute(
+            path: 'checklist',
+            builder: (context, state) {
+              final id = state.pathParameters['id']!;
+              return HalamanChecklist(
+                idLokalPelayaran: id,
+                onKembali: () => _kembali(context, '$pelayaran/$id'),
+              );
+            },
+          ),
+        ],
+      ),
+    ],
+  );
+}
+
 /// Layar di bawah menu Catatan. Semuanya dibuka dengan `push`, sehingga tombol
 /// kembali di layar dan di HP sama-sama menuju halaman asalnya.
 List<RouteBase> _ruteCatatan() {
@@ -115,13 +176,9 @@ List<RouteBase> _ruteCatatan() {
   const perawatan = '/nelayan/perawatan';
   const biaya = '/nelayan/biaya';
 
-  // `asal` hanya dipakai bila alamatnya dibuka langsung, tanpa `push`.
-  void kembali(BuildContext context, String asal) =>
-      context.canPop() ? context.pop() : context.go(asal);
-
   Widget formPembelian(BuildContext context, String? id) => HalamanPembelian(
     id: id,
-    onKembali: () => kembali(context, perbekalan),
+    onKembali: () => _kembali(context, perbekalan),
     onTambahItem: () => context.push('$perbekalan/tambah'),
   );
 
@@ -130,7 +187,7 @@ List<RouteBase> _ruteCatatan() {
     GoRoute(
       path: perbekalan,
       builder: (context, _) => HalamanPerbekalan(
-        onKembali: () => kembali(context, catatan),
+        onKembali: () => _kembali(context, catatan),
         onTambahItem: () => context.push('$perbekalan/tambah'),
         onUbahItem: (id) => context.push('$perbekalan/$id'),
         onCatatPembelian: () => context.push('/nelayan/pembelian/tambah'),
@@ -140,14 +197,14 @@ List<RouteBase> _ruteCatatan() {
         GoRoute(
           path: 'tambah',
           builder: (context, _) => HalamanItemPerbekalan(
-            onKembali: () => kembali(context, perbekalan),
+            onKembali: () => _kembali(context, perbekalan),
           ),
         ),
         GoRoute(
           path: ':id',
           builder: (context, state) => HalamanItemPerbekalan(
             id: state.pathParameters['id'],
-            onKembali: () => kembali(context, perbekalan),
+            onKembali: () => _kembali(context, perbekalan),
           ),
         ),
       ],
@@ -164,7 +221,7 @@ List<RouteBase> _ruteCatatan() {
     GoRoute(
       path: perawatan,
       builder: (context, _) => HalamanPerawatan(
-        onKembali: () => kembali(context, catatan),
+        onKembali: () => _kembali(context, catatan),
         onCatat: () => context.push('$perawatan/tambah'),
         onBuka: (id) => context.push('$perawatan/$id'),
       ),
@@ -172,14 +229,14 @@ List<RouteBase> _ruteCatatan() {
         GoRoute(
           path: 'tambah',
           builder: (context, _) => HalamanFormPerawatan(
-            onKembali: () => kembali(context, perawatan),
+            onKembali: () => _kembali(context, perawatan),
           ),
         ),
         GoRoute(
           path: ':id',
           builder: (context, state) => HalamanFormPerawatan(
             id: state.pathParameters['id'],
-            onKembali: () => kembali(context, perawatan),
+            onKembali: () => _kembali(context, perawatan),
           ),
         ),
       ],
@@ -187,7 +244,7 @@ List<RouteBase> _ruteCatatan() {
     GoRoute(
       path: biaya,
       builder: (context, _) => HalamanBiaya(
-        onKembali: () => kembali(context, catatan),
+        onKembali: () => _kembali(context, catatan),
         onCatat: () => context.push('$biaya/tambah'),
         onBuka: (id) => context.push('$biaya/$id'),
         onBukaPembelian: (id) => context.push('/nelayan/pembelian/$id'),
@@ -196,13 +253,13 @@ List<RouteBase> _ruteCatatan() {
         GoRoute(
           path: 'tambah',
           builder: (context, _) =>
-              HalamanFormBiaya(onKembali: () => kembali(context, biaya)),
+              HalamanFormBiaya(onKembali: () => _kembali(context, biaya)),
         ),
         GoRoute(
           path: ':id',
           builder: (context, state) => HalamanFormBiaya(
             id: state.pathParameters['id'],
-            onKembali: () => kembali(context, biaya),
+            onKembali: () => _kembali(context, biaya),
           ),
         ),
       ],
