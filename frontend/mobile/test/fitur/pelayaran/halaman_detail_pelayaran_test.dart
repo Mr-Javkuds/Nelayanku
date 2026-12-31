@@ -45,6 +45,9 @@ void main() {
         alasan: alasan,
       ));
 
+  /// Berlayar butuh minimal satu item checklist yang siap (D04).
+  Future<void> itemSiap() => tambahItem('Kotak P3K', 'Siap');
+
   /// Membuka detail pelayaran `p1` milik [idKapal] setelah menjalankan [isi].
   Future<void> tampilkan(
     WidgetTester tester, {
@@ -142,7 +145,10 @@ void main() {
   testWidgets('Berlayar tanpa aksi: kedua tombol mati', (tester) async {
     await tampilkan(
       tester,
-      isi: () => ubah(StatusPelayaran.berlayar, _berangkat),
+      isi: () async {
+        await itemSiap();
+        await ubah(StatusPelayaran.berlayar, _berangkat);
+      },
     );
     expect(labelTombol(tester), [
       'Perbarui estimasi\nBelum tersedia',
@@ -165,6 +171,7 @@ void main() {
         denganAksi: true,
         isi: () async {
           if (status == StatusPelayaran.selesai) {
+            await itemSiap();
             await ubah(StatusPelayaran.berlayar, _berangkat);
           }
           await ubah(status, DateTime(2026, 6, 29, 10));
@@ -180,7 +187,7 @@ void main() {
   });
 
   testWidgets('mulai berlayar berhasil walau ditekan dua kali', (tester) async {
-    await tampilkan(tester);
+    await tampilkan(tester, isi: itemSiap);
     await tester.tap(_tombolMulai);
     await tester.pumpAndSettle();
     final kolom = tester.widget<IsianTanggal>(find.byType(IsianTanggal));
@@ -199,7 +206,8 @@ void main() {
     expect(find.text('Berlayar'), findsOneWidget);
     expect(find.text('5 Jan 2026, 05.00'), findsOneWidget);
     expect((await baca()).waktuBerangkat, _berangkat.toUtc());
-    expect(await db.ambilAntreanMenunggu(), hasLength(1));
+    // Satu untuk item checklist, satu untuk perubahan status.
+    expect(await db.ambilAntreanMenunggu(), hasLength(2));
     await tutupLayar(tester, wadah);
   });
 
@@ -224,7 +232,7 @@ void main() {
   });
 
   testWidgets('penolakan lain tampil sebagai pesan di dialog', (tester) async {
-    await tampilkan(tester);
+    await tampilkan(tester, isi: itemSiap);
     await tester.tap(_tombolMulai);
     await tester.pumpAndSettle();
     // Misalnya status berubah lewat sinkron selagi dialog terbuka.
@@ -248,7 +256,13 @@ void main() {
   testWidgets('mulai berlayar gagal simpan: dialog tetap terbuka', (
     tester,
   ) async {
-    await tampilkan(tester, isi: gagalkanSimpan);
+    await tampilkan(
+      tester,
+      isi: () async {
+        await itemSiap();
+        await gagalkanSimpan();
+      },
+    );
     await tester.tap(_tombolMulai);
     await tester.pumpAndSettle();
     await tester.tap(_tombolSimpan);

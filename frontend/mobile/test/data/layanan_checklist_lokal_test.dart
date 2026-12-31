@@ -161,6 +161,21 @@ void main() {
     expect((p.status, p.denganPengecualian), ('Berlayar', true));
   });
 
+  test('checklist kosong menolak berlayar, item siap menerima', () async {
+    await layanan.tambah('p1', isian(status: 'Siap'));
+    final id = (await daftar()).single.idLokal;
+    await layanan.hapus(id);
+    expect(
+      (await berlayar())?.pesan,
+      'Checklist masih kosong. Tambahkan minimal 1 item.',
+    );
+    expect((await db.select(db.pelayaran).getSingle()).status, 'Persiapan');
+
+    await layanan.tambah('p1', isian(status: 'Siap'));
+    expect(await berlayar(), isNull);
+    expect((await db.select(db.pelayaran).getSingle()).status, 'Berlayar');
+  });
+
   test('naik dari versi 1 hanya menambah tabel checklist', () async {
     final folder = Directory.systemTemp.createTempSync();
     addTearDown(() => folder.deleteSync(recursive: true));
