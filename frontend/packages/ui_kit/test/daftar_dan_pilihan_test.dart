@@ -64,6 +64,8 @@ void main() {
     expect(tester.takeException(), isNull);
     final total = tester.widget<Text>(find.text('Rp90.000.000'));
     expect(total.style!.color, Warna.success);
+    final label = tester.widget<Text>(find.text('Laba'));
+    expect(label.style!.fontWeight, FontWeight.w600);
   });
 
   testWidgets('tab mengirim urutan yang ditekan', (tester) async {

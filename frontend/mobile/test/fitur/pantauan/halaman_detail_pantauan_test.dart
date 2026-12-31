@@ -213,7 +213,8 @@ void main() {
     );
     expect(find.text('Perbarui estimasi'), findsNothing);
     await bukaTab(tester, TabPantauan.labaRugi);
-    expect(find.text('pelayaran dibatalkan'), findsOneWidget);
+    expect(find.text('final (pelayaran dibatalkan)'), findsOneWidget);
+    expect(find.textContaining('sementara'), findsNothing);
   });
 
   testWidgets('pelayaran tanpa catatan', (tester) async {

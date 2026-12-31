@@ -330,7 +330,7 @@ class LayananPantauanUsulanTiruan implements LayananPantauanUsulan {
       biayaPerawatan: 0,
       labaRugi: 0,
       biayaUmum: 3200000,
-      isFinal: false,
+      isFinal: true,
       perluDicek: false,
     ),
   };
