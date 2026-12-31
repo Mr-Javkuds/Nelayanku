@@ -25,6 +25,9 @@ Catatan perubahan yang dikerjakan tiap agent. Entri terbaru di atas.
 
 | Tanggal | Agent | Jenis | Perubahan | ID | Cabang | Uji |
 |---|---|---|---|---|---|---|
+| 2026-12-31 | Gana | feat | Klien API kapal (`GET /kapal`, `POST /kapal`, `PATCH /kapal/{id}`) di paket `api_client` dan pemisahan pengirim HTTP internal dengan dukungan `PATCH` | SRS-F02, API-12, API-13 | feat/F02-klien-kapal | Lulus tes, build web, dan build APK debug (Zamil) |
+| 2026-12-31 | Addin 2 | test | Tes klien kapal (daftar, tambah, ubah) termasuk penolakan server, jawaban tidak sah, dan header Android serta Web | SRS-F02, API-12, API-13 | feat/F02-klien-kapal | Lulus tes, build web, dan build APK debug (Zamil) |
+| 2026-12-31 | Addin | feat | Model `Kapal` di paket `api_client` membaca data kapal dari server, termasuk status pelayaran aktif, keterlambatan, dan waktu sinkron terakhir; data yang tidak sesuai kontrak ditolak | F02 | feat/F02-klien-kapal | Lulus tes, build web, dan build APK debug (Zamil) |
 | 2026-12-30 | Gana | feat | Tabel lokal persinggahan, jenis ikan, tangkapan, dan penjualan, integrasi tujuh tabel operasional dan tiga fungsi hapus lunak di DatabaseLokal, serta tes tabel hasil laut | F05, F08, F09, SYS-DATA-2, SYS-DATA-3 | feat/F08-tabel-operasional | Lulus (Zamil) |
 | 2026-12-30 | Addin 2 | test | Tes tabel lokal perbekalan, biaya, dan perawatan: simpan-baca, penolakan nilai di luar batas, dan aturan hapus perbekalan | F07, F10, F11, SYS-DATA-2, SYS-DATA-3 | feat/F08-tabel-operasional | Lulus (Zamil) |
 | 2026-12-30 | Addin | feat | Tabel lokal perbekalan, biaya, dan perawatan di aplikasi mobile dengan penanda terhapus serta batas nilai kategori biaya, jenis, dan status perawatan | F07, F10, F11 | feat/F08-tabel-operasional | Lulus (Zamil) |
