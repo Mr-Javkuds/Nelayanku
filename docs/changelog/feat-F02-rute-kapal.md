@@ -1,0 +1,7 @@
+- Tanggal: 2026-12-31
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: feat
+- ID: SRS-F02
+- Perubahan: Tab Kapal Pengelola (PGL-03) membuka daftar kapal, tambah kapal, dan profil kapal; tombol kembali HP kembali ke daftar. Data kapal masih tiruan
+- Uji: Belum
