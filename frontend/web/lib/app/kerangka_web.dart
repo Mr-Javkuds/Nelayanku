@@ -213,7 +213,8 @@ class _BarAtasState extends ConsumerState<_BarAtas> {
 
   @override
   Widget build(BuildContext context) {
-    final nama = ref.watch(namaAdminProvider);
+    // Kosong sesaat setelah keluar, sebelum halaman masuk terbuka.
+    final nama = ref.watch(sesiProvider) ?? '';
 
     return SizedBox(
       height: 64,
@@ -236,7 +237,7 @@ class _BarAtasState extends ConsumerState<_BarAtas> {
                     shape: BoxShape.circle,
                   ),
                   child: Text(
-                    nama.characters.first,
+                    nama.characters.take(1).string,
                     style: Huruf.labelLg.copyWith(
                       color: Warna.onSecondaryContainer,
                     ),
