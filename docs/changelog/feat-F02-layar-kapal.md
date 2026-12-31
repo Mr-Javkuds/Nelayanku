@@ -1,0 +1,7 @@
+- Tanggal: 2026-12-31
+- Anggota: Alin
+- Agent: Agent Alin
+- Jenis: feat
+- ID: SRS-F02, API-12, API-13
+- Perubahan: Layar kapal Pengelola (PGL-03): daftar kapal, tambah kapal, dan ubah profil kapal; masih memakai data tiruan dan belum terpasang di rute
+- Uji: Lulus (Alin)
