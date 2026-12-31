@@ -70,7 +70,12 @@ class SesiNotifier extends Notifier<Sesi?> {
     final sesi = await _penyimpanan.baca();
     final habis =
         sesi != null && !sesi.kedaluwarsa.isAfter(DateTime.now().toUtc());
-    if (sesi == null || (sesi.peran == Peran.pengelola && habis)) {
+    // Sesi asli tidak boleh memakai klien dummy, dan sebaliknya: antreannya
+    // bisa ditandai diterima tanpa sampai ke server. Antrean tidak dihapus.
+    final tertukar =
+        sesi != null &&
+        sesi.token.startsWith(awalanTokenDummy) != _pakaiKlienDummy();
+    if (sesi == null || tertukar || (sesi.peran == Peran.pengelola && habis)) {
       if (sesi != null) {
         try {
           await _penyimpanan.hapus();
@@ -80,6 +85,16 @@ class SesiNotifier extends Notifier<Sesi?> {
       return;
     }
     _tetapkan(sesi);
+  }
+
+  /// Klien server gagal dibuat bila `ALAMAT_SERVER` salah atau kosong. Itu
+  /// berarti bukan klien dummy, dan pemulihan sesi tidak boleh ikut gagal.
+  bool _pakaiKlienDummy() {
+    try {
+      return ref.read(klienLoginProvider) is KlienLoginDummy;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> keluar() async {

@@ -15,3 +15,13 @@
 - ID: SRS-F16
 - Perubahan: Dua tes lama disesuaikan. Tes pengirim antrean kini membaca turunan yang ditolak langsung dari tabel antrean. Tes "perbaikan operasi pertama" memakai kode `ISIAN_TIDAK_SAH` untuk operasi kedua, karena `INDUK_DITOLAK` kini dikirim ulang otomatis; hasil yang diharapkan tetap sama
 - Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: fix
+- ID: SRS-F16, SEC-3
+- Perubahan: Sesi dari server asli tidak lagi dipulihkan pada aplikasi yang memakai klien contoh, dan sebaliknya. Sesi yang tidak cocok dihapus dan pengguna diminta masuk lagi; data dan antrean di HP tidak dihapus
+- Uji: Belum

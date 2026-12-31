@@ -1,5 +1,8 @@
 import 'package:api_client/api_client.dart' as api;
 
+/// Awalan token sesi dummy, pembeda dari token server asli.
+const awalanTokenDummy = 'dummy-token-';
+
 /// Klien login lokal untuk pengembangan. Tidak menghubungi atau menyimpan data
 /// di server; pemilihan akun ini hanya aktif pada flavor dev.
 class KlienLoginDummy implements api.KlienLogin {
@@ -49,7 +52,7 @@ class KlienLoginDummy implements api.KlienLogin {
       );
     }
     return api.JawabanLogin(
-      token: 'dummy-token-${akun.id}',
+      token: '$awalanTokenDummy${akun.id}',
       peran: akun.peran,
       idKapal: akun.idKapal,
       kedaluwarsa: DateTime.now().toUtc().add(const Duration(hours: 24)),
@@ -58,7 +61,7 @@ class KlienLoginDummy implements api.KlienLogin {
 
   @override
   Future<api.AkunSaya> ambilAkunSaya({String? token}) async {
-    final id = token?.replaceFirst('dummy-token-', '');
+    final id = token?.replaceFirst(awalanTokenDummy, '');
     final akun = _akun.values.where((item) => item.id == id).firstOrNull;
     if (akun == null) {
       throw api.GalatServer(

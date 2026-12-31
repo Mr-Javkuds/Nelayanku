@@ -7,6 +7,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:nelayanku/app/klien_login_dummy.dart';
 import 'package:nelayanku/app/peran.dart';
 import 'package:nelayanku/app/sesi_provider.dart';
 import 'package:nelayanku/data/sesi.dart';
@@ -21,8 +22,13 @@ void main() {
   http.Response jsonRes(Object isi, [int status = 200]) =>
       http.Response(jsonEncode(isi), status);
 
-  Sesi sesi(Peran peran, DateTime habis, {String? idKapal}) => Sesi(
-    token: 'tkn-rahasia',
+  Sesi sesi(
+    Peran peran,
+    DateTime habis, {
+    String? idKapal,
+    String token = 'tkn-rahasia',
+  }) => Sesi(
+    token: token,
     peran: peran,
     idPengguna: 'u1',
     namaLengkap: 'Sutrisno',
@@ -153,6 +159,38 @@ void main() {
       expect(panggil, 0);
     },
   );
+
+  api.KlienLogin klienAsli() => api.KlienLogin(
+    alamatServer: 'https://contoh.test',
+    platform: api.PlatformLogin.android,
+  );
+  api.KlienLogin klienDummy() => const KlienLoginDummy();
+  api.KlienLogin tanpaAlamat() => throw const FormatException('ALAMAT_SERVER');
+
+  for (final (nama, token, klien, dipulihkan) in [
+    ('sesi asli, klien dummy: ditolak', 'tkn-rahasia', klienDummy, false),
+    ('sesi dummy, klien asli: ditolak', 'dummy-token-u1', klienAsli, false),
+    ('sesi dummy, klien dummy: pulih', 'dummy-token-u1', klienDummy, true),
+    ('sesi asli, tanpa ALAMAT_SERVER: pulih', 'tkn-rahasia', tanpaAlamat, true),
+  ]) {
+    test('pulihkan: $nama', () async {
+      final c = ProviderContainer(
+        overrides: [klienLoginProvider.overrideWith((_) => klien())],
+      );
+      addTearDown(c.dispose);
+      await penyimpanan.simpan(
+        sesi(Peran.nelayan, besok, idKapal: 'k1', token: token),
+      );
+
+      await c.read(sesiProvider.notifier).pulihkan();
+
+      // Tanpa sesi dan peran, rute mengarah ke layar masuk.
+      final harapan = dipulihkan ? token : null;
+      expect(c.read(sesiProvider)?.token, harapan);
+      expect((await penyimpanan.baca())?.token, harapan);
+      expect(c.read(peranProvider), dipulihkan ? Peran.nelayan : null);
+    });
+  }
 
   test('keluar menghapus sesi lokal walau server SocketException', () async {
     final c = wadah((_) => throw const SocketException('offline'));
