@@ -25,3 +25,13 @@
 - ID: SRS-F16, SEC-3
 - Perubahan: Sesi dari server asli tidak lagi dipulihkan pada aplikasi yang memakai klien contoh, dan sebaliknya. Sesi yang tidak cocok dihapus dan pengguna diminta masuk lagi; data dan antrean di HP tidak dihapus
 - Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: test
+- ID: SRS-F16
+- Perubahan: Tes pengirim antrean diringkas. Tes turunan yang ditolak dan tes 105 operasi dihapus karena sudah dicakup tes database lokal. Tes 401 kini membuktikan data masih ada setelah login ulang lalu terkirim, dan ada tes baru untuk jawaban 403. Kode aplikasi tidak berubah. Belum ada di pengirim antrean: pemicu saat jaringan tersambung kembali (sementara ditutup oleh percobaan tiap 30 detik) dan pemakaian `data_server`, yang menunggu `GET /sync`
+- Uji: Belum

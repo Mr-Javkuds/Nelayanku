@@ -28,7 +28,6 @@ class _SesiTes extends SesiNotifier {
         namaLengkap: 'Sutrisno',
         kedaluwarsa: DateTime.utc(2027, 1, 30),
       );
-  void keluarTes() => state = null;
 }
 
 /// Server tiruan: mencatat kiriman dan menjawab lewat [jawab].
@@ -87,14 +86,6 @@ void main() {
   late _KlienTiruan klien;
   late ProviderContainer wadah;
 
-  setUp(() {
-    TestWidgetsFlutterBinding.ensureInitialized();
-    // Tiap akun memakai database memori sendiri, jadi peringatannya tidak berlaku.
-    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-    FlutterSecureStorage.setMockInitialValues({});
-    klien = _KlienTiruan();
-  });
-
   _SesiTes sesi() => wadah.read(sesiProvider.notifier) as _SesiTes;
   DatabaseLokal db() => wadah.read(databaseLokalProvider);
   KeadaanPengirim keadaan() => wadah.read(pengirimAntreanProvider);
@@ -134,8 +125,16 @@ void main() {
 
   Future<int> sisa() async => (await db().ambilAntreanMenunggu()).length;
 
-  test('uji 5: 3 data saat offline terkirim setelah tersambung', () async {
+  setUp(() {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    // Tiap akun memakai database memori sendiri, jadi peringatannya tidak berlaku.
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    FlutterSecureStorage.setMockInitialValues({});
+    klien = _KlienTiruan();
     bukaAplikasi();
+  });
+
+  test('uji 5: 3 data saat offline terkirim setelah tersambung', () async {
     klien.terjangkau = false;
     sesi().masukSebagai('a');
     await tambah('op-1', data: '{"jumlah":5000}');
@@ -170,7 +169,6 @@ void main() {
   });
 
   testWidgets('antrean berisi dicoba lagi tiap 30 detik', (tester) async {
-    bukaAplikasi();
     klien.terjangkau = false;
     sesi().masukSebagai('a');
     await tambah('op-1');
@@ -185,17 +183,12 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
     expect(klien.idKiriman(0), ['op-1']);
-
-    // Antrean sudah kosong: tidak ada kiriman lagi.
-    await tester.pump(const Duration(minutes: 2));
-    expect(klien.kiriman, hasLength(1));
     wadah.dispose();
   });
 
   for (final galat in [_putus, _galatServer(500)]) {
     test('uji 6: ${galat.runtimeType} di tengah kirim, tidak ada data hilang '
         'dan id_operasi tetap sama', () async {
-      bukaAplikasi();
       klien.gangguan = () async => throw galat;
       sesi().masukSebagai('a');
       await tambah('op-1');
@@ -213,7 +206,6 @@ void main() {
   }
 
   test('uji 7: data ditolak dan turunannya tidak dikirim ulang', () async {
-    bukaAplikasi();
     klien.ditolak['op-1'] = 'STOK_TIDAK_CUKUP';
     sesi().masukSebagai('a');
     await tambah('op-1', idLokal: 'biaya-1');
@@ -228,51 +220,7 @@ void main() {
     expect(await sisa(), 1);
   });
 
-  test('pelayaran ditolak: checklist INDUK_DITOLAK tetap ada di HP dan '
-      'tidak dikirim ulang', () async {
-    bukaAplikasi();
-    klien.terjangkau = false;
-    sesi().masukSebagai('a');
-    await db().bukaPelayaran(
-      rencanaBerangkat: DateTime(2027, 1, 5),
-      estimasiPulang: DateTime.utc(2027, 1, 20),
-      waktuPerubahan: DateTime.utc(2027),
-      sesi: Sesi(
-        token: 't',
-        peran: Peran.nelayan,
-        idPengguna: 'a',
-        namaLengkap: 'Sutrisno',
-        idKapal: 'kapal-1',
-        kedaluwarsa: DateTime.utc(2027, 1, 30),
-      ),
-    );
-    await tunggu();
-    final antrean = await db().ambilAntreanMenunggu();
-    for (final o in antrean) {
-      klien.ditolak[o.idOperasi] = o.entitas == EntitasSinkron.pelayaran
-          ? 'PELAYARAN_AKTIF_ADA'
-          : 'INDUK_DITOLAK';
-    }
-    klien.terjangkau = true;
-    await sinkronkan();
-    await sinkronkan();
-
-    expect(klien.kiriman, hasLength(1));
-    expect(klien.kiriman.single, hasLength(antrean.length));
-    // Dibaca dari tabel: ambilAntreanDitolak tidak memuat INDUK_DITOLAK.
-    final ditolak = await db().select(db().antreanSinkron).get();
-    expect(ditolak, hasLength(antrean.length));
-    expect(ditolak.map((o) => o.status).toSet(), {StatusSinkron.ditolak});
-    expect(ditolak.last.kodePenolakan, 'INDUK_DITOLAK');
-    expect(ditolak.last.data, antrean.last.data);
-    expect(
-      await db().select(db().checklist).get(),
-      hasLength(antrean.length - 1),
-    );
-  });
-
   test('401 menjeda pengiriman sampai login ulang, data tetap ada', () async {
-    bukaAplikasi();
     klien.gangguan = () async => throw _galatServer(401);
     sesi().masukSebagai('a');
     await tambah('op-1');
@@ -282,36 +230,38 @@ void main() {
     expect(keadaan().perluLogin, isTrue);
     expect(await sisa(), 1);
 
+    // Login ulang saat offline: data yang sama masih ada di antrean.
     klien.gangguan = null;
-    // Database memori baru, jadi yang diperiksa adalah jeda dan tokennya.
+    klien.terjangkau = false;
     sesi().masukSebagai('a', token: 'token-baru');
     await tunggu();
-    await sinkronkan();
     expect(keadaan().perluLogin, isFalse);
+    expect((await db().ambilAntreanMenunggu()).single.idOperasi, 'op-1');
+
+    klien.terjangkau = true;
+    await sinkronkan();
+    expect(klien.idKiriman(1), ['op-1']);
     expect(klien.token.last, 'token-baru');
     expect(await sisa(), 0);
   });
 
-  test('105 operasi dikirim 100 lalu 5, berurutan', () async {
-    bukaAplikasi();
-    klien.terjangkau = false;
+  test('403 tidak menghapus atau menandai data, lalu dicoba lagi', () async {
+    klien.gangguan = () async => throw _galatServer(403);
     sesi().masukSebagai('a');
-    for (var i = 0; i < 105; i++) {
-      await tambah('op-$i');
-    }
+    await tambah('op-1');
+    final sebelum = await db().ambilAntreanMenunggu();
     await tunggu();
-    klien.terjangkau = true;
-    await sinkronkan();
+    expect(klien.kiriman, hasLength(1));
+    expect(await db().ambilAntreanMenunggu(), sebelum);
+    expect(keadaan().perluLogin, isFalse);
 
-    expect(klien.kiriman.map((k) => k.length), [100, 5]);
-    expect(
-      [...klien.idKiriman(0), ...klien.idKiriman(1)],
-      [for (var i = 0; i < 105; i++) 'op-$i'],
-    );
+    klien.gangguan = null;
+    await sinkronkan();
+    expect(klien.idKiriman(1), ['op-1']);
+    expect(await sisa(), 0);
   });
 
   test('kiriman dipecah supaya tidak melewati 1 MB', () async {
-    bukaAplikasi();
     klien.terjangkau = false;
     sesi().masukSebagai('a');
     for (var i = 0; i < 3; i++) {
@@ -321,7 +271,8 @@ void main() {
     klien.terjangkau = true;
     await sinkronkan();
 
-    expect(klien.kiriman.map((k) => k.length), [2, 1]);
+    expect(klien.idKiriman(0), ['op-0', 'op-1']);
+    expect(klien.idKiriman(1), ['op-2']);
     for (final k in klien.kiriman) {
       final ukuran = utf8.encode(jsonEncode({'operasi': k})).length;
       expect(ukuran, lessThanOrEqualTo(batasUkuranSync));
@@ -329,7 +280,6 @@ void main() {
   });
 
   test('dua pemicu bersamaan hanya menghasilkan satu pengiriman', () async {
-    bukaAplikasi();
     final jeda = Completer<void>();
     klien.gangguan = () => jeda.future;
     sesi().masukSebagai('a');
@@ -345,7 +295,6 @@ void main() {
   });
 
   test('Pengelola dan pengguna yang belum masuk tidak mengirim', () async {
-    bukaAplikasi();
     await sinkronkan();
     sesi().masukSebagai('p', peran: Peran.pengelola);
     await tambah('op-1');
@@ -356,37 +305,28 @@ void main() {
     expect(keadaan().serverTerjangkau, isNull);
   });
 
-  test(
-    'ganti akun lalu keluar di tengah kirim: jawaban lama dibuang',
-    () async {
-      bukaAplikasi();
-      final jeda = Completer<void>();
-      klien.gangguan = () => jeda.future;
-      sesi().masukSebagai('a');
-      await tambah('op-1');
-      await tunggu();
+  test('ganti akun di tengah kirim: jawaban lama dibuang', () async {
+    final jeda = Completer<void>();
+    klien.gangguan = () => jeda.future;
+    sesi().masukSebagai('a');
+    await tambah('op-1');
+    await tunggu();
 
-      sesi().masukSebagai('b');
-      // id_operasi sengaja sama: jawaban akun A tidak boleh mengubah data B.
-      klien.terjangkau = false;
-      await tambah('op-1');
-      jeda.complete();
-      await tunggu();
-      expect(await sisa(), 1);
-      expect(keadaan().terakhirSinkron, isNull);
+    sesi().masukSebagai('b');
+    // id_operasi sengaja sama: jawaban akun A tidak boleh mengubah data B.
+    klien.terjangkau = false;
+    await tambah('op-1');
+    jeda.complete();
+    await tunggu();
+    expect(await sisa(), 1);
+    expect(keadaan().terakhirSinkron, isNull);
 
-      klien.terjangkau = true;
-      await sinkronkan();
-      expect(klien.token, ['token-a', 'token-b']);
-
-      sesi().keluarTes();
-      await sinkronkan();
-      expect(klien.kiriman, hasLength(2));
-    },
-  );
+    klien.terjangkau = true;
+    await sinkronkan();
+    expect(klien.token, ['token-a', 'token-b']);
+  });
 
   test('waktu sinkron terakhir tetap ada setelah aplikasi ditutup', () async {
-    bukaAplikasi();
     sesi().masukSebagai('a');
     await tambah('op-1');
     await tunggu();

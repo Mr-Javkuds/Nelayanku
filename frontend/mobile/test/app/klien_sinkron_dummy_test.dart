@@ -18,10 +18,11 @@ void main() {
     },
   );
 
-  test('dummy hanya dipilih pada dev, debug, dan alamat kosong', () {
-    bool dummy(String? flavor, bool debug, String alamat) => pilihKlienSinkron(
-      flavor,
-      debug,
+  // Syarat lengkapnya diuji di klien_login_dummy_test.dart.
+  test('dev debug memakai dummy, kecuali alamat server diisi', () {
+    bool dummy(String alamat) => pilihKlienSinkron(
+      'dev',
+      true,
       alamat,
       () => api.KlienSinkron(
         alamatServer: 'https://server.example',
@@ -29,11 +30,7 @@ void main() {
       ),
     ) is KlienSinkronDummy;
 
-    expect(dummy('dev', true, ''), isTrue);
-    expect(dummy('demo', true, ''), isFalse);
-    expect(dummy('prod', true, ''), isFalse);
-    expect(dummy(null, true, ''), isFalse);
-    expect(dummy('dev', false, ''), isFalse);
-    expect(dummy('dev', true, 'https://server.example'), isFalse);
+    expect(dummy(''), isTrue);
+    expect(dummy('https://server.example'), isFalse);
   });
 }
