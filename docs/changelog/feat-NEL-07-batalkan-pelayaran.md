@@ -1,7 +1,0 @@
-- Tanggal: 2026-12-31
-- Anggota: Yusuf
-- Agent: Addin
-- Jenis: feat
-- ID: SRS-F03, D01
-- Perubahan: Dialog batalkan pelayaran (NEL-07) dengan alasan wajib, dibuka dari tombol Batalkan di layar detail. Tutup pelayaran belum dibuat
-- Uji: Belum
