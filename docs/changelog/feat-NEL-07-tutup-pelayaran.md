@@ -25,3 +25,23 @@
 - ID: SRS-F03, D02, NEL-05, NEL-07
 - Perubahan: Nelayan bisa menutup pelayaran dari layar detail, lalu kembali ke detail yang hanya bisa dibaca. Waktu pulang yang lebih dari waktu sekarang ditolak. Stok sisa yang gagal dibaca menampilkan pesan dan tombol "Coba lagi"
 - Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: test
+- ID: SRS-F03, D02, NEL-07
+- Perubahan: Tes layar tutup pelayaran untuk waktu pulang di masa depan, stok sisa yang gagal dibaca lalu dimuat ulang, dan pelayaran yang sudah Selesai
+- Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: chore
+- ID: SRS-F03, NEL-04, NEL-07
+- Perubahan: Perbaikan formulir buka pelayaran untuk akun tanpa kapal dan tes tutup pelayaran digabung ke cabang ini
+- Uji: Belum
