@@ -70,10 +70,12 @@ class _HalamanTutupPelayaranState extends ConsumerState<HalamanTutupPelayaran> {
       AsyncData(:final value) => value,
       _ => null,
     };
-    final stok = ref.watch(_stokProvider(widget.idLokal)).value;
+    final hasilStok = ref.watch(_stokProvider(widget.idLokal));
+    final stok = hasilStok.hasError ? null : hasilStok.value;
     final hasilRekap = ref.watch(labaRugiProvider(widget.idLokal));
     final rekap = hasilRekap.hasError ? null : hasilRekap.value;
     final berlayar = pelayaran?.status == StatusPelayaran.berlayar.teks;
+    final selesai = pelayaran?.status == StatusPelayaran.selesai.teks;
     final waktuBerangkat = pelayaran?.waktuBerangkat;
 
     return KerangkaFormulir(
@@ -92,8 +94,10 @@ class _HalamanTutupPelayaranState extends ConsumerState<HalamanTutupPelayaran> {
                   ref.invalidate(_pelayaranProvider(widget.idLokal)),
             )
           : !berlayar
-          ? const BannerPesan(
-              'Hanya pelayaran yang sedang Berlayar yang dapat ditutup.',
+          ? BannerPesan(
+              selesai
+                  ? 'Pelayaran sudah Selesai dan hanya dapat dibaca.'
+                  : 'Hanya pelayaran yang sedang Berlayar yang dapat ditutup.',
             )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -104,9 +108,8 @@ class _HalamanTutupPelayaranState extends ConsumerState<HalamanTutupPelayaran> {
                   wajib: true,
                   denganJam: true,
                   nilai: _waktu,
-                  // Pemilih tanggal wajib punya batas, jadi dibuat longgar.
                   palingAwal: DateTime(2000),
-                  palingAkhir: DateTime(2100, 12, 31),
+                  palingAkhir: DateTime.now(),
                   galat: _galatWaktu,
                   onPilih: (waktu) => setState(() {
                     _waktu = waktu;
@@ -114,7 +117,14 @@ class _HalamanTutupPelayaranState extends ConsumerState<HalamanTutupPelayaran> {
                   }),
                 ),
                 Text('Rekap pelayaran', style: Huruf.headlineMd),
-                if (stok != null)
+                if (stok == null)
+                  KeadaanBelumDimuat(
+                    hasilStok,
+                    jumlah: 1,
+                    onCobaLagi: () =>
+                        ref.invalidate(_stokProvider(widget.idLokal)),
+                  )
+                else
                   KartuRekap(
                     judul: 'Stok sisa ikan',
                     baris: [
@@ -158,6 +168,7 @@ class _HalamanTutupPelayaranState extends ConsumerState<HalamanTutupPelayaran> {
       dari: StatusPelayaran.berlayar,
       ke: StatusPelayaran.selesai,
       itemBelumSiap: 0,
+      sekarang: DateTime.now().toUtc(),
       waktuBerangkat: waktuBerangkat,
       waktuPulang: _waktu?.toUtc(),
     );
