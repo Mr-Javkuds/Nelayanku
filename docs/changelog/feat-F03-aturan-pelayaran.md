@@ -4,7 +4,7 @@
 - Jenis: feat
 - ID: SRS-F03, D01, D02, D04
 - Perubahan: Aturan pelayaran di `packages/domain`: status dan perpindahan yang sah, pemeriksaan buka pelayaran, dan pemeriksaan ubah status, beserta tesnya
-- Uji: Belum
+- Uji: Lulus format, analisis, dan 9 tes domain; batas menit dan tanggal dicek di 4 zona waktu (Zamil)
 
 ---
 
@@ -14,7 +14,7 @@
 - Jenis: fix
 - ID: SRS-F03
 - Perubahan: Rencana berangkat dibandingkan dengan pukul 00.00 Asia/Jakarta sesuai kontrak, bukan waktu HP
-- Uji: Belum
+- Uji: Lulus format, analisis, dan 9 tes domain; batas menit dan tanggal dicek di 4 zona waktu (Zamil)
 
 ---
 
@@ -24,4 +24,4 @@
 - Jenis: fix
 - ID: SRS-F03, D02
 - Perubahan: Waktu pulang dan berangkat dibandingkan sampai menit; komentar untuk rencana berangkat dan item belum siap
-- Uji: Belum
+- Uji: Lulus format, analisis, dan 9 tes domain; batas menit dan tanggal dicek di 4 zona waktu (Zamil)
