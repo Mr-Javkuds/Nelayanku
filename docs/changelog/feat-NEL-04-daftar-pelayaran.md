@@ -1,0 +1,7 @@
+- Tanggal: 2026-12-31
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: feat
+- ID: SRS-F03, D01, D08
+- Perubahan: Layar daftar pelayaran dan formulir buka pelayaran untuk Nelayan (NEL-04), memakai data lokal sehingga bisa dipakai tanpa sinyal. Belum terpasang di rute
+- Uji: Belum
