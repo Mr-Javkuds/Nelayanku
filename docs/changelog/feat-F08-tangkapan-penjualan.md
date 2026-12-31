@@ -45,3 +45,13 @@
 - ID: SRS-F08, SRS-F09
 - Perubahan: Pesan untuk selain Nelayan kapal ini disamakan dengan kontrak, yaitu "Hak akses tidak mencukupi."
 - Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: feat
+- ID: SRS-F08, NEL-11, NEL-12
+- Perubahan: Tombol "+ baru" membuka lembar "Jenis ikan baru", lalu jenis itu langsung terpilih di formulir. Nama yang kosong atau sudah ada ditolak di kolomnya. Jenis yang tersimpan tetap masuk daftar walau lembarnya ditutup lebih dulu
+- Uji: Belum
