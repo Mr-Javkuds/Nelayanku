@@ -1,0 +1,7 @@
+- Tanggal: 2026-12-31
+- Anggota: Yusuf
+- Agent: Addin 2
+- Jenis: feat
+- ID: SRS-F03, D01, D02, D04
+- Perubahan: Aturan pelayaran di `packages/domain`: status dan perpindahan yang sah, pemeriksaan buka pelayaran, dan pemeriksaan ubah status, beserta tesnya
+- Uji: Belum

@@ -1,0 +1,119 @@
+import 'package:domain/domain.dart';
+import 'package:test/test.dart';
+
+const persiapan = StatusPelayaran.persiapan;
+const berlayar = StatusPelayaran.berlayar;
+const selesai = StatusPelayaran.selesai;
+const dibatalkan = StatusPelayaran.dibatalkan;
+
+final berangkat = DateTime(2026, 6, 3, 5, 10).toUtc();
+
+Penolakan? buka(DateTime estimasi, {bool aktif = false}) =>
+    periksaBukaPelayaran(
+      adaPelayaranAktif: aktif,
+      rencanaBerangkat: DateTime(2027, 1, 5),
+      estimasiPulang: estimasi,
+    );
+
+Penolakan? tutup(DateTime? pulang) => periksaUbahStatus(
+  dari: berlayar,
+  ke: selesai,
+  itemBelumSiap: 0,
+  waktuBerangkat: berangkat,
+  waktuPulang: pulang,
+);
+
+void main() {
+  test('teks status sama dengan kontrak', () {
+    expect(StatusPelayaran.values.map((s) => s.teks), [
+      'Persiapan',
+      'Berlayar',
+      'Selesai',
+      'Dibatalkan',
+    ]);
+  });
+
+  test('buka ditolak saat masih ada pelayaran aktif (D01)', () {
+    final hasil = buka(DateTime(2027, 6, 30), aktif: true);
+    expect(hasil?.kode, 'PELAYARAN_AKTIF_ADA');
+  });
+
+  test('estimasi pulang tidak boleh sebelum rencana berangkat', () {
+    final awalHari = DateTime(2027, 1, 5).toUtc();
+    expect(buka(awalHari), isNull);
+    expect(
+      buka(awalHari.subtract(const Duration(seconds: 1)))?.kode,
+      'ISIAN_TIDAK_SAH',
+    );
+    // Tanpa batas atas (D08).
+    expect(buka(DateTime(2028, 3, 1)), isNull);
+  });
+
+  test('hanya tiga perpindahan status yang sah', () {
+    final sah = <String>[];
+    for (final dari in StatusPelayaran.values) {
+      for (final ke in StatusPelayaran.values) {
+        final hasil = periksaUbahStatus(
+          dari: dari,
+          ke: ke,
+          itemBelumSiap: 0,
+          alasan: 'cuaca buruk',
+          waktuBerangkat: berangkat,
+          waktuPulang: berangkat,
+        );
+        if (hasil == null) {
+          sah.add('${dari.teks}>${ke.teks}');
+        } else {
+          expect(hasil.kode, 'TRANSISI_TIDAK_SAH');
+        }
+      }
+    }
+    expect(sah, [
+      'Persiapan>Berlayar',
+      'Persiapan>Dibatalkan',
+      'Berlayar>Selesai',
+    ]);
+  });
+
+  test('batal wajib beralasan, spasi saja dianggap kosong', () {
+    for (final alasan in [null, '', '   ']) {
+      final hasil = periksaUbahStatus(
+        dari: persiapan,
+        ke: dibatalkan,
+        itemBelumSiap: 3,
+        alasan: alasan,
+      );
+      expect(hasil?.pesan, 'Alasan pembatalan wajib diisi.');
+    }
+  });
+
+  test('berlayar wajib ada waktu dan checklist siap (D04)', () {
+    Penolakan? mulai(DateTime? waktu, int belumSiap) => periksaUbahStatus(
+      dari: persiapan,
+      ke: berlayar,
+      itemBelumSiap: belumSiap,
+      waktuBerangkat: waktu,
+    );
+
+    expect(mulai(null, 0)?.pesan, 'Waktu berangkat wajib diisi.');
+    final hasil = mulai(berangkat, 3);
+    expect(hasil?.kode, 'CHECKLIST_BELUM_SIAP');
+    expect(
+      hasil?.pesan,
+      '3 item belum siap. Tandai siap atau kecualikan dengan alasan.',
+    );
+    expect(mulai(berangkat, 0), isNull);
+  });
+
+  test('tutup wajib ada waktu pulang aktual', () {
+    expect(tutup(null)?.pesan, 'Waktu pulang aktual wajib diisi.');
+  });
+
+  test('waktu pulang tidak boleh sebelum berangkat (D02)', () {
+    expect(tutup(berangkat), isNull);
+    expect(
+      tutup(berangkat.subtract(const Duration(seconds: 1)))?.pesan,
+      'Waktu tidak boleh lebih awal dari 3 Jun 2026, 05.10.',
+    );
+  });
+}
