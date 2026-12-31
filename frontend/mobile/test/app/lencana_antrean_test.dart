@@ -69,11 +69,11 @@ void main() {
         waktuPerubahan: DateTime.utc(2027),
       );
 
-  testWidgets('jumlah naik saat ditambah dan turun setelah diterima server', (
+  testWidgets('jumlah naik, turun setelah diterima server, hilang saat 0', (
     tester,
   ) async {
     await buka(tester, 'akun-a');
-    expect(find.text('0 menunggu'), findsOneWidget);
+    expect(find.byType(LencanaSinkron), findsNothing);
 
     await tambah('op-1');
     await tambah('op-2');
@@ -85,6 +85,12 @@ void main() {
     ]);
     await tester.pumpAndSettle();
     expect(find.text('1 menunggu'), findsOneWidget);
+
+    await wadah.read(databaseLokalProvider).terapkanHasilSync(const [
+      HasilSinkronOperasi.diterima('op-2'),
+    ]);
+    await tester.pumpAndSettle();
+    expect(find.byType(LencanaSinkron), findsNothing);
   });
 
   testWidgets('akun lain tidak melihat jumlah akun sebelumnya', (tester) async {
@@ -98,13 +104,20 @@ void main() {
     await tester.pump();
     expect(find.text('1 menunggu'), findsNothing);
     await tester.pumpAndSettle();
-    expect(find.text('0 menunggu'), findsOneWidget);
+    expect(find.byType(LencanaSinkron), findsNothing);
+
+    await tambah('op-1');
+    await tambah('op-2');
+    await tester.pumpAndSettle();
+    expect(find.text('2 menunggu'), findsOneWidget);
   });
 
   testWidgets('jumlah gagal dibaca: lencana hilang, halaman tetap tampil', (
     tester,
   ) async {
     await buka(tester, 'akun-a');
+    await tambah('op-1');
+    await tester.pumpAndSettle();
     expect(find.byType(LencanaSinkron), findsOneWidget);
 
     (wadah.read(sesiProvider.notifier) as _SesiTes).masukSebagai('rusak');

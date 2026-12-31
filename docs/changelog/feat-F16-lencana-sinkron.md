@@ -3,5 +3,5 @@
 - Agent: Addin
 - Jenis: feat
 - ID: SRS-F16, NEL-CAT
-- Perubahan: Bar atas halaman Nelayan menampilkan jumlah data yang menunggu sinkron milik akun yang masuk; kalender dan teks bawaan aplikasi mobile berbahasa Indonesia
+- Perubahan: Bar atas halaman Nelayan menampilkan jumlah data yang menunggu sinkron milik akun yang masuk, dan menyembunyikannya bila tidak ada; kalender dan teks bawaan aplikasi mobile berbahasa Indonesia
 - Uji: Belum
