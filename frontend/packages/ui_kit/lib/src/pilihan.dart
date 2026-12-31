@@ -12,6 +12,7 @@ class TabKapsul extends StatelessWidget {
     required this.label,
     required this.aktif,
     required this.onPilih,
+    this.penuh = false,
   });
 
   final List<String> label;
@@ -20,51 +21,61 @@ class TabKapsul extends StatelessWidget {
   final int aktif;
   final ValueChanged<int> onPilih;
 
+  /// Membagi rata lebar layar, untuk dua atau tiga tab pendek.
+  final bool penuh;
+
   @override
   Widget build(BuildContext context) {
+    final baris = Row(
+      spacing: Jarak.sm,
+      children: [
+        for (final (urutan, isi) in label.indexed)
+          if (penuh) Expanded(child: _tab(urutan, isi)) else _tab(urutan, isi),
+      ],
+    );
+    if (penuh) return baris;
+
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      child: Row(
-        spacing: Jarak.sm,
-        children: [
-          for (final (urutan, isi) in label.indexed)
-            Semantics(
-              button: true,
-              selected: urutan == aktif,
-              child: Material(
-                color: urutan == aktif
-                    ? Warna.primary
-                    : Warna.surfaceContainerLow,
-                clipBehavior: Clip.antiAlias,
-                shape: StadiumBorder(
-                  side: urutan == aktif
-                      ? BorderSide.none
-                      : const BorderSide(color: Warna.outlineVariant),
-                ),
-                child: InkWell(
-                  onTap: () => onPilih(urutan),
-                  child: Container(
-                    constraints: const BoxConstraints(
-                      minHeight: Sentuh.minimal,
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: Jarak.lg),
-                    child: Center(
-                      widthFactor: 1,
-                      heightFactor: 1,
-                      child: Text(
-                        isi,
-                        style: Huruf.labelLg.copyWith(
-                          color: urutan == aktif
-                              ? Warna.onPrimary
-                              : Warna.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+      child: baris,
+    );
+  }
+
+  Widget _tab(int urutan, String isi) {
+    final terbuka = urutan == aktif;
+    final tulisan = Text(
+      isi,
+      style: Huruf.labelLg.copyWith(
+        color: terbuka ? Warna.onPrimary : Warna.onSurfaceVariant,
+      ),
+    );
+
+    return Semantics(
+      button: true,
+      selected: terbuka,
+      child: Material(
+        color: terbuka ? Warna.primary : Warna.surfaceContainerLow,
+        clipBehavior: Clip.antiAlias,
+        shape: StadiumBorder(
+          side: terbuka
+              ? BorderSide.none
+              : const BorderSide(color: Warna.outlineVariant),
+        ),
+        child: InkWell(
+          onTap: () => onPilih(urutan),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: Sentuh.minimal),
+            padding: const EdgeInsets.symmetric(horizontal: Jarak.lg),
+            child: Center(
+              widthFactor: 1,
+              heightFactor: 1,
+              // Huruf boleh membesar sampai selebar tabnya.
+              child: penuh
+                  ? FittedBox(fit: BoxFit.scaleDown, child: tulisan)
+                  : tulisan,
             ),
-        ],
+          ),
+        ),
       ),
     );
   }

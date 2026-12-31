@@ -4,6 +4,8 @@ import 'package:nelayanku/app/aplikasi.dart';
 import 'package:nelayanku/app/peran.dart';
 import 'package:nelayanku/app/rute.dart';
 import 'package:nelayanku/fitur/akun/halaman_masuk.dart';
+import 'package:nelayanku/fitur/kapal/kapal.dart';
+import 'package:nelayanku/fitur/kapal/layanan_kapal_tiruan.dart';
 import 'package:nelayanku/fitur/nelayan/halaman_nelayan.dart';
 import 'package:nelayanku/fitur/pengelola/halaman_pengelola.dart';
 import 'package:ui_kit/ui_kit.dart';
@@ -15,7 +17,13 @@ void main() {
     Peran? peran,
     String? alamat,
   }) async {
-    final wadah = ProviderContainer();
+    final wadah = ProviderContainer(
+      overrides: [
+        layananKapalProvider.overrideWithValue(
+          LayananKapalTiruan(jeda: Duration.zero),
+        ),
+      ],
+    );
     addTearDown(wadah.dispose);
     await tester.pumpWidget(
       UncontrolledProviderScope(container: wadah, child: const Aplikasi()),
@@ -111,7 +119,7 @@ void main() {
       'pelayaran': 'Pelayaran',
       'terlambat': 'Keterlambatan',
       'laporan': 'Laporan',
-      'kapal': 'Kapal',
+      'kapal': 'Kapal Saya',
     },
   };
   for (final MapEntry(key: peran, value: daftarTab) in judulTab.entries) {
