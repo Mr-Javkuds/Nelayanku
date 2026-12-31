@@ -122,3 +122,11 @@ int stokX100(IsiHasil isi, String idJenis, {String? tanpaPenjualan}) {
   }
   return stok;
 }
+
+/// Tanggal jual sebelum hari berangkat atau sesudah hari ini perlu
+/// dikonfirmasi (D02).
+bool diLuarRentang(DateTime tanggal, DateTime waktuBerangkat) {
+  DateTime hari(DateTime waktu) => DateTime(waktu.year, waktu.month, waktu.day);
+  return hari(tanggal).isBefore(hari(waktuBerangkat.toLocal())) ||
+      hari(tanggal).isAfter(hari(DateTime.now()));
+}
