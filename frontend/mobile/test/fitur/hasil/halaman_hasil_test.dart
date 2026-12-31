@@ -6,17 +6,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nelayanku/data/database_provider.dart';
 import 'package:nelayanku/fitur/hasil/halaman_hasil.dart';
 import 'package:nelayanku/fitur/hasil/hasil.dart';
-import 'package:nelayanku/fitur/hasil/layanan_hasil_tiruan.dart';
 import 'package:nelayanku/fitur/laba_rugi/laba_rugi.dart'
     show LabaRugi, labaRugiProvider;
 import 'package:nelayanku/fitur/pelayaran/hasil_pelayaran.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import '../biaya/bantuan_biaya.dart' show kolom, pilih, tekan;
+import 'layanan_hasil_tiruan.dart';
 
 /// Stok awal Tongkol 1.200 kg dari `LayananHasilTiruan.contoh`.
 class _LayananPalsu extends LayananHasilTiruan {
-  _LayananPalsu({super.isi}) : super(rilis: false);
+  _LayananPalsu({super.isi});
 
   Object? galat;
   bool? tanggalDikonfirmasi;

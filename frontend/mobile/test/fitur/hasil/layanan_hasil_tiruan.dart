@@ -1,15 +1,9 @@
-import 'package:flutter/foundation.dart';
+import 'package:nelayanku/fitur/hasil/hasil.dart';
 
-import 'hasil.dart';
-
-/// Pengganti database lokal selama fungsinya belum tersedia.
-///
-/// Isinya kembali seperti semula setiap kali aplikasi dibuka, dan di build
-/// rilis semua permintaan ditolak. Hanya stok yang diperiksa di sini; aturan
-/// lengkapnya ada di layanan lokal. Hapus berkas ini setelah tersambung.
+/// Pengganti database lokal untuk tes layar. Hanya stok yang diperiksa di sini;
+/// aturan lengkapnya ada di `LayananHasilLokal`.
 class LayananHasilTiruan implements LayananHasil {
-  LayananHasilTiruan({this.rilis = kReleaseMode, IsiHasil? isi})
-    : _isi = isi ?? contoh();
+  LayananHasilTiruan({IsiHasil? isi}) : _isi = isi ?? contoh();
 
   static IsiHasil contoh() => (
     waktuBerangkat: DateTime.now().toUtc().subtract(const Duration(days: 30)),
@@ -32,7 +26,6 @@ class LayananHasilTiruan implements LayananHasil {
     penjualan: [],
   );
 
-  final bool rilis;
   IsiHasil _isi;
   int _nomor = 0;
 
@@ -63,12 +56,7 @@ class LayananHasilTiruan implements LayananHasil {
   static const _melebihiStok = 'Jumlah dijual melebihi stok.';
 
   @override
-  Future<IsiHasil> muat() async {
-    if (rilis) {
-      throw const GalatCatatan('Data hasil belum tersedia di versi ini.');
-    }
-    return _isi;
-  }
+  Future<IsiHasil> muat() async => _isi;
 
   @override
   Future<String> tambahJenis({required String nama, String? keterangan}) async {
