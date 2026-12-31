@@ -1,0 +1,7 @@
+- Tanggal: 2026-12-31
+- Anggota: Alin
+- Agent: Agent Alin
+- Jenis: feat
+- ID: SRS-F04, API-4
+- Perubahan: Layar perbarui estimasi pulang untuk Pengelola (PGL-06); penyimpanannya masih data tiruan, pemeriksaan koneksi menunggu integrasi, dan layar belum terpasang di rute
+- Uji: Lulus (Alin)
