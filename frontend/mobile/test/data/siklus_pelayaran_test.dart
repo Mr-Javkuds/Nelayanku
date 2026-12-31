@@ -13,7 +13,7 @@ const dibatalkan = StatusPelayaran.dibatalkan;
 
 void main() {
   late DatabaseLokal db;
-  final waktuUbah = DateTime.utc(2027, 1, 5, 6, 0, 12, 345);
+  final waktuUbah = DateTime.utc(2027, 6, 30, 6, 0, 12, 345);
   final berangkat = DateTime.utc(2027, 1, 5, 22, 10);
   final pulang = DateTime.utc(2027, 6, 29, 3, 30);
   final sesi = Sesi(

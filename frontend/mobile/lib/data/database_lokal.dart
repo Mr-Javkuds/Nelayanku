@@ -384,6 +384,7 @@ class DatabaseLokal extends _$DatabaseLokal {
       dari: StatusPelayaran.values.firstWhere((s) => s.teks == lama.status),
       ke: statusBaru,
       itemBelumSiap: itemBelumSiap,
+      sekarang: waktuPerubahan,
       alasan: alasan,
       waktuBerangkat: berlayar ? waktuMenit : lama.waktuBerangkat,
       waktuPulang: waktuMenit,
