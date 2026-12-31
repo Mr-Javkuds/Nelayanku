@@ -4,16 +4,20 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nelayanku/app/aplikasi.dart';
 import 'package:nelayanku/app/peran.dart';
 import 'package:nelayanku/app/rute.dart';
+import 'package:nelayanku/app/sesi_provider.dart';
+import 'package:nelayanku/data/database_provider.dart';
+import 'package:nelayanku/data/sesi.dart';
 import 'package:nelayanku/fitur/pelayaran/dialog_mulai_berlayar.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import '../fitur/pelayaran/bantuan_pelayaran.dart';
 
 void main() {
-  /// Membuka aplikasi sebagai [peran], lalu membuka [alamat].
+  /// Membuka aplikasi sebagai [peran], lalu membuka [alamat]. [peran] `null`
+  /// berarti belum masuk.
   Future<ProviderContainer> buka(
     WidgetTester tester,
-    Peran peran,
+    Peran? peran,
     String alamat,
   ) async {
     tester.view.devicePixelRatio = 1;
@@ -23,6 +27,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(container: wadah, child: const Aplikasi()),
     );
+    if (peran == null) wadah.read(sesiProvider.notifier).state = null;
     wadah.read(peranProvider.notifier).ubah(peran);
     wadah.read(ruterProvider).go(alamat);
     await tester.pumpAndSettle();
@@ -94,6 +99,69 @@ void main() {
         '/pengelola/beranda',
         reason: alamat,
       );
+      await tutupLayar(tester, wadah);
+    }
+  });
+
+  testWidgets('belum masuk diarahkan ke layar Masuk', (tester) async {
+    for (final alamat in ['', '/buka', '/p1', '/p1/checklist']) {
+      final wadah = await buka(tester, null, '/nelayan/pelayaran$alamat');
+      expect(
+        wadah.read(ruterProvider).state.uri.path,
+        ruteMasuk,
+        reason: alamat,
+      );
+      await tutupLayar(tester, wadah);
+    }
+  });
+
+  testWidgets('keluar saat detail terbuka kembali ke Masuk', (tester) async {
+    final wadah = await buka(tester, Peran.nelayan, '/nelayan/pelayaran');
+    final db = wadah.read(databaseLokalProvider);
+    await db.bukaPelayaran(
+      rencanaBerangkat: DateTime(2027, 1, 5),
+      estimasiPulang: DateTime.utc(2027, 6, 30),
+      waktuPerubahan: DateTime.utc(2027),
+      sesi: buatSesi('1'),
+    );
+    final pelayaran = await db.select(db.pelayaran).getSingle();
+    wadah.read(ruterProvider).go('/nelayan/pelayaran/${pelayaran.idLokal}');
+    await tester.pumpAndSettle();
+    expect(find.text('Informasi pelayaran'), findsOneWidget);
+
+    // Urutannya sama dengan SesiNotifier: sesi dikosongkan, lalu peran.
+    wadah.read(sesiProvider.notifier).state = null;
+    wadah.read(peranProvider.notifier).ubah(null);
+    await tester.pumpAndSettle();
+    expect(wadah.read(ruterProvider).state.uri.path, ruteMasuk);
+    expect(find.text('Informasi pelayaran'), findsNothing);
+    await tutupLayar(tester, wadah);
+  });
+
+  testWidgets('Nelayan tanpa kapal hanya melihat pesan', (tester) async {
+    for (final alamat in ['', '/buka']) {
+      final wadah = await buka(
+        tester,
+        Peran.nelayan,
+        '/nelayan/pelayaran$alamat',
+      );
+      wadah.read(sesiProvider.notifier).state = Sesi(
+        token: 'token',
+        peran: Peran.nelayan,
+        idPengguna: 'pengguna-1',
+        namaLengkap: 'Sutrisno',
+        kedaluwarsa: DateTime.utc(2028),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Akun belum dapat digunakan. Hubungi Admin.'),
+        findsOneWidget,
+        reason: alamat,
+      );
+      // Tombol dan isian formulir tidak ada, baik di daftar maupun formulir.
+      expect(find.byType(FloatingActionButton), findsNothing);
+      expect(find.byType(IsianTanggal), findsNothing);
+      expect(find.byType(Tombol), findsNothing);
       await tutupLayar(tester, wadah);
     }
   });
