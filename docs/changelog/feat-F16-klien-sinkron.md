@@ -1,0 +1,7 @@
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: feat
+- ID: SRS-F16
+- Perubahan: Klien sinkron di `api_client`: cek server terjangkau (`GET /health`) dan kirim perubahan dari HP Nelayan (`POST /sync`) dengan hasil diterima atau ditolak per operasi. Pengirim antrean belum dibuat
+- Uji: Belum
