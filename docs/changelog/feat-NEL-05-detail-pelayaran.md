@@ -45,3 +45,13 @@
 - ID: SRS-F03, SYS-AUTH-1, SYS-AUTH-6, NEL-04
 - Perubahan: Formulir buka pelayaran menampilkan pesan yang sama dengan daftar bila akun belum punya kapal. Ditambah tes untuk pengguna yang belum masuk, keluar saat detail terbuka, dan Nelayan tanpa kapal
 - Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: chore
+- ID: SRS-F03, SRS-F06, D04
+- Perubahan: Detail pelayaran digabung dengan aturan baru: mulai berlayar ditolak bila checklist masih kosong. Tes layar detail kini mengisi satu item Siap sebelum berlayar
+- Uji: Belum
