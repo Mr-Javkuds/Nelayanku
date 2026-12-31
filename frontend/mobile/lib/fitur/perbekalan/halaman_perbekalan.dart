@@ -123,14 +123,6 @@ class _DaftarStok extends StatelessWidget {
   final ValueChanged<ItemPerbekalan> onTekan;
   final VoidCallback onTambah;
 
-  static IconData _ikon(String kategori) => switch (kategori) {
-    'BBM' => Ikon.localGasStation,
-    'Es/Freezer' => Ikon.acUnit,
-    'Makanan' => Ikon.riceBowl,
-    'Suku cadang' || 'Perawatan kapal' => Ikon.build,
-    _ => Ikon.inventory2,
-  };
-
   @override
   Widget build(BuildContext context) {
     if (item.isEmpty) {
@@ -171,7 +163,7 @@ class _DaftarStok extends StatelessWidget {
     final tandaDiBawah = rendah && hurufBesar(context);
 
     return BarisDaftar(
-      ikon: _ikon(isian.kategori),
+      ikon: ikonPerbekalan(isian.kategori),
       judul: isian.nama,
       keterangan: [
         '${isian.kategori} · $stok / min $minimum',

@@ -26,6 +26,25 @@ void main() {
     expect(jumlah, 1);
   });
 
+  testWidgets('judul bisa menjadi tombol pilihan', (tester) async {
+    var jumlah = 0;
+    await pasang(
+      tester,
+      SizedBox(
+        height: 64,
+        child: BarAtas(
+          judul: 'KM Sinar Laut Jaya',
+          onTekanJudul: () => jumlah++,
+        ),
+      ),
+    );
+    await tester.tap(find.byIcon(Ikon.expandMore));
+    expect(jumlah, 1);
+
+    await pasang(tester, barAtas());
+    expect(find.byIcon(Ikon.expandMore), findsNothing);
+  });
+
   testWidgets('tombol kembali tetap 48 saat tema dirapatkan', (tester) async {
     await pasang(
       tester,

@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ui_kit/ui_kit.dart';
 
@@ -102,6 +103,14 @@ final isiPerbekalanProvider = FutureProvider.autoDispose<IsiPerbekalan>(
 
 /// Stok sama dengan minimum juga ditandai (SRS-F10 uji 3).
 bool stokRendah(ItemPerbekalan item) => item.stokX100 <= item.isian.minimumX100;
+
+IconData ikonPerbekalan(String kategori) => switch (kategori) {
+  'BBM' => Ikon.localGasStation,
+  'Es/Freezer' => Ikon.acUnit,
+  'Makanan' => Ikon.riceBowl,
+  'Suku cadang' || 'Perawatan kapal' => Ikon.build,
+  _ => Ikon.inventory2,
+};
 
 /// Contoh: `1.200 liter`.
 String tulisJumlah(int nilaiX100, String satuan) =>
