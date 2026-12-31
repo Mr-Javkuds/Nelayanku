@@ -120,6 +120,29 @@ void main() {
     expect(hasil?.pesan, startsWith('Waktu tidak boleh lebih awal dari'));
   });
 
+  test('tutup dengan waktu pulang besok ditolak', () async {
+    await buka();
+    await ubah(berlayar, waktu: berangkat);
+    // waktuUbah berperan sebagai waktu sekarang.
+    final besok = waktuUbah.add(const Duration(days: 1));
+    await pastikanDitolak(
+      () => ubah(selesai, waktu: besok),
+      'Waktu tidak boleh lebih dari waktu sekarang.',
+    );
+  });
+
+  test('uji 4 dan 6: tutup ulang setelah Selesai ditolak', () async {
+    await buka();
+    await ubah(berlayar, waktu: berangkat);
+    expect(await ubah(selesai, waktu: pulang), isNull);
+    // Waktunya berbeda, supaya terlihat bila data lama tertimpa.
+    final lain = pulang.add(const Duration(hours: 1));
+    await pastikanDitolak(
+      () => ubah(selesai, waktu: lain),
+      'Pelayaran sudah Selesai/Dibatalkan dan hanya dapat dibaca.',
+    );
+  });
+
   test('uji 5: siklus penuh mencatat riwayat dan antrean', () async {
     await buka(catatan: 'Bawa es');
     expect(await ubah(berlayar, waktu: berangkat), isNull);
