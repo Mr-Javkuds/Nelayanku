@@ -35,3 +35,13 @@
 - ID: SRS-F03, NEL-04, NEL-05, NEL-08, NEL-CAT
 - Perubahan: Nelayan bisa membuka daftar, formulir buka pelayaran, detail, dan checklist dari tab Pelayaran. Baris Checklist di menu Catatan membuka checklist pelayaran aktif dan menampilkan jumlah item belum siap. Lencana sinkron tampil di daftar dan detail pelayaran. Akun tanpa kapal mendapat pesan, dan tanggal mulai berlayar dibatasi sampai hari ini. Perbarui estimasi dan tutup pelayaran belum tersedia
 - Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: fix
+- ID: SRS-F03, SYS-AUTH-1, SYS-AUTH-6, NEL-04
+- Perubahan: Formulir buka pelayaran menampilkan pesan yang sama dengan daftar bila akun belum punya kapal. Ditambah tes untuk pengguna yang belum masuk, keluar saat detail terbuka, dan Nelayan tanpa kapal
+- Uji: Belum

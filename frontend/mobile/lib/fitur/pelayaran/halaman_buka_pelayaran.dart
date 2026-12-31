@@ -91,6 +91,20 @@ class _HalamanBukaPelayaranState extends ConsumerState<HalamanBukaPelayaran>
 
   @override
   Widget build(BuildContext context) {
+    // Sudah masuk, tetapi akunnya belum ditautkan ke kapal.
+    final tanpaKapal = ref.watch(
+      sesiProvider.select((s) => s != null && s.idKapal == null),
+    );
+    if (tanpaKapal) {
+      return KerangkaFormulir(
+        judul: 'Buka pelayaran',
+        onKembali: widget.onKembali,
+        child: const KeadaanKosong(
+          judul: 'Akun belum dapat digunakan. Hubungi Admin.',
+        ),
+      );
+    }
+
     return KerangkaFormulir(
       judul: 'Buka pelayaran',
       onKembali: widget.onKembali,
