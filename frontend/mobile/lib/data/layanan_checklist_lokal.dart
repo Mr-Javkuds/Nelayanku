@@ -23,9 +23,12 @@ typedef IsianChecklist = ({
 /// Tiap perubahan menulis data dan antrean sinkron dalam satu transaksi.
 /// Penolakan dilempar sebagai [GalatCatatan] dan tidak mengubah apa pun.
 class LayananChecklistLokal {
-  LayananChecklistLokal(this._db);
+  LayananChecklistLokal(this._db, this._idKapal);
 
   final DatabaseLokal _db;
+
+  /// Kapal di sesi. Pelayaran kapal lain dianggap tidak ada (SYS-AUTH-3).
+  final String _idKapal;
 
   /// Item satu pelayaran menurut urutan ditambahkan, tanpa yang terhapus.
   Stream<List<DataChecklist>> pantau(String idLokalPelayaran) =>
@@ -33,6 +36,11 @@ class LayananChecklistLokal {
             ..where(
               (t) =>
                   t.idLokalPelayaran.equals(idLokalPelayaran) &
+                  t.idLokalPelayaran.isInQuery(
+                    _db.selectOnly(_db.pelayaran)
+                      ..addColumns([_db.pelayaran.idLokal])
+                      ..where(_db.pelayaran.idKapal.equals(_idKapal)),
+                  ) &
                   t.dihapusPada.isNull(),
             )
             ..orderBy([(t) => OrderingTerm.asc(t.rowId)]))
@@ -68,10 +76,15 @@ class LayananChecklistLokal {
 
   /// Status dibaca dari database, bukan dari layar yang bisa usang.
   Future<void> _pastikanPersiapan(String idLokalPelayaran) async {
-    final pelayaran = await (_db.select(
-      _db.pelayaran,
-    )..where((t) => t.idLokal.equals(idLokalPelayaran))).getSingleOrNull();
-    if (pelayaran?.status != StatusPelayaran.persiapan.teks) {
+    final pelayaran =
+        await (_db.select(_db.pelayaran)..where(
+              (t) =>
+                  t.idLokal.equals(idLokalPelayaran) &
+                  t.idKapal.equals(_idKapal),
+            ))
+            .getSingleOrNull();
+    if (pelayaran == null) throw const GalatCatatan('Data tidak ditemukan.');
+    if (pelayaran.status != StatusPelayaran.persiapan.teks) {
       throw const GalatCatatan('Checklist hanya dapat diubah saat Persiapan.');
     }
   }

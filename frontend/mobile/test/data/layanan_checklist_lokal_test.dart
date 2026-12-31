@@ -32,7 +32,7 @@ void main() {
 
   setUp(() async {
     db = DatabaseLokal.memori();
-    layanan = LayananChecklistLokal(db);
+    layanan = LayananChecklistLokal(db, 'k1');
     await db.into(db.pelayaran).insert(pelayaran());
   });
   tearDown(() => db.close());
@@ -107,6 +107,21 @@ void main() {
     await expectLater(layanan.ubah(id, isian()), pesan);
     await expectLater(layanan.hapus(id), pesan);
     expect(await daftar(), sebelum);
+  });
+
+  test('checklist kapal lain tidak terbaca dan tidak bisa diubah', () async {
+    await layanan.tambah('p1', isian());
+    final id = (await daftar()).single.idLokal;
+    final lain = LayananChecklistLokal(db, 'k2');
+    final sebelum = await db.ambilAntreanMenunggu();
+
+    expect(await lain.pantau('p1').first, isEmpty);
+    final pesan = ditolak('Data tidak ditemukan.');
+    await expectLater(lain.tambah('p1', isian()), pesan);
+    await expectLater(lain.ubah(id, isian()), pesan);
+    await expectLater(lain.hapus(id), pesan);
+    expect(await db.ambilAntreanMenunggu(), sebelum);
+    expect(await daftar(), hasLength(1));
   });
 
   test('mulai berlayar ditolak, lalu diterima dengan pengecualian', () async {
