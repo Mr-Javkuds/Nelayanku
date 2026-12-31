@@ -1,0 +1,7 @@
+- Tanggal: 2026-12-31
+- Anggota: Yusuf
+- Agent: Addin 2
+- Jenis: feat
+- ID: NEL-08, SRS-F06, D04, D05
+- Perubahan: Layar checklist kesiapan (tandai, kecualikan beralasan, tambah, hapus, hanya-baca setelah Berlayar); pelayaran baru langsung berisi 8 item Belum siap
+- Uji: Belum
