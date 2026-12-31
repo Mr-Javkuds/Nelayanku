@@ -1,19 +1,24 @@
+import 'package:domain/domain.dart'
+    show
+        batasHargaPerKg,
+        hitungTotalPenjualan,
+        periksaBerat,
+        periksaTanggalHasil;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import '../catatan/kerangka_catatan.dart';
 import '../pantauan/pantauan.dart' show tulisBerat;
-import '../perbekalan/perbekalan.dart' show totalPembelian;
 import 'bagian_form_hasil.dart';
 import 'hasil.dart';
 
 /// Mencatat penjualan, atau mengubah [lama] (NEL-11).
 class FormPenjualan extends ConsumerStatefulWidget {
-  const FormPenjualan({super.key, this.lama, required this.onJenisBaru});
+  const FormPenjualan({super.key, this.lama, this.onJenisBaru});
 
   final CatatanPenjualan? lama;
-  final BukaJenisBaru onJenisBaru;
+  final BukaJenisBaru? onJenisBaru;
 
   @override
   ConsumerState<FormPenjualan> createState() => _FormPenjualanState();
@@ -52,10 +57,11 @@ class _FormPenjualanState extends ConsumerState<FormPenjualan>
   int get _isiJumlah => bacaAngka(_jumlah.text, desimal: 2) ?? 0;
   int get _isiHarga => bacaAngka(_harga.text) ?? 0;
 
-  /// Kosong bila terlalu besar untuk dihitung. Pembulatannya sama dengan
-  /// pembelian perbekalan.
+  /// Kosong selama jumlah atau harganya belum sah.
   int? get _total =>
-      totalPembelian(kuantitasX100: _isiJumlah, hargaSatuan: _isiHarga);
+      periksaBerat(_isiJumlah) != null || _isiHarga > batasHargaPerKg
+      ? null
+      : hitungTotalPenjualan(jumlahX100: _isiJumlah, hargaPerKg: _isiHarga);
 
   Future<void> _simpan() async {
     final isi = ref.read(isiHasilProvider).value!;
@@ -73,15 +79,12 @@ class _FormPenjualanState extends ConsumerState<FormPenjualan>
       _stokKurang = melebihi ? stok : null;
       _galatJenis = idJenis == null ? 'Jenis ikan wajib dipilih.' : null;
       _galatLokasi = lokasi.isEmpty ? 'Lokasi wajib diisi.' : null;
-      _galatJumlah = jumlah == 0
-          ? 'Harus lebih dari 0.'
-          : melebihi
-          ? 'Melebihi stok tersedia.'
-          : null;
+      _galatJumlah =
+          galatBerat(jumlah) ?? (melebihi ? 'Melebihi stok tersedia.' : null);
       _galatHarga = harga == 0
           ? 'Harus lebih dari 0.'
-          : _total == null
-          ? 'Terlalu besar.'
+          : harga > batasHargaPerKg
+          ? 'Maksimal ${formatRupiah(batasHargaPerKg)}.'
           : null;
     });
     if (idJenis == null ||
@@ -93,7 +96,14 @@ class _FormPenjualanState extends ConsumerState<FormPenjualan>
 
     final berangkat = isi.waktuBerangkat;
     final perluKonfirmasi =
-        berangkat != null && diLuarRentang(_tanggal, berangkat);
+        berangkat != null &&
+        periksaTanggalHasil(
+              tanggal: _tanggal,
+              waktuBerangkat: berangkat.toLocal(),
+              sekarang: DateTime.now(),
+              dikonfirmasi: false,
+            ) !=
+            null;
     if (perluKonfirmasi) {
       final setuju = await tanyaKonfirmasi(
         context,

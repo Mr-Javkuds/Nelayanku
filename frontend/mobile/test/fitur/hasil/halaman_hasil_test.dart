@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,6 +7,9 @@ import 'package:nelayanku/data/database_provider.dart';
 import 'package:nelayanku/fitur/hasil/halaman_hasil.dart';
 import 'package:nelayanku/fitur/hasil/hasil.dart';
 import 'package:nelayanku/fitur/hasil/layanan_hasil_tiruan.dart';
+import 'package:nelayanku/fitur/laba_rugi/laba_rugi.dart'
+    show LabaRugi, labaRugiProvider;
+import 'package:nelayanku/fitur/pelayaran/hasil_pelayaran.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import '../biaya/bantuan_biaya.dart' show kolom, pilih, tekan;
@@ -46,6 +51,7 @@ Future<void> _buka(
   WidgetTester tester,
   _LayananPalsu layanan, {
   double skalaHuruf = 1,
+  List<String>? dimuat,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(390, 844);
@@ -57,15 +63,30 @@ Future<void> _buka(
       overrides: [
         layananHasilProvider.overrideWithValue(layanan),
         jumlahMenungguProvider.overrideWith((ref) => Stream.value(0)),
+        // Hanya mencatat kapan dimuat.
+        hasilPelayaranProvider.overrideWith((ref, _) {
+          dimuat?.add('hasil');
+          return Completer<HasilPelayaran>().future;
+        }),
+        labaRugiProvider.overrideWith((ref, _) {
+          dimuat?.add('laba rugi');
+          return Completer<LabaRugi>().future;
+        }),
       ],
       child: MaterialApp(
         theme: temaTerang(),
         home: HalamanHasil(
+          onPilihTab: (_) {},
           onJenisBaru: (_) => layanan.tambahJenis(nama: 'Layang'),
         ),
       ),
     ),
   );
+  if (dimuat != null) {
+    ProviderScope.containerOf(tester.element(find.byType(HalamanHasil)))
+      ..listen(hasilPelayaranProvider('p1'), (_, _) {})
+      ..listen(labaRugiProvider('p1'), (_, _) {});
+  }
   await tester.pumpAndSettle();
 }
 
@@ -138,10 +159,25 @@ void main() {
     expect(layanan.tanggalDikonfirmasi, isNull);
   });
 
-  testWidgets('jumlah dan harga 0 ditolak', (tester) async {
+  testWidgets('jumlah dan harga 0 atau terlalu besar ditolak', (tester) async {
     await _buka(tester, _LayananPalsu());
     await _jual(tester, '0', '0');
     expect(find.text('Harus lebih dari 0.'), findsNWidgets(2));
+
+    await tester.enterText(kolom('Jumlah (kg)'), '100000,01');
+    await tester.enterText(kolom('Harga/kg (Rp)'), '10000001');
+    await tekan(tester, find.text('Catat penjualan'));
+    expect(find.text('Maksimal 100.000 kg.'), findsOneWidget);
+    expect(find.text('Maksimal Rp10.000.000.'), findsOneWidget);
+    expect(find.text('Total: -'), findsOneWidget);
+  });
+
+  testWidgets('daftar di detail dan laba/rugi dimuat ulang', (tester) async {
+    final dimuat = <String>[];
+    await _buka(tester, _LayananPalsu(), dimuat: dimuat);
+    expect(dimuat, ['hasil', 'laba rugi']);
+    await _jual(tester, '500', '22000');
+    expect(dimuat, ['hasil', 'laba rugi', 'hasil', 'laba rugi']);
   });
 
   testWidgets('tanggal di luar rentang hanya tersimpan bila disetujui', (
@@ -183,7 +219,14 @@ void main() {
   ) async {
     await _buka(tester, _LayananPalsu());
     await _jual(tester, '500', '22000');
-    await tekan(tester, find.text('Tangkapan'));
+    // Bukan tab bernama sama di menu bawah.
+    await tekan(
+      tester,
+      find.descendant(
+        of: find.byType(TabKapsul),
+        matching: find.text('Tangkapan'),
+      ),
+    );
     await tekan(tester, find.text('Tongkol 1.200 kg'));
     await tekan(tester, find.text('Hapus tangkapan'));
     await tekan(tester, find.text('Hapus'));

@@ -8,10 +8,10 @@ import 'hasil.dart';
 
 /// Mencatat tangkapan, atau mengubah [lama] (NEL-11).
 class FormTangkapan extends ConsumerStatefulWidget {
-  const FormTangkapan({super.key, this.lama, required this.onJenisBaru});
+  const FormTangkapan({super.key, this.lama, this.onJenisBaru});
 
   final CatatanTangkapan? lama;
-  final BukaJenisBaru onJenisBaru;
+  final BukaJenisBaru? onJenisBaru;
 
   @override
   ConsumerState<FormTangkapan> createState() => _FormTangkapanState();
@@ -42,9 +42,9 @@ class _FormTangkapanState extends ConsumerState<FormTangkapan>
     setState(() {
       galatUmum = null;
       _galatJenis = idJenis == null ? 'Jenis ikan wajib dipilih.' : null;
-      _galatBerat = berat == 0 ? 'Harus lebih dari 0.' : null;
+      _galatBerat = galatBerat(berat);
     });
-    if (idJenis == null || berat == 0) return;
+    if (idJenis == null || _galatBerat != null) return;
 
     final lokasi = _lokasi.text.trim();
     final IsianTangkapan isian = (

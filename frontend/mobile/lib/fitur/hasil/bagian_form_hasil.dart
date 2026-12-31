@@ -1,14 +1,24 @@
+import 'package:domain/domain.dart' show batasBeratKgX100, periksaBerat;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import '../catatan/kerangka_catatan.dart';
+import '../laba_rugi/laba_rugi.dart' show labaRugiProvider;
 import '../pantauan/pantauan.dart' show tulisBerat;
+import '../pelayaran/hasil_pelayaran.dart' show hasilPelayaranProvider;
 import 'hasil.dart';
 
 /// Membuka lembar jenis ikan baru (NEL-12). Hasilnya id lokal jenis itu, atau
 /// `null` bila batal.
 typedef BukaJenisBaru = Future<String?> Function(BuildContext context);
+
+/// Galat kolom berat, atau `null` bila sah.
+String? galatBerat(int beratX100) => switch (periksaBerat(beratX100)) {
+  null => null,
+  _ when beratX100 <= 0 => 'Harus lebih dari 0.',
+  _ => 'Maksimal ${tulisBerat(batasBeratKgX100)}.',
+};
 
 /// Kartu stok dan pilihan jenis ikan, sama di kedua formulir.
 class JenisDanStok extends ConsumerWidget {
@@ -28,13 +38,16 @@ class JenisDanStok extends ConsumerWidget {
   final String? galat;
   final bool aktif;
   final ValueChanged<String> onPilih;
-  final BukaJenisBaru onJenisBaru;
+
+  /// Bila kosong, tombolnya mati.
+  final BukaJenisBaru? onJenisBaru;
 
   /// Penjualan yang sedang diubah, lihat [stokX100].
   final String? tanpaPenjualan;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final onJenisBaru = this.onJenisBaru;
     final pilihan = {for (final satu in isi.jenis) satu.idLokal: satu.namaIkan};
     final idJenis = this.idJenis;
     final nama = pilihan[idJenis];
@@ -75,7 +88,7 @@ class JenisDanStok extends ConsumerWidget {
                 label: 'baru',
                 ikon: Ikon.add,
                 gaya: GayaTombol.teks,
-                onTekan: aktif
+                onTekan: aktif && onJenisBaru != null
                     ? () async {
                         final id = await onJenisBaru(context);
                         if (id == null || !context.mounted) return;
@@ -103,7 +116,10 @@ mixin PenyimpanHasil<T extends ConsumerStatefulWidget> on PenyimpanCatatan<T> {
   }) async {
     final berhasil = await simpanCatatan((wadah) async {
       await aksi(wadah.read(layananHasilProvider));
-      wadah.invalidate(isiHasilProvider);
+      wadah
+        ..invalidate(isiHasilProvider)
+        ..invalidate(hasilPelayaranProvider)
+        ..invalidate(labaRugiProvider);
     });
     if (!berhasil || !mounted) return berhasil;
     if (!tutup) setState(() => menyimpan = false);

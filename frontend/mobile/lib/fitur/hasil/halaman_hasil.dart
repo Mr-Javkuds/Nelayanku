@@ -13,11 +13,17 @@ import 'hasil.dart';
 
 /// Tangkapan dan penjualan pelayaran yang sedang Berlayar (NEL-11).
 class HalamanHasil extends ConsumerStatefulWidget {
-  const HalamanHasil({super.key, this.onKembali, required this.onJenisBaru});
+  const HalamanHasil({
+    super.key,
+    this.onKembali,
+    required this.onPilihTab,
+    this.onJenisBaru,
+  });
 
   /// Kosong bila dibuka dari menu bawah.
   final VoidCallback? onKembali;
-  final BukaJenisBaru onJenisBaru;
+  final ValueChanged<int> onPilihTab;
+  final BukaJenisBaru? onJenisBaru;
 
   @override
   ConsumerState<HalamanHasil> createState() => _HalamanHasilState();
@@ -37,6 +43,11 @@ class _HalamanHasilState extends ConsumerState<HalamanHasil> {
         judul: 'Tangkapan & Penjualan',
         onKembali: widget.onKembali,
         kanan: const [LencanaAntrean()],
+      ),
+      bottomNavigationBar: MenuBawah(
+        tujuan: TujuanMenu.nelayan,
+        aktif: 2,
+        onPilih: widget.onPilihTab,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
