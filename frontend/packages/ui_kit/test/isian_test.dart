@@ -127,6 +127,18 @@ void main() {
     expect(beratX100, 123450);
   });
 
+  testWidgets('satuan tampil di kanan tanpa mengubah tinggi kolom', (
+    tester,
+  ) async {
+    await pasang(
+      tester,
+      IsianAngka(label: 'Stok', controller: controller, satuan: 'liter'),
+    );
+
+    expect(find.text('liter'), findsOneWidget);
+    expect(tester.getSize(find.byType(TextField)).height, 52);
+  });
+
   testWidgets('kata sandi tersembunyi sampai tombol mata ditekan', (
     tester,
   ) async {
