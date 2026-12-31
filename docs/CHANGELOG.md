@@ -1,14 +1,29 @@
 # Changelog NelayanKU
 
-Catatan perubahan yang dikerjakan tiap agent. Entri terbaru di atas.
+Catatan perubahan yang dikerjakan tiap agent. Entri baru ditulis di folder [`changelog/`](changelog/), satu berkas per cabang. Tabel di berkas ini adalah arsip dan tidak ditambah lagi.
 
 ## Cara mengisi
 
-- Satu baris untuk satu perubahan yang selesai, ditulis di cabang yang sama dengan perubahannya.
+- Buat satu berkas di `docs/changelog/` pada cabang yang sama dengan perubahannya. Namanya nama cabang dengan `/` diganti `-`, misalnya `feat/F09-validasi-stok` menjadi `feat-F09-validasi-stok.md`.
+- Satu entri untuk satu perubahan yang selesai. Bila satu cabang punya beberapa entri, pisahkan dengan baris `---`.
+- Jangan mengubah berkas milik cabang lain.
+- Isi `Uji` dengan `Belum` sampai perubahan itu diuji.
 - Jenis: `feat`, `fix`, `test`, `docs`, `refactor`, `chore`.
 - Tulis apa yang berubah bagi pengguna atau tim, bukan daftar berkas.
 - Entri lama tidak diubah atau dihapus. Bila perubahan dibatalkan, tambah entri baru.
 - Jangan menulis kata sandi, token, NIM, atau data pribadi.
+
+Contoh isi berkas:
+
+```markdown
+- Tanggal: 2027-01-05
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: feat
+- ID: F09, D03
+- Perubahan: Penjualan ditolak bila melebihi stok
+- Uji: Lulus (Zamil)
+```
 
 ## Agent
 
@@ -21,11 +36,17 @@ Catatan perubahan yang dikerjakan tiap agent. Entri terbaru di atas.
 | Budi | Memeriksa keamanan |
 | Asisten setup | Menyiapkan kerangka awal proyek |
 
-## Perubahan
+## Arsip perubahan
 
 | Tanggal | Agent | Jenis | Perubahan | ID | Cabang | Uji |
 |---|---|---|---|---|---|---|
-| 2026-12-30 | Agent Alin | feat | Layar kapal Pengelola (PGL-03): daftar kapal, tambah kapal, dan ubah profil kapal; masih memakai data tiruan dan belum terpasang di rute | SRS-F02, API-12, API-13 | feat/F02-layar-kapal | Lulus (Alin) |
+| 2026-12-31 | Gana | feat | Klien API kapal (`GET /kapal`, `POST /kapal`, `PATCH /kapal/{id}`) di paket `api_client` dan pemisahan pengirim HTTP internal dengan dukungan `PATCH` | SRS-F02, API-12, API-13 | feat/F02-klien-kapal | Lulus tes, build web, dan build APK debug (Zamil) |
+| 2026-12-31 | Addin 2 | test | Tes klien kapal (daftar, tambah, ubah) termasuk penolakan server, jawaban tidak sah, dan header Android serta Web | SRS-F02, API-12, API-13 | feat/F02-klien-kapal | Lulus tes, build web, dan build APK debug (Zamil) |
+| 2026-12-31 | Addin | feat | Model `Kapal` di paket `api_client` membaca data kapal dari server, termasuk status pelayaran aktif, keterlambatan, dan waktu sinkron terakhir; data yang tidak sesuai kontrak ditolak | F02 | feat/F02-klien-kapal | Lulus tes, build web, dan build APK debug (Zamil) |
+| 2026-12-30 | Agent Alin | feat | Login, logout, dan nama Admin di web memakai server lewat `KlienLogin` di build rilis atau dengan `--dart-define=PAKAI_SERVER=true`, selain itu tetap data tiruan; sesi dipulihkan saat halaman dimuat ulang; tombol Simpan di Buat akun mati untuk Nelayan bila daftar kapal belum tersedia | SRS-F01, API-1, API-11, SEC-7 | feat/F01-web-sambung-login | Lulus (Alin) |
+| 2026-12-30 | Gana | feat | Tabel lokal persinggahan, jenis ikan, tangkapan, dan penjualan, integrasi tujuh tabel operasional dan tiga fungsi hapus lunak di DatabaseLokal, serta tes tabel hasil laut | F05, F08, F09, SYS-DATA-2, SYS-DATA-3 | feat/F08-tabel-operasional | Lulus (Zamil) |
+| 2026-12-30 | Addin 2 | test | Tes tabel lokal perbekalan, biaya, dan perawatan: simpan-baca, penolakan nilai di luar batas, dan aturan hapus perbekalan | F07, F10, F11, SYS-DATA-2, SYS-DATA-3 | feat/F08-tabel-operasional | Lulus (Zamil) |
+| 2026-12-30 | Addin | feat | Tabel lokal perbekalan, biaya, dan perawatan di aplikasi mobile dengan penanda terhapus serta batas nilai kategori biaya, jenis, dan status perawatan | F07, F10, F11 | feat/F08-tabel-operasional | Lulus (Zamil) |
 | 2026-12-30 | Gana | feat | Tabel lokal kapal, pelayaran, dan riwayat di aplikasi mobile beserta indeks unik parsial pelayaran aktif per kapal (D01) dan transaksi pencatatan riwayat otomatis (N06) | F02, F03, D01, N06 | feat/F03-tabel-pelayaran | Lulus (Zamil) |
 | 2026-12-30 | Agent Alin | feat | Beranda web admin berisi jumlah akun per peran dan status (ADM-02), halaman Tentang berisi batas fungsi dan versi (ADM-06), serta `KartuAngka` dan 3 ikon baru di `ui_kit`; jumlah akun masih memakai data tiruan | SRS-F01, API-A2, D05 | feat/F01-web-beranda | Lulus (Alin) |
 | 2026-12-30 | Gana | feat | Klien login mendukung pengambilan akun sendiri (`GET /auth/saya`) untuk Android dan web di paket `api_client` | API-11, F01 | feat/F01-klien-akun-saya | Lulus tes, build web, dan build APK debug (Zamil) |
@@ -55,7 +76,3 @@ Catatan perubahan yang dikerjakan tiap agent. Entri terbaru di atas.
 | 2026-12-28 | Asisten setup | chore | Struktur folder proyek sesuai SRD bab 9, tanpa isi backend dan web | TEK-8 | chore/kerangka-proyek | Belum |
 | 2026-12-28 | Asisten setup | chore | Proyek Flutter mobile, paket `domain` dan `api_client`, satu tes awal | TEK-1 | chore/kerangka-proyek | Belum |
 | 2026-12-28 | Asisten setup | docs | README dan changelog proyek | - | chore/kerangka-proyek | Belum |
-
-<!-- Contoh baris:
-| 2027-01-05 | Gana | feat | Penjualan ditolak bila melebihi stok | F09, D03 | feat/F09-validasi-stok | Lulus (Zamil) |
--->

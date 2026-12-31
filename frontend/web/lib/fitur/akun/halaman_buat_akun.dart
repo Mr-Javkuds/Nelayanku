@@ -64,6 +64,8 @@ class _FormulirState extends ConsumerState<_Formulir> {
   String? _galatUmum;
   bool _memuat = false;
 
+  bool get _perluKapal => _peran == Peran.nelayan;
+
   @override
   void dispose() {
     _namaPengguna.dispose();
@@ -89,13 +91,14 @@ class _FormulirState extends ConsumerState<_Formulir> {
   Future<void> _simpan() async {
     // Tombol Enter tetap bisa ditekan walaupun tombol Simpan sedang mati.
     if (_memuat) return;
+    if (_perluKapal && ref.read(pilihanKapalProvider).value == null) return;
 
     final akun = (
       namaPengguna: _namaPengguna.text.trim(),
       namaLengkap: _namaLengkap.text.trim(),
       sandiAwal: _sandi.text,
       peran: _peran,
-      idKapal: _peran == Peran.nelayan ? _idKapal : null,
+      idKapal: _perluKapal ? _idKapal : null,
     );
     final galatPengguna = periksaNamaPengguna(akun.namaPengguna);
     final galatLengkap = periksaNamaLengkap(akun.namaLengkap);
@@ -104,7 +107,7 @@ class _FormulirState extends ConsumerState<_Formulir> {
       _kolomPengguna: ?galatPengguna,
       _kolomLengkap: ?galatLengkap,
       _kolomSandi: ?galatSandi,
-      if (_peran == Peran.nelayan && akun.idKapal == null)
+      if (_perluKapal && akun.idKapal == null)
         _kolomKapal: 'Pilih kapal untuk akun nelayan.',
     };
     setState(() {
@@ -126,7 +129,7 @@ class _FormulirState extends ConsumerState<_Formulir> {
         _kolomPengguna,
         _kolomLengkap,
         _kolomSandi,
-        if (_peran == Peran.nelayan) _kolomKapal,
+        if (_perluKapal) _kolomKapal,
       }.any(galat.kolom.containsKey);
       setState(() {
         _galatKolom = galat.kolom;
@@ -139,6 +142,9 @@ class _FormulirState extends ConsumerState<_Formulir> {
   @override
   Widget build(BuildContext context) {
     final galatUmum = _galatUmum;
+    // Akun Nelayan tidak bisa disimpan sebelum daftar kapalnya tersedia.
+    final kapalBelumAda =
+        _perluKapal && ref.watch(pilihanKapalProvider).value == null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -193,12 +199,10 @@ class _FormulirState extends ConsumerState<_Formulir> {
             ),
           ],
         ),
-        if (_peran == Peran.nelayan)
+        if (_perluKapal)
           IsianKapal(
             nilai: _idKapal,
-            bantuan:
-                'Muncul hanya untuk akun Nelayan. Satu kapal satu akun nelayan '
-                'aktif.',
+            bantuan: 'Satu kapal satu akun nelayan aktif.',
             galat: _galatKolom[_kolomKapal],
             aktif: !_memuat,
             onPilih: (id) {
@@ -230,7 +234,7 @@ class _FormulirState extends ConsumerState<_Formulir> {
               label: 'Simpan',
               ukuran: UkuranTombol.sedang,
               memuat: _memuat,
-              onTekan: _simpan,
+              onTekan: kapalBelumAda ? null : _simpan,
             ),
           ],
         ),
