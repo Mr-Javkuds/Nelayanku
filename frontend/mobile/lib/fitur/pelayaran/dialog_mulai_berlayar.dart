@@ -64,7 +64,10 @@ class _DialogMulaiBerlayarState extends ConsumerState<DialogMulaiBerlayar>
       isi: 'Setelah berlayar, checklist hanya dapat dibaca.',
       labelSetuju: 'Mulai berlayar',
       onSetuju: menyimpan ? null : _simpan,
-      onBatal: () => Navigator.pop(context),
+      // Mati selama menyimpan, supaya hasil simpannya tidak terlewat.
+      onBatal: () {
+        if (!menyimpan) Navigator.pop(context);
+      },
       tambahan: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Jarak.md,

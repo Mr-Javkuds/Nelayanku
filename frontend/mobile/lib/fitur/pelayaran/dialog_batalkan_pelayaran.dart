@@ -76,7 +76,10 @@ class _DialogBatalkanPelayaranState
       labelSetuju: 'Batalkan pelayaran',
       bahaya: true,
       onSetuju: menyimpan ? null : _simpan,
-      onBatal: () => Navigator.pop(context),
+      // Mati selama menyimpan, supaya hasil simpannya tidak terlewat.
+      onBatal: () {
+        if (!menyimpan) Navigator.pop(context);
+      },
       tambahan: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Jarak.md,
