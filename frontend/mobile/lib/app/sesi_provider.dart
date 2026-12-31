@@ -63,8 +63,13 @@ class SesiNotifier extends Notifier<Sesi?> {
     final habis =
         sesi != null && !sesi.kedaluwarsa.isAfter(DateTime.now().toUtc());
     if (sesi == null || (sesi.peran == Peran.pengelola && habis)) {
-      if (sesi != null) await _penyimpanan.hapus();
-      return _tetapkan(null);
+      if (sesi != null) {
+        try {
+          await _penyimpanan.hapus();
+        } catch (_) {}
+      }
+      _tetapkan(null);
+      return;
     }
     _tetapkan(sesi);
   }

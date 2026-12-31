@@ -67,11 +67,13 @@ void main() {
     final tiruan = _PenyimpananGagalBaca();
     expect(await PenyimpananSesi(tiruan).baca(), isNull);
     expect(tiruan.terhapus, isFalse);
+    expect(tiruan.opsiAndroidBaca?.toMap()['resetOnError'], 'false');
   });
 }
 
 class _PenyimpananGagalBaca extends FlutterSecureStorage {
   bool terhapus = false;
+  AndroidOptions? opsiAndroidBaca;
 
   @override
   Future<String?> read({
@@ -82,7 +84,10 @@ class _PenyimpananGagalBaca extends FlutterSecureStorage {
     WebOptions? webOptions,
     AppleOptions? mOptions,
     WindowsOptions? wOptions,
-  }) => Future.error(Exception('gagal baca'));
+  }) {
+    opsiAndroidBaca = aOptions;
+    return Future.error(Exception('gagal baca'));
+  }
 
   @override
   Future<void> delete({

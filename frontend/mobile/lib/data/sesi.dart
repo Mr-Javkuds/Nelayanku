@@ -63,7 +63,11 @@ class PenyimpananSesi {
   Future<Sesi?> baca() async {
     final String? isi;
     try {
-      isi = await _penyimpanan.read(key: kunciSesi);
+      // Jangan hapus sesi saat gagal baca: Nelayan offline tidak bisa login ulang.
+      isi = await _penyimpanan.read(
+        key: kunciSesi,
+        aOptions: const AndroidOptions(resetOnError: false),
+      );
     } catch (_) {
       return null;
     }

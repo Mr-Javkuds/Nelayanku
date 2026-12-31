@@ -164,4 +164,22 @@ void main() {
     expect(c.read(sesiProvider), isNull);
     expect(c.read(peranProvider), isNull);
   });
+
+  test('keluar memanggil logout server lalu menghapus sesi lokal', () async {
+    http.Request? permintaan;
+    final c = wadah((req) async {
+      permintaan = req;
+      return http.Response('', 204);
+    });
+    final n = c.read(sesiProvider.notifier);
+    await penyimpanan.simpan(sesi(Peran.nelayan, besok, idKapal: 'k1'));
+    await n.pulihkan();
+    await n.keluar();
+    expect(permintaan?.method, 'POST');
+    expect(permintaan?.url.path, '/api/v1/auth/logout');
+    expect(permintaan?.headers['Authorization'], 'Bearer tkn-rahasia');
+    expect(await penyimpanan.baca(), isNull);
+    expect(c.read(sesiProvider), isNull);
+    expect(c.read(peranProvider), isNull);
+  });
 }
