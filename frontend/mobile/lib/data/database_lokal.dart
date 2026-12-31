@@ -13,6 +13,16 @@ part 'database_lokal.g.dart';
 /// Batas maksimal operasi per permintaan `POST /sync` (API-7).
 const int batasOperasiSync = 100;
 
+final _polaIdPengguna = RegExp(r'^[a-zA-Z0-9-]+$');
+
+/// Menyusun nama berkas SQLite khusus untuk satu akun pengguna (SRS-F16).
+String namaBerkasDatabase(String idPengguna) {
+  if (!_polaIdPengguna.hasMatch(idPengguna)) {
+    throw ArgumentError('ID pengguna tidak valid untuk nama berkas database.');
+  }
+  return 'nelayanku_$idPengguna';
+}
+
 /// Hasil pemrosesan satu operasi dari jawaban `POST /sync` (API-7).
 class HasilSinkronOperasi {
   const HasilSinkronOperasi.diterima(this.idOperasi)
@@ -49,7 +59,11 @@ class HasilSinkronOperasi {
   ],
 )
 class DatabaseLokal extends _$DatabaseLokal {
-  DatabaseLokal([QueryExecutor? executor]) : super(executor ?? _bukaKoneksi());
+  DatabaseLokal(super.executor);
+
+  /// Membuka database SQLite khusus untuk satu akun pengguna (SRS-F16).
+  DatabaseLokal.untukPengguna(String idPengguna)
+    : super(_bukaKoneksi(idPengguna));
 
   /// Membuka database di memori untuk kebutuhan pengujian otomatis.
   DatabaseLokal.memori() : super(NativeDatabase.memory());
@@ -69,9 +83,9 @@ class DatabaseLokal extends _$DatabaseLokal {
     },
   );
 
-  static QueryExecutor _bukaKoneksi() {
+  static QueryExecutor _bukaKoneksi(String idPengguna) {
     return driftDatabase(
-      name: 'nelayanku',
+      name: namaBerkasDatabase(idPengguna),
       native: const DriftNativeOptions(
         databaseDirectory: getApplicationSupportDirectory,
       ),
