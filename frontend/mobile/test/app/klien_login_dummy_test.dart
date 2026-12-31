@@ -71,7 +71,14 @@ void main() {
     await expectLater(
       klien.ambilAkunSaya(token: 'asing'),
       throwsA(
-        isA<api.GalatServer>().having((error) => error.status, 'status', 401),
+        isA<api.GalatServer>()
+            .having((error) => error.status, 'status', 401)
+            .having((error) => error.kode, 'kode', 'SESI_HABIS')
+            .having(
+              (error) => error.pesan,
+              'pesan',
+              'Sesi berakhir. Silakan login lagi.',
+            ),
       ),
     );
   });

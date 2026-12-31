@@ -64,7 +64,7 @@ class KlienLoginDummy implements api.KlienLogin {
       throw api.GalatServer(
         status: 401,
         kode: 'SESI_HABIS',
-        pesan: 'Sesi tidak valid atau sudah berakhir.',
+        pesan: 'Sesi berakhir. Silakan login lagi.',
       );
     }
     return api.AkunSaya(
