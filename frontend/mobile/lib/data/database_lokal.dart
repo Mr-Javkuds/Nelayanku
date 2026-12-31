@@ -23,6 +23,14 @@ String namaBerkasDatabase(String idPengguna) {
   return 'nelayanku_$idPengguna';
 }
 
+/// Membuka koneksi SQLite khusus untuk satu akun pengguna (SRS-F16).
+QueryExecutor bukaKoneksiDatabase(String idPengguna) => driftDatabase(
+  name: namaBerkasDatabase(idPengguna),
+  native: const DriftNativeOptions(
+    databaseDirectory: getApplicationSupportDirectory,
+  ),
+);
+
 /// Hasil pemrosesan satu operasi dari jawaban `POST /sync` (API-7).
 class HasilSinkronOperasi {
   const HasilSinkronOperasi.diterima(this.idOperasi)
@@ -61,10 +69,6 @@ class HasilSinkronOperasi {
 class DatabaseLokal extends _$DatabaseLokal {
   DatabaseLokal(super.executor);
 
-  /// Membuka database SQLite khusus untuk satu akun pengguna (SRS-F16).
-  DatabaseLokal.untukPengguna(String idPengguna)
-    : super(_bukaKoneksi(idPengguna));
-
   /// Membuka database di memori untuk kebutuhan pengujian otomatis.
   DatabaseLokal.memori() : super(NativeDatabase.memory());
 
@@ -82,15 +86,6 @@ class DatabaseLokal extends _$DatabaseLokal {
       );
     },
   );
-
-  static QueryExecutor _bukaKoneksi(String idPengguna) {
-    return driftDatabase(
-      name: namaBerkasDatabase(idPengguna),
-      native: const DriftNativeOptions(
-        databaseDirectory: getApplicationSupportDirectory,
-      ),
-    );
-  }
 
   /// Menambahkan satu operasi ke antrean sinkronisasi dengan status `menunggu`.
   Future<int> tambahAntreanSinkron({

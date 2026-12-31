@@ -4,26 +4,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../app/sesi_provider.dart';
 import 'database_lokal.dart';
 
-/// Provider koneksi database lokal per akun.
-/// Nilai `null` membuka berkas SQLite di penyimpanan pribadi aplikasi;
-/// pada tes dapat di-override per `idPengguna`.
-final koneksiDatabaseProvider = Provider.family<QueryExecutor?, String>(
-  (ref, idPengguna) => null,
-);
+/// Provider pembuka koneksi database lokal per akun; dapat di-override di tes.
+final pembukaDatabaseProvider =
+    Provider<QueryExecutor Function(String idPengguna)>(
+      (ref) => bukaKoneksiDatabase,
+    );
 
 /// Provider database lokal aplikasi yang menutup koneksi saat akun berganti
 /// atau keluar (SRS-F16).
 final databaseLokalProvider = Provider<DatabaseLokal>((ref) {
-  final idPengguna = ref.watch(sesiProvider.select((sesi) => sesi?.idPengguna));
+  final idPengguna = ref.watch(sesiProvider.select((s) => s?.idPengguna));
   if (idPengguna == null) {
     throw StateError('Belum ada sesi pengguna yang aktif.');
   }
-  namaBerkasDatabase(idPengguna);
-  ref.invalidate(koneksiDatabaseProvider(idPengguna));
-  final executor = ref.watch(koneksiDatabaseProvider(idPengguna));
-  final db = executor != null
-      ? DatabaseLokal(executor)
-      : DatabaseLokal.untukPengguna(idPengguna);
+  final db = DatabaseLokal(ref.watch(pembukaDatabaseProvider)(idPengguna));
   ref.onDispose(db.close);
   return db;
 });

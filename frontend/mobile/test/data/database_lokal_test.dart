@@ -208,8 +208,8 @@ void main() {
               kedaluwarsa: DateTime.utc(2027, 1, 1),
             ),
           ),
-          koneksiDatabaseProvider.overrideWith(
-            (ref, idPengguna) => NativeDatabase.memory(),
+          pembukaDatabaseProvider.overrideWithValue(
+            (_) => NativeDatabase.memory(),
           ),
         ],
       );

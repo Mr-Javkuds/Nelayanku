@@ -42,8 +42,8 @@ void main() {
     wadah = ProviderContainer(
       overrides: [
         sesiProvider.overrideWith(_SesiTes.new),
-        koneksiDatabaseProvider.overrideWith(
-          (ref, id) => NativeDatabase(berkas(id)),
+        pembukaDatabaseProvider.overrideWithValue(
+          (id) => NativeDatabase(berkas(id)),
         ),
       ],
     );
