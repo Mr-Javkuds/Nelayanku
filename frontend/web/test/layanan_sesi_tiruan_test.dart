@@ -29,6 +29,12 @@ void main() {
     expect(await kodeGalat('tidak.ada', 'sandi contoh'), 'KREDENSIAL_SALAH');
   });
 
+  test('muat ulang selalu meminta login', () async {
+    expect(await kodeGalat('admin.sistem', 'sandi contoh'), isNull);
+
+    expect(await layanan.pulihkan(), isNull);
+  });
+
   test('login selalu ditolak di build rilis', () async {
     layanan = LayananSesiTiruan(jeda: Duration.zero, rilis: true);
 

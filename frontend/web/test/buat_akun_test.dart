@@ -68,6 +68,7 @@ void main() {
   testWidgets('kapal hanya tampil untuk Nelayan', (tester) async {
     await bukaAlamat(tester, akun, ruteBuatAkun);
     expect(find.text('Kapal*'), findsOneWidget);
+    expect(find.text('Satu kapal satu akun nelayan aktif.'), findsOneWidget);
     expect(find.widgetWithText(PilihanBulat, 'Admin'), findsNothing);
 
     await pilihPeran(tester, 'Pengelola');
@@ -197,17 +198,34 @@ void main() {
     expect(find.byType(HalamanDaftarAkun), findsOneWidget);
   });
 
-  testWidgets('pilihan kapal yang gagal dimuat bisa dicoba lagi', (
+  testWidgets('daftar kapal gagal dimuat: Simpan mati untuk Nelayan', (
     tester,
   ) async {
+    bool simpanAktif() =>
+        tester.widget<Tombol>(find.widgetWithText(Tombol, 'Simpan')).onTekan !=
+        null;
+
     akun.galat = const FormatException('koneksi putus');
     await bukaAlamat(tester, akun, ruteBuatAkun);
     expect(find.text(GalatLayanan.gangguan.pesan), findsOneWidget);
+    expect(simpanAktif(), isFalse);
 
+    // Enter juga tidak boleh mengirim.
+    await isi(tester);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(akun.akunTerkirim, isEmpty);
+    expect(find.text('Pilih kapal untuk akun nelayan.'), findsNothing);
+
+    await pilihPeran(tester, 'Pengelola');
+    expect(simpanAktif(), isTrue);
+
+    await pilihPeran(tester, 'Nelayan');
     akun.galat = null;
     await tester.tap(find.text('Coba lagi'));
     await tester.pumpAndSettle();
     expect(find.text('Kapal*'), findsOneWidget);
+    expect(simpanAktif(), isTrue);
   });
 
   testWidgets('aman di layar sempit dengan huruf dibesarkan', (tester) async {
