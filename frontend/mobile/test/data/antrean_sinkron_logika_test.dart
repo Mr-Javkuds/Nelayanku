@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nelayanku/data/database_lokal.dart';
 import 'package:nelayanku/data/tabel_antrean_sinkron.dart';
@@ -169,8 +170,8 @@ void main() {
         ),
         const HasilSinkronOperasi.ditolak(
           'op-2',
-          kodePenolakan: 'INDUK_DITOLAK',
-          pesanPenolakan: 'Operasi sebelumnya ditolak.',
+          kodePenolakan: 'ISIAN_TIDAK_SAH',
+          pesanPenolakan: 'Berat wajib diisi.',
         ),
       ]);
 
@@ -182,6 +183,63 @@ void main() {
 
       final siapKirim = await db.ambilAntreanSiapKirim();
       expect(siapKirim.map((e) => e.idOperasi).toList(), ['op-1-baru']);
+    });
+
+    test('perbaikan induk mengirim ulang turunan INDUK_DITOLAK saja', () async {
+      await tambah('induk', 'lokal-a');
+      await tambah('turunan-1', 'lokal-b', data: '{"berat_x100":7}');
+      await tambah('sebab-lain', 'lokal-c');
+      await tambah('turunan-2', 'lokal-d');
+      const kode = {
+        'induk': 'PELAYARAN_AKTIF_ADA',
+        'turunan-1': 'INDUK_DITOLAK',
+        'sebab-lain': 'STOK_TIDAK_CUKUP',
+        'turunan-2': 'INDUK_DITOLAK',
+      };
+      await db.terapkanHasilSync([
+        for (final MapEntry(:key, :value) in kode.entries)
+          HasilSinkronOperasi.ditolak(
+            key,
+            kodePenolakan: value,
+            pesanPenolakan: 'Ditolak.',
+          ),
+      ]);
+      final sebelum = await db.select(db.antreanSinkron).get();
+
+      // Daftar perbaikan pengguna tidak memuat turunan.
+      expect((await db.ambilAntreanDitolak()).map((e) => e.idOperasi), [
+        'induk',
+        'sebab-lain',
+      ]);
+
+      await db.perbaikiOperasiDitolak(
+        idOperasiLama: 'induk',
+        idOperasiBaru: 'induk-baru',
+        waktuPerubahan: waktuDasar,
+      );
+
+      final siapKirim = await db.ambilAntreanSiapKirim();
+      expect(siapKirim.map((e) => e.idLokal), [
+        'lokal-a',
+        'lokal-b',
+        'lokal-d',
+      ]);
+      expect(siapKirim.first.idOperasi, 'induk-baru');
+      expect(siapKirim.map((e) => e.idOperasi).toSet(), hasLength(3));
+      final turunan = siapKirim[1];
+      expect(turunan.idOperasi, isNot('turunan-1'));
+      // Selain id, status, dan penolakan, semua kolom tetap.
+      expect(
+        turunan,
+        sebelum[1].copyWith(
+          idOperasi: turunan.idOperasi,
+          status: StatusSinkron.menunggu,
+          kodePenolakan: const Value(null),
+          pesanPenolakan: const Value(null),
+        ),
+      );
+      // Penolakan karena sebab lain tidak ikut berubah.
+      expect((await db.ambilAntreanDitolak()).single, sebelum[2]);
     });
 
     test('balasan ditolak untuk operasi yang sudah diterima tidak mengubah statusnya', () async {

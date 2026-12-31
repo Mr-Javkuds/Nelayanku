@@ -64,6 +64,9 @@ class GalatDatabase implements Exception {
   String toString() => 'Terjadi gangguan. Coba lagi nanti.';
 }
 
+/// Kode server untuk operasi yang mengacu data yang ditolak (API-7).
+const _kodeIndukDitolak = 'INDUK_DITOLAK';
+
 /// Satu pelayaran beserta riwayatnya, dari yang terlama.
 typedef PelayaranDanRiwayat = ({
   DataPelayaran pelayaran,
@@ -236,6 +239,7 @@ class DatabaseLokal extends _$DatabaseLokal {
 
   /// Memperbaiki operasi `ditolak` dalam satu transaksi: menghapus baris lama
   /// dan memasukkan operasi baru ber-`id_operasi` baru dengan `id_lokal` sama.
+  /// Turunannya (`INDUK_DITOLAK`) ikut menunggu lagi.
   Future<int> perbaikiOperasiDitolak({
     required String idOperasiLama,
     required String idOperasiBaru,
@@ -258,7 +262,7 @@ class DatabaseLokal extends _$DatabaseLokal {
         antreanSinkron,
       )..where((t) => t.idOperasi.equals(idOperasiLama))).go();
 
-      return into(antreanSinkron).insert(
+      final nomorUrut = await into(antreanSinkron).insert(
         AntreanSinkronCompanion.insert(
           nomorUrut: Value(lama.nomorUrut),
           idOperasi: idOperasiBaru,
@@ -269,8 +273,45 @@ class DatabaseLokal extends _$DatabaseLokal {
           data: Value(data ?? lama.data),
         ),
       );
+      await _gantiIdRiwayat(idOperasiLama, idOperasiBaru);
+      await _kirimUlangTurunan();
+      return nomorUrut;
     });
   }
+
+  /// Mengembalikan semua operasi `INDUK_DITOLAK` ke `menunggu` dengan
+  /// `id_operasi` baru, karena server menjawab id lama dengan penolakan lama.
+  /// `nomor_urut` tetap, jadi induknya selalu terkirim lebih dulu.
+  Future<void> _kirimUlangTurunan() async {
+    final turunan =
+        await (select(antreanSinkron)..where(
+              (t) =>
+                  t.status.equalsValue(StatusSinkron.ditolak) &
+                  t.kodePenolakan.equals(_kodeIndukDitolak),
+            ))
+            .get();
+    for (final item in turunan) {
+      final idBaru = const Uuid().v4();
+      await (update(
+        antreanSinkron,
+      )..where((t) => t.nomorUrut.equals(item.nomorUrut))).write(
+        AntreanSinkronCompanion(
+          idOperasi: Value(idBaru),
+          status: const Value(StatusSinkron.menunggu),
+          kodePenolakan: const Value(null),
+          pesanPenolakan: const Value(null),
+        ),
+      );
+      await _gantiIdRiwayat(item.idOperasi, idBaru);
+    }
+  }
+
+  /// Riwayat status memakai `id_operasi` sebagai `id_lokal`, jadi ikut diganti.
+  /// Operasi tanpa riwayat status tidak mengubah apa pun.
+  Future<void> _gantiIdRiwayat(String idLama, String idBaru) =>
+      (update(riwayat)..where((t) => t.idLokal.equals(idLama))).write(
+        RiwayatCompanion(idLokal: Value(idBaru)),
+      );
 
   /// Dipanggil sebelum mengantre "hapus". Operasi yang ditolak menahan operasi
   /// sesudahnya, padahal datanya akan dihapus dan tidak perlu diperbaiki lagi.
@@ -297,10 +338,17 @@ class DatabaseLokal extends _$DatabaseLokal {
         return !ditolak.any((o) => o.operasi == OperasiSinkron.buat);
       });
 
-  /// Mengembalikan daftar operasi berstatus `ditolak` urut `nomor_urut` naik.
+  /// Mengembalikan operasi `ditolak` yang harus diperbaiki pengguna, urut
+  /// `nomor_urut` naik. `INDUK_DITOLAK` tidak termasuk: dikirim ulang otomatis
+  /// setelah induknya diperbaiki.
   Future<List<ItemAntreanSinkron>> ambilAntreanDitolak() {
     return (select(antreanSinkron)
-          ..where((t) => t.status.equalsValue(StatusSinkron.ditolak))
+          ..where(
+            (t) =>
+                t.status.equalsValue(StatusSinkron.ditolak) &
+                (t.kodePenolakan.isNull() |
+                    t.kodePenolakan.equals(_kodeIndukDitolak).not()),
+          )
           ..orderBy([(t) => OrderingTerm.asc(t.nomorUrut)]))
         .get();
   }

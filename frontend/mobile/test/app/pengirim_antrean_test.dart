@@ -259,8 +259,10 @@ void main() {
 
     expect(klien.kiriman, hasLength(1));
     expect(klien.kiriman.single, hasLength(antrean.length));
-    final ditolak = await db().ambilAntreanDitolak();
+    // Dibaca dari tabel: ambilAntreanDitolak tidak memuat INDUK_DITOLAK.
+    final ditolak = await db().select(db().antreanSinkron).get();
     expect(ditolak, hasLength(antrean.length));
+    expect(ditolak.map((o) => o.status).toSet(), {StatusSinkron.ditolak});
     expect(ditolak.last.kodePenolakan, 'INDUK_DITOLAK');
     expect(ditolak.last.data, antrean.last.data);
     expect(

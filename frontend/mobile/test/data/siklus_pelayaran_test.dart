@@ -310,6 +310,40 @@ void main() {
     expect(jsonDecode(antrean[1].data!)['nama_item'], 'Solar');
   });
 
+  test(
+    'id riwayat ikut berganti saat induk dan turunan dikirim ulang',
+    () async {
+      await buka();
+      await ubah(berlayar, waktu: berangkat);
+      final lama = await antreanPelayaran();
+      await db.terapkanHasilSync([
+        HasilSinkronOperasi.ditolak(
+          lama.first.idOperasi,
+          kodePenolakan: 'PELAYARAN_AKTIF_ADA',
+        ),
+        HasilSinkronOperasi.ditolak(
+          lama.last.idOperasi,
+          kodePenolakan: 'INDUK_DITOLAK',
+        ),
+      ]);
+
+      await db.perbaikiOperasiDitolak(
+        idOperasiLama: lama.first.idOperasi,
+        idOperasiBaru: 'buka-baru',
+        waktuPerubahan: waktuUbah,
+      );
+
+      final baru = await antreanPelayaran();
+      final riwayat = await db.select(db.riwayat).get();
+      expect(baru.first.idOperasi, 'buka-baru');
+      expect(baru.last.idOperasi, isNot(lama.last.idOperasi));
+      expect(riwayat.map((r) => (r.idLokal, r.nilaiBaru)), [
+        (baru.first.idOperasi, 'Persiapan'),
+        (baru.last.idOperasi, 'Berlayar'),
+      ]);
+    },
+  );
+
   test('pantau satu pelayaran ikut berubah beserta riwayatnya', () async {
     expect(
       await db.pantauPelayaran(idLokal: 'tidak-ada', idKapal: 'kapal-1').first,
