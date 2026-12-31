@@ -9,6 +9,7 @@ import 'package:nelayanku/data/database_lokal.dart';
 import 'package:nelayanku/data/database_provider.dart';
 import 'package:nelayanku/data/layanan_checklist_lokal.dart';
 import 'package:nelayanku/data/sesi.dart';
+import 'package:nelayanku/fitur/pelayaran/dialog_batalkan_pelayaran.dart';
 import 'package:nelayanku/fitur/pelayaran/dialog_mulai_berlayar.dart';
 import 'package:nelayanku/fitur/pelayaran/halaman_detail_pelayaran.dart';
 import 'package:ui_kit/ui_kit.dart';
@@ -33,6 +34,7 @@ final _tombolSimpan = find.descendant(
   of: find.byType(DialogMulaiBerlayar),
   matching: _tombolMulai,
 );
+final _tombolBatalkan = find.widgetWithText(Tombol, 'Batalkan pelayaran');
 
 void main() {
   late DatabaseLokal db;
@@ -103,7 +105,6 @@ void main() {
             idLokal: idLokal,
             onKembali: () {},
             onBukaChecklist: () => ditekan.add('Buka checklist'),
-            onBatalkan: aksi('Batalkan'),
             onPerbaruiEstimasi: aksi('Perbarui estimasi'),
             onTutup: aksi('Tutup pelayaran'),
           ),
@@ -134,8 +135,7 @@ void main() {
     expect(find.text('30 Jun 2027, 12.00'), findsOneWidget);
     // Waktu berangkat, waktu pulang aktual, dan catatan masih kosong.
     expect(find.text('–'), findsNWidgets(3));
-    expect(labelTombol(tester), ['Mulai berlayar', 'Batalkan\nBelum tersedia']);
-    expect(tester.widget<Tombol>(find.byType(Tombol).last).onTekan, isNull);
+    expect(labelTombol(tester), ['Mulai berlayar', 'Batalkan']);
 
     expect(find.text('Belum ada checklist'), findsOneWidget);
     for (final tab in [
@@ -270,6 +270,65 @@ void main() {
       findsOneWidget,
     );
     expect((await baca()).status, 'Dibatalkan');
+    await tutup(tester);
+  });
+
+  /// Membuka dialog batalkan, mengisi [alasan], lalu menekan simpan dua kali.
+  Future<void> batalkan(WidgetTester tester, String alasan) async {
+    await tester.tap(find.text('Batalkan'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), alasan);
+    await tester.tap(_tombolBatalkan);
+    await tester.tap(_tombolBatalkan);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('batalkan: alasan kosong atau spasi ditolak', (tester) async {
+    await tampilkan(tester);
+    for (final alasan in ['', '   ']) {
+      await batalkan(tester, alasan);
+      final kolom = tester.widget<IsianTeks>(find.byType(IsianTeks));
+      expect(kolom.galat, 'Alasan pembatalan wajib diisi.');
+      expect((await baca()).status, 'Persiapan');
+      expect(await db.ambilAntreanMenunggu(), isEmpty);
+      await tester.tap(find.text('Kembali'));
+      await tester.pumpAndSettle();
+    }
+    await tutup(tester);
+  });
+
+  testWidgets('batalkan berhasil walau ditekan dua kali', (tester) async {
+    await tampilkan(tester);
+    await batalkan(tester, ' cuaca buruk ');
+
+    expect(find.text('Tersimpan di HP · menunggu sinkron'), findsOneWidget);
+    expect(find.byType(DialogBatalkanPelayaran), findsNothing);
+    expect(
+      find.text('Pelayaran sudah Dibatalkan dan hanya dapat dibaca.'),
+      findsOneWidget,
+    );
+    expect(find.byType(Tombol), findsNothing);
+    final data = await baca();
+    expect(data.status, 'Dibatalkan');
+    expect(data.alasanBatal, 'cuaca buruk');
+    expect(await db.ambilAntreanMenunggu(), hasLength(1));
+    await tutup(tester);
+  });
+
+  testWidgets('batalkan gagal simpan: isian tetap ada', (tester) async {
+    await tampilkan(
+      tester,
+      isi: () => db.customStatement(
+        'CREATE TRIGGER gagal BEFORE UPDATE ON pelayaran '
+        "BEGIN SELECT RAISE(ABORT, 'gagal'); END",
+      ),
+    );
+    await batalkan(tester, 'cuaca buruk');
+
+    expect(find.text('Terjadi gangguan. Coba lagi nanti.'), findsOneWidget);
+    expect(find.text('cuaca buruk'), findsOneWidget);
+    expect(tester.widget<Tombol>(_tombolBatalkan).onTekan, isNotNull);
+    expect((await baca()).status, 'Persiapan');
     await tutup(tester);
   });
 

@@ -9,6 +9,7 @@ import '../../data/database_provider.dart';
 import '../../data/layanan_checklist_lokal.dart';
 import '../../data/tabel_pelayaran.dart';
 import '../catatan/kerangka_catatan.dart';
+import 'dialog_batalkan_pelayaran.dart';
 import 'dialog_mulai_berlayar.dart';
 import 'halaman_pelayaran.dart' show bacaStatus;
 
@@ -41,7 +42,6 @@ class HalamanDetailPelayaran extends ConsumerWidget {
     required this.idLokal,
     required this.onKembali,
     required this.onBukaChecklist,
-    this.onBatalkan,
     this.onPerbaruiEstimasi,
     this.onTutup,
   });
@@ -54,8 +54,7 @@ class HalamanDetailPelayaran extends ConsumerWidget {
   final VoidCallback onBukaChecklist;
 
   /// Bila kosong, tombolnya mati dan bertuliskan "Belum tersedia". Begitu juga
-  /// [onPerbaruiEstimasi] dan [onTutup].
-  final VoidCallback? onBatalkan;
+  /// [onTutup].
   final VoidCallback? onPerbaruiEstimasi;
   final VoidCallback? onTutup;
 
@@ -108,7 +107,14 @@ class HalamanDetailPelayaran extends ConsumerWidget {
   ) => switch (status) {
     StatusPelayaran.persiapan => [
       Tombol(label: 'Mulai berlayar', onTekan: () => _mulaiBerlayar(context)),
-      _tombolLuar('Batalkan', onBatalkan, GayaTombol.teks),
+      Tombol(
+        label: 'Batalkan',
+        gaya: GayaTombol.teks,
+        onTekan: () => showDialog<void>(
+          context: context,
+          builder: (context) => DialogBatalkanPelayaran(idLokal: idLokal),
+        ),
+      ),
     ],
     StatusPelayaran.berlayar => [
       _tombolLuar('Perbarui estimasi', onPerbaruiEstimasi, GayaTombol.kedua),
