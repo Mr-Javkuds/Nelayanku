@@ -1,12 +1,17 @@
+import 'package:domain/domain.dart' show Keuangan;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+import '../../app/peran.dart' show Peran;
 import '../biaya/biaya.dart';
 import '../kapal/kapal.dart' show KapalSaya;
 import '../perawatan/perawatan.dart';
 import '../perbekalan/perbekalan.dart';
 import 'layanan_pantauan_tiruan.dart';
 
+export 'package:domain/domain.dart' show Keuangan;
+
+export '../../app/peran.dart' show Peran;
 export '../biaya/biaya.dart' show CatatanBiaya, KategoriBiaya;
 export '../catatan/catatan.dart';
 export '../kapal/kapal.dart' show KapalSaya, StatusAktif, daftarKapalProvider;
@@ -43,6 +48,9 @@ typedef Pelayaran = ({
 
   /// Tanda administratif dari server, bukan status pelayaran (D09).
   bool terlambat,
+
+  /// Dikirim balik saat mengubah, supaya perubahan orang lain tidak tertimpa.
+  int versi,
 });
 
 typedef HalamanPelayaran = ({
@@ -126,6 +134,7 @@ typedef PerubahanEstimasi = ({
   String? alasan,
   DateTime waktu,
   String pelaku,
+  Peran peranPelaku,
 });
 
 /// Pelayaran di kapal milik Pengelola yang sedang masuk (API-10, API-15).
@@ -140,25 +149,6 @@ abstract interface class LayananPantauan {
   /// Dari yang terlama.
   Future<List<PerubahanEstimasi>> riwayatEstimasi(String idPelayaran);
 }
-
-/// Mengikuti usulan skema `Keuangan`. Semua angka dalam rupiah.
-typedef Keuangan = ({
-  int pendapatan,
-  int biayaOperasional,
-  int biayaPerawatan,
-
-  /// Negatif berarti rugi.
-  int labaRugi,
-
-  /// Tidak mengurangi [labaRugi] (D06).
-  int biayaUmum,
-
-  /// `false` ditampilkan sebagai "sementara".
-  bool isFinal,
-
-  /// Ada penjualan yang totalnya tidak sama dengan jumlah kali harga.
-  bool perluDicek,
-});
 
 /// MENUNGGU INTEGRASI: data yang kontraknya masih usulan di PR #27 dan belum
 /// ada di `develop` (API-6, API-16).

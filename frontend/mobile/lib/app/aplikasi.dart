@@ -14,6 +14,10 @@ class Aplikasi extends ConsumerWidget {
       title: 'NelayanKU',
       debugShowCheckedModeBanner: false,
       theme: temaTerang(),
+      // Kalender dan teks bawaan selalu berbahasa Indonesia.
+      locale: const Locale('id'),
+      supportedLocales: const [Locale('id')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       routerConfig: ref.watch(ruterProvider),
     );
   }

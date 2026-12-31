@@ -1,0 +1,7 @@
+- Tanggal: 2026-12-31
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: feat
+- ID: SRS-F10, SRS-F16, SYS-DATA-2, SYS-DATA-5
+- Perubahan: Perbekalan, penyesuaian stok, dan pembelian disimpan di database lokal beserta antrean sinkron dalam satu transaksi; pembelian tercatat sebagai biaya dan stok ikut berubah; layar perbekalan tidak lagi memakai data tiruan
+- Uji: Lulus (Zamil)

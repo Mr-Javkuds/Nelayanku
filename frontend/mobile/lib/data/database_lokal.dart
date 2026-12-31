@@ -116,6 +116,17 @@ class DatabaseLokal extends _$DatabaseLokal {
         .get();
   }
 
+  /// Memantau jumlah data `menunggu`. Beberapa operasi dengan `id_lokal` sama
+  /// dihitung satu. Nilai baru dikirim setiap kali antrean berubah (SRS-F16).
+  Stream<int> pantauJumlahMenunggu() {
+    final jumlah = antreanSinkron.idLokal.count(distinct: true);
+    return (selectOnly(antreanSinkron)
+          ..addColumns([jumlah])
+          ..where(antreanSinkron.status.equalsValue(StatusSinkron.menunggu)))
+        .map((baris) => baris.read(jumlah)!)
+        .watchSingle();
+  }
+
   /// Mengubah status satu operasi berdasarkan `id_operasi`, termasuk menyimpan
   /// kode dan pesan penolakan bila ditolak server.
   Future<int> ubahStatusAntrean({
@@ -223,6 +234,31 @@ class DatabaseLokal extends _$DatabaseLokal {
       );
     });
   }
+
+  /// Dipanggil sebelum mengantre "hapus". Operasi yang ditolak menahan operasi
+  /// sesudahnya, padahal datanya akan dihapus dan tidak perlu diperbaiki lagi.
+  /// Bila ada yang ditolak, semua operasi data itu yang belum diterima dibuang.
+  /// Mengembalikan `false` bila "buat"-nya ditolak: server belum pernah punya
+  /// datanya, jadi "hapus" tidak perlu dikirim.
+  Future<bool> bersihkanAntreanSebelumHapus(String idLokal) =>
+      transaction(() async {
+        final ditolak =
+            await (select(antreanSinkron)..where(
+                  (t) =>
+                      t.idLokal.equals(idLokal) &
+                      t.status.equalsValue(StatusSinkron.ditolak),
+                ))
+                .get();
+        if (ditolak.isEmpty) return true;
+
+        await (delete(antreanSinkron)..where(
+              (t) =>
+                  t.idLokal.equals(idLokal) &
+                  t.status.equalsValue(StatusSinkron.diterima).not(),
+            ))
+            .go();
+        return !ditolak.any((o) => o.operasi == OperasiSinkron.buat);
+      });
 
   /// Mengembalikan daftar operasi berstatus `ditolak` urut `nomor_urut` naik.
   Future<List<ItemAntreanSinkron>> ambilAntreanDitolak() {
