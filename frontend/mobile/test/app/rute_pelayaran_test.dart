@@ -7,9 +7,11 @@ import 'package:nelayanku/app/rute.dart';
 import 'package:nelayanku/app/sesi_provider.dart';
 import 'package:nelayanku/data/database_provider.dart';
 import 'package:nelayanku/data/sesi.dart';
+import 'package:nelayanku/fitur/hasil/hasil.dart';
 import 'package:nelayanku/fitur/pelayaran/dialog_mulai_berlayar.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+import '../fitur/biaya/bantuan_biaya.dart' show kolom, pilih;
 import '../fitur/pelayaran/bantuan_pelayaran.dart';
 
 void main() {
@@ -43,15 +45,18 @@ void main() {
 
   Finder judul(String teks) => find.widgetWithText(BarAtas, teks);
 
-  testWidgets('dari tab Pelayaran sampai Selesai', (tester) async {
+  // Memakai database sungguhan di memori, tanpa layanan tiruan.
+  testWidgets('alur penuh dari buka pelayaran sampai Selesai', (tester) async {
     final wadah = await buka(tester, Peran.nelayan, '/nelayan/beranda');
     await tekan(tester, find.text('Pelayaran'));
 
     // Buka pelayaran, lalu kembali ke daftar.
     await tekan(tester, find.text('Buka pelayaran'));
-    final kolom = tester.widgetList<IsianTanggal>(find.byType(IsianTanggal));
-    kolom.first.onPilih(DateTime(2027, 1, 5));
-    kolom.last.onPilih(DateTime(2027, 6, 30, 12));
+    final isianTanggal = tester.widgetList<IsianTanggal>(
+      find.byType(IsianTanggal),
+    );
+    isianTanggal.first.onPilih(DateTime(2027, 1, 5));
+    isianTanggal.last.onPilih(DateTime(2027, 6, 30, 12));
     await tekan(tester, find.widgetWithText(Tombol, 'Buka pelayaran'));
     expect(judul('Pelayaran'), findsOneWidget);
 
@@ -84,17 +89,36 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
-    // NEL-11 dibuka dari detail, lalu kembali ke detail.
+    // Jenis ikan ditambah lewat layanan, lalu NEL-11 dibuka dari detail.
+    await wadah.read(layananHasilProvider).tambahJenis(nama: 'Tongkol');
     await tekan(tester, find.text('Tangkapan & Penjualan'));
     await tekan(tester, find.text('Catat tangkapan & penjualan'));
     expect(judul('Tangkapan & Penjualan'), findsOneWidget);
+    await pilih(tester, 'Pilih jenis ikan', 'Tongkol');
+    await tester.enterText(kolom('Berat (kg)'), '1200');
+    await tekan(tester, find.text('Catat tangkapan'));
+    await tekan(tester, find.text('Penjualan'));
+    await pilih(tester, 'Pilih jenis ikan', 'Tongkol');
+    await tester.enterText(kolom('Lokasi/pelabuhan'), 'Ambon');
+    await tester.enterText(kolom('Jumlah (kg)'), '500');
+    await tester.enterText(kolom('Harga/kg (Rp)'), '22000');
+    await tekan(tester, find.text('Catat penjualan'));
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    // Catatan baru langsung tampil di tab detail.
     await tekan(tester, find.byTooltip('Kembali'));
     expect(find.text('Informasi pelayaran'), findsOneWidget);
+    expect(find.text('Tongkol 1.200 kg'), findsOneWidget);
+    expect(find.text('Tongkol 500 kg'), findsOneWidget);
 
     // Tutup pelayaran dari detail, lalu kembali ke detail yang hanya-baca.
     final tutup = find.widgetWithText(Tombol, 'Tutup pelayaran');
     await tekan(tester, tutup);
     expect(judul('Tutup pelayaran'), findsOneWidget);
+    expect(find.text('700 kg'), findsOneWidget);
+    // Pendapatan dan laba, karena belum ada biaya.
+    expect(find.text('Rp11.000.000'), findsNWidgets(2));
     tester
         .widget<IsianTanggal>(find.byType(IsianTanggal))
         .onPilih(DateTime.now());
