@@ -2,3 +2,4 @@
 library;
 
 export 'src/laba_rugi.dart';
+export 'src/pelayaran.dart';
