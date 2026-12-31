@@ -70,6 +70,18 @@ typedef PelayaranDanRiwayat = ({
   List<DataRiwayat> riwayat,
 });
 
+/// Item checklist yang langsung ada di setiap pelayaran baru (NEL-08).
+const _checklistBawaan = [
+  ('Solar', 'BBM'),
+  ('Es balok', 'Es/Freezer'),
+  ('Beras', 'Makanan'),
+  ('Jaring', 'Alat tangkap'),
+  ('Pelampung', 'Keselamatan'),
+  ('Radio', 'Keselamatan'),
+  ('Kotak P3K', 'Obat'),
+  ('Filter oli', 'Suku cadang'),
+];
+
 /// Basis data SQLite lokal aplikasi mobile (Drift).
 @DriftDatabase(
   tables: [
@@ -354,8 +366,43 @@ class DatabaseLokal extends _$DatabaseLokal {
         'catatan': catatan,
       },
     );
+    await _isiChecklistBawaan(idLokal, waktuPerubahan);
     return null;
   });
+
+  /// Dipanggil di dalam transaksi buka pelayaran, setelah antrean
+  /// pelayarannya, supaya server menerima induknya lebih dulu.
+  Future<void> _isiChecklistBawaan(
+    String idLokalPelayaran,
+    DateTime waktuPerubahan,
+  ) async {
+    for (final (nama, kategori) in _checklistBawaan) {
+      final idLokal = const Uuid().v4();
+      await into(checklist).insert(
+        ChecklistCompanion.insert(
+          idLokal: idLokal,
+          idLokalPelayaran: idLokalPelayaran,
+          namaItem: nama,
+          kategori: kategori,
+          status: NilaiStatusChecklist.belumSiap,
+        ),
+      );
+      await tambahAntreanSinkron(
+        idOperasi: const Uuid().v4(),
+        entitas: EntitasSinkron.checklist,
+        operasi: OperasiSinkron.buat,
+        idLokal: idLokal,
+        waktuPerubahan: waktuPerubahan,
+        data: jsonEncode({
+          'id_lokal_pelayaran': idLokalPelayaran,
+          'nama_item': nama,
+          'kategori': kategori,
+          'status': NilaiStatusChecklist.belumSiap,
+          'alasan_pengecualian': null,
+        }),
+      );
+    }
+  }
 
   /// Mulai berlayar, tutup, atau batalkan (SRS-F03, D02, D04, N06).
   ///
@@ -400,6 +447,7 @@ class DatabaseLokal extends _$DatabaseLokal {
       dari: StatusPelayaran.values.firstWhere((s) => s.teks == lama.status),
       ke: statusBaru,
       itemBelumSiap: itemBelumSiap,
+      sekarang: waktuPerubahan,
       alasan: alasan,
       waktuBerangkat: berlayar ? waktuMenit : lama.waktuBerangkat,
       waktuPulang: waktuMenit,

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:domain/domain.dart';
+import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nelayanku/app/peran.dart';
 import 'package:nelayanku/data/database_lokal.dart';
@@ -13,7 +14,7 @@ const dibatalkan = StatusPelayaran.dibatalkan;
 
 void main() {
   late DatabaseLokal db;
-  final waktuUbah = DateTime.utc(2027, 1, 5, 6, 0, 12, 345);
+  final waktuUbah = DateTime.utc(2027, 6, 30, 6, 0, 12, 345);
   final berangkat = DateTime.utc(2027, 1, 5, 22, 10);
   final pulang = DateTime.utc(2027, 6, 29, 3, 30);
   final sesi = Sesi(
@@ -42,14 +43,26 @@ void main() {
     StatusPelayaran ke, {
     DateTime? waktu,
     String? alasan,
-  }) async => db.ubahStatusPelayaran(
-    idLokalPelayaran: (await db.select(db.pelayaran).get()).last.idLokal,
-    statusBaru: ke,
-    waktuPerubahan: waktuUbah,
-    sesi: sesi,
-    waktu: waktu,
-    alasan: alasan,
-  );
+  }) async {
+    // Item bawaan ditandai siap; D04 diuji di layanan_checklist_lokal_test.
+    await db
+        .update(db.checklist)
+        .write(const ChecklistCompanion(status: Value('Siap')));
+    return db.ubahStatusPelayaran(
+      idLokalPelayaran: (await db.select(db.pelayaran).get()).last.idLokal,
+      statusBaru: ke,
+      waktuPerubahan: waktuUbah,
+      sesi: sesi,
+      waktu: waktu,
+      alasan: alasan,
+    );
+  }
+
+  /// Antrean tanpa item checklist.
+  Future<List<ItemAntreanSinkron>> antreanPelayaran() async => [
+    for (final a in await db.ambilAntreanMenunggu())
+      if (a.entitas == EntitasSinkron.pelayaran) a,
+  ];
 
   /// Isi ketiga tabel, untuk memastikan penolakan tidak mengubah apa pun.
   Future<List<Object>> isiTabel() async => [
@@ -123,7 +136,7 @@ void main() {
       expect((r.waktuPerubahan, r.sumber), (waktuUbah, 'offline'));
     }
 
-    final antrean = await db.ambilAntreanMenunggu();
+    final antrean = await antreanPelayaran();
     final pelayaran = await db.select(db.pelayaran).getSingle();
     final id = {pelayaran.idLokal, ...antrean.map((a) => a.idOperasi)};
     expect(id, hasLength(4));
@@ -162,7 +175,7 @@ void main() {
 
     final p = await db.select(db.pelayaran).getSingle();
     expect((p.status, p.alasanBatal), ('Dibatalkan', 'Cuaca buruk'));
-    final antrean = await db.ambilAntreanMenunggu();
+    final antrean = await antreanPelayaran();
     expect(jsonDecode(antrean.last.data!), {
       'status_baru': 'Dibatalkan',
       'alasan': 'Cuaca buruk',
@@ -178,7 +191,7 @@ void main() {
 
     final p = await db.select(db.pelayaran).getSingle();
     expect((p.waktuBerangkat, p.waktuPulangAktual), (berangkat, berangkat));
-    final antrean = await db.ambilAntreanMenunggu();
+    final antrean = await antreanPelayaran();
     for (final a in antrean.skip(1)) {
       expect(jsonDecode(a.data!)['waktu'], '2027-01-05T22:10:00.000Z');
       expect(a.waktuPerubahan, waktuUbah);
@@ -248,6 +261,30 @@ void main() {
       '2027-01-01',
     ]);
     expect(await db.pantauDaftarPelayaran('kapal-2').first, isEmpty);
+  });
+
+  test('pelayaran baru berisi 8 item Belum siap yang ikut diantre', () async {
+    await buka();
+
+    final item = await db.select(db.checklist).get();
+    expect(item.map((i) => i.namaItem), [
+      'Solar',
+      'Es balok',
+      'Beras',
+      'Jaring',
+      'Pelampung',
+      'Radio',
+      'Kotak P3K',
+      'Filter oli',
+    ]);
+    expect(item.map((i) => i.status).toSet(), {'Belum siap'});
+    final antrean = await db.ambilAntreanMenunggu();
+    expect(antrean.map((a) => a.entitas), [
+      EntitasSinkron.pelayaran,
+      for (var i = 0; i < 8; i++) EntitasSinkron.checklist,
+    ]);
+    expect(antrean.skip(1).map((a) => a.idLokal), item.map((i) => i.idLokal));
+    expect(jsonDecode(antrean[1].data!)['nama_item'], 'Solar');
   });
 
   test('pantau satu pelayaran ikut berubah beserta riwayatnya', () async {

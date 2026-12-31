@@ -60,6 +60,7 @@ Penolakan? periksaUbahStatus({
   required StatusPelayaran dari,
   required StatusPelayaran ke,
   required int itemBelumSiap,
+  required DateTime sekarang,
   String? alasan,
   DateTime? waktuBerangkat,
   DateTime? waktuPulang,
@@ -90,6 +91,9 @@ Penolakan? periksaUbahStatus({
     return _isianSalah('Waktu berangkat wajib diisi.');
   }
   if (ke == StatusPelayaran.berlayar) {
+    if (_lewatSekarang(waktuBerangkat, sekarang)) {
+      return _isianSalah('Waktu tidak boleh lebih dari waktu sekarang.');
+    }
     if (itemBelumSiap > 0) {
       return Penolakan(
         'CHECKLIST_BELUM_SIAP',
@@ -103,6 +107,9 @@ Penolakan? periksaUbahStatus({
   if (waktuPulang == null) {
     return _isianSalah('Waktu pulang aktual wajib diisi.');
   }
+  if (_lewatSekarang(waktuPulang, sekarang)) {
+    return _isianSalah('Waktu tidak boleh lebih dari waktu sekarang.');
+  }
   // Layar hanya menampilkan menit, jadi detik tidak ikut dibandingkan.
   if (_keMenit(waktuPulang).isBefore(_keMenit(waktuBerangkat))) {
     return _isianSalah(
@@ -114,6 +121,9 @@ Penolakan? periksaUbahStatus({
 
 DateTime _keMenit(DateTime waktu) =>
     waktu.copyWith(second: 0, millisecond: 0, microsecond: 0);
+
+bool _lewatSekarang(DateTime waktu, DateTime sekarang) =>
+    _keMenit(waktu).isAfter(_keMenit(sekarang));
 
 Penolakan _isianSalah(String pesan) => Penolakan('ISIAN_TIDAK_SAH', pesan);
 

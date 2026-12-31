@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+import '../../app/lencana_antrean.dart';
 import '../../app/sesi_provider.dart';
 import '../../data/database_lokal.dart';
 import '../../data/database_provider.dart';
@@ -26,12 +27,16 @@ class HalamanPelayaran extends ConsumerWidget {
     super.key,
     required this.onPilihTab,
     required this.onBukaPelayaran,
+    required this.onBukaDetail,
   });
 
   final ValueChanged<int> onPilihTab;
 
   /// Membuka formulir pelayaran baru.
   final VoidCallback onBukaPelayaran;
+
+  /// Dipanggil dengan `id_lokal` pelayaran yang ditekan.
+  final ValueChanged<String> onBukaDetail;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -42,10 +47,14 @@ class HalamanPelayaran extends ConsumerWidget {
       AsyncData(:final value) => value,
       _ => null,
     };
+    // Sudah masuk, tetapi akunnya belum ditautkan ke kapal.
+    final tanpaKapal = ref.watch(
+      sesiProvider.select((s) => s != null && s.idKapal == null),
+    );
     final bolehBuka = daftar != null && !daftar.any((p) => bacaStatus(p).aktif);
 
     return Scaffold(
-      appBar: const BarAtas(judul: 'Pelayaran'),
+      appBar: const BarAtas(judul: 'Pelayaran', kanan: [LencanaAntrean()]),
       body: ListView(
         // Ruang bawah supaya kartu terakhir tidak tertutup tombol.
         padding: const EdgeInsets.fromLTRB(
@@ -55,7 +64,11 @@ class HalamanPelayaran extends ConsumerWidget {
           96,
         ),
         children: [
-          if (daftar == null)
+          if (tanpaKapal)
+            const KeadaanKosong(
+              judul: 'Akun belum dapat digunakan. Hubungi Admin.',
+            )
+          else if (daftar == null)
             KeadaanBelumDimuat(
               hasil,
               onCobaLagi: () => ref.invalidate(daftarPelayaranProvider),
@@ -66,7 +79,10 @@ class HalamanPelayaran extends ConsumerWidget {
             for (final pelayaran in daftar)
               Padding(
                 padding: const EdgeInsets.only(bottom: Jarak.md),
-                child: _KartuPelayaran(pelayaran),
+                child: _KartuPelayaran(
+                  pelayaran,
+                  onTekan: () => onBukaDetail(pelayaran.idLokal),
+                ),
               ),
         ],
       ),
@@ -92,9 +108,10 @@ StatusPelayaran bacaStatus(DataPelayaran pelayaran) =>
     StatusPelayaran.values.firstWhere((s) => s.teks == pelayaran.status);
 
 class _KartuPelayaran extends StatelessWidget {
-  const _KartuPelayaran(this.pelayaran);
+  const _KartuPelayaran(this.pelayaran, {required this.onTekan});
 
   final DataPelayaran pelayaran;
+  final VoidCallback onTekan;
 
   @override
   Widget build(BuildContext context) {
@@ -104,6 +121,7 @@ class _KartuPelayaran extends StatelessWidget {
     final pulang = pelayaran.waktuPulangAktual?.toLocal();
 
     return Kartu(
+      onTekan: onTekan,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Jarak.sm,

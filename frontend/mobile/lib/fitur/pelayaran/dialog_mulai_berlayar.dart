@@ -59,29 +59,32 @@ class _DialogMulaiBerlayarState extends ConsumerState<DialogMulaiBerlayar>
   Widget build(BuildContext context) {
     final galat = galatUmum;
 
-    return DialogKonfirmasi(
-      judul: 'Mulai berlayar',
-      isi: 'Setelah berlayar, checklist hanya dapat dibaca.',
-      labelSetuju: 'Mulai berlayar',
-      onSetuju: menyimpan ? null : _simpan,
-      onBatal: () => Navigator.pop(context),
-      tambahan: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: Jarak.md,
-        children: [
-          IsianTanggal(
-            label: 'Waktu berangkat',
-            wajib: true,
-            denganJam: true,
-            nilai: _waktu,
-            // Pemilih tanggal wajib punya batas, jadi dibuat sangat longgar.
-            palingAwal: DateTime(2000),
-            palingAkhir: DateTime(2100, 12, 31),
-            aktif: !menyimpan,
-            onPilih: (waktu) => setState(() => _waktu = waktu),
-          ),
-          if (galat != null) PesanGalat(galat),
-        ],
+    // Tidak bisa ditutup selama menyimpan, supaya hasilnya tidak terlewat.
+    return PopScope(
+      canPop: !menyimpan,
+      child: DialogKonfirmasi(
+        judul: 'Mulai berlayar',
+        isi: 'Setelah berlayar, checklist hanya dapat dibaca.',
+        labelSetuju: 'Mulai berlayar',
+        onSetuju: menyimpan ? null : _simpan,
+        onBatal: menyimpan ? null : () => Navigator.pop(context),
+        tambahan: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Jarak.md,
+          children: [
+            IsianTanggal(
+              label: 'Waktu berangkat',
+              wajib: true,
+              denganJam: true,
+              nilai: _waktu,
+              palingAwal: DateTime(2000),
+              palingAkhir: DateTime.now(),
+              aktif: !menyimpan,
+              onPilih: (waktu) => setState(() => _waktu = waktu),
+            ),
+            if (galat != null) PesanGalat(galat),
+          ],
+        ),
       ),
     );
   }

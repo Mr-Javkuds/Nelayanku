@@ -2,6 +2,7 @@ import 'package:domain/domain.dart' show Keuangan;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+import '../../app/peran.dart' show Peran;
 import '../biaya/biaya.dart';
 import '../kapal/kapal.dart' show KapalSaya;
 import '../perawatan/perawatan.dart';
@@ -10,6 +11,7 @@ import 'layanan_pantauan_tiruan.dart';
 
 export 'package:domain/domain.dart' show Keuangan;
 
+export '../../app/peran.dart' show Peran;
 export '../biaya/biaya.dart' show CatatanBiaya, KategoriBiaya;
 export '../catatan/catatan.dart';
 export '../kapal/kapal.dart' show KapalSaya, StatusAktif, daftarKapalProvider;
@@ -46,6 +48,9 @@ typedef Pelayaran = ({
 
   /// Tanda administratif dari server, bukan status pelayaran (D09).
   bool terlambat,
+
+  /// Dikirim balik saat mengubah, supaya perubahan orang lain tidak tertimpa.
+  int versi,
 });
 
 typedef HalamanPelayaran = ({
@@ -129,6 +134,7 @@ typedef PerubahanEstimasi = ({
   String? alasan,
   DateTime waktu,
   String pelaku,
+  Peran peranPelaku,
 });
 
 /// Pelayaran di kapal milik Pengelola yang sedang masuk (API-10, API-15).

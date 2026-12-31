@@ -3,36 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
-import '../../app/sesi_provider.dart';
+import '../../app/lencana_antrean.dart';
 import '../../data/database_lokal.dart';
-import '../../data/database_provider.dart';
-import '../../data/layanan_checklist_lokal.dart';
 import '../../data/tabel_pelayaran.dart';
 import '../catatan/kerangka_catatan.dart';
+import '../checklist/checklist.dart';
+import 'dialog_batalkan_pelayaran.dart';
 import 'dialog_mulai_berlayar.dart';
 import 'halaman_pelayaran.dart' show bacaStatus;
-
-// `retry` dimatikan di kedua penyedia supaya galat langsung tampil.
-
-/// Satu pelayaran milik kapal di sesi. `null` bila tidak ada atau milik kapal
-/// lain.
-final _pelayaranProvider = StreamProvider.autoDispose
-    .family<PelayaranDanRiwayat?, String>((ref, idLokal) {
-      final idKapal = ref.watch(sesiProvider.select((s) => s?.idKapal));
-      if (idKapal == null) return const Stream.empty();
-      return ref
-          .watch(databaseLokalProvider)
-          .pantauPelayaran(idLokal: idLokal, idKapal: idKapal);
-    }, retry: (_, _) => null);
-
-/// Item checklist satu pelayaran.
-final _checklistProvider = StreamProvider.autoDispose
-    .family<List<DataChecklist>, String>((ref, idLokal) {
-      final idKapal = ref.watch(sesiProvider.select((s) => s?.idKapal));
-      if (idKapal == null) return const Stream.empty();
-      final db = ref.watch(databaseLokalProvider);
-      return LayananChecklistLokal(db, idKapal).pantau(idLokal);
-    }, retry: (_, _) => null);
 
 /// Detail pelayaran dan tombol ubah status (NEL-05).
 class HalamanDetailPelayaran extends ConsumerWidget {
@@ -41,7 +19,6 @@ class HalamanDetailPelayaran extends ConsumerWidget {
     required this.idLokal,
     required this.onKembali,
     required this.onBukaChecklist,
-    this.onBatalkan,
     this.onPerbaruiEstimasi,
     this.onTutup,
   });
@@ -54,17 +31,16 @@ class HalamanDetailPelayaran extends ConsumerWidget {
   final VoidCallback onBukaChecklist;
 
   /// Bila kosong, tombolnya mati dan bertuliskan "Belum tersedia". Begitu juga
-  /// [onPerbaruiEstimasi] dan [onTutup].
-  final VoidCallback? onBatalkan;
+  /// [onTutup].
   final VoidCallback? onPerbaruiEstimasi;
   final VoidCallback? onTutup;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final hasil = ref.watch(_pelayaranProvider(idLokal));
+    final hasil = ref.watch(pelayaranChecklistProvider(idLokal));
     // Bukan `hasil.value`, yang masih memuat data akun lama saat akun berganti.
     final pelayaran = switch (hasil) {
-      AsyncData(:final value) => value?.pelayaran,
+      AsyncData(:final value) => value,
       _ => null,
     };
 
@@ -74,6 +50,7 @@ class HalamanDetailPelayaran extends ConsumerWidget {
             ? 'Detail pelayaran'
             : pelayaran.kode ?? 'Pelayaran baru (belum sinkron)',
         onKembali: onKembali,
+        kanan: const [LencanaAntrean()],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
@@ -86,20 +63,54 @@ class HalamanDetailPelayaran extends ConsumerWidget {
             // Bila datanya `null`, tulisannya "Data tidak ditemukan."
             ? KeadaanBelumDimuat(
                 hasil,
-                onCobaLagi: () => ref.invalidate(_pelayaranProvider(idLokal)),
+                onCobaLagi: () =>
+                    ref.invalidate(pelayaranChecklistProvider(idLokal)),
               )
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: Jarak.lg,
                 children: [
-                  _Ringkasan(pelayaran),
+                  ..._ringkasan(pelayaran),
                   ..._aksi(context, bacaStatus(pelayaran)),
-                  _TabDetail(idLokal),
+                  _TabDetail(idLokal, onBukaChecklist: onBukaChecklist),
                 ],
               ),
       ),
     );
   }
+
+  /// Status dan informasi pelayaran.
+  List<Widget> _ringkasan(DataPelayaran pelayaran) => [
+    Wrap(
+      spacing: Jarak.sm,
+      runSpacing: Jarak.xs,
+      children: [
+        // Nama nilai TandaStatus sama dengan StatusPelayaran.
+        ChipStatus(TandaStatus.values.byName(bacaStatus(pelayaran).name)),
+        if (pelayaran.denganPengecualian)
+          const ChipLabel('dengan pengecualian', nada: NadaLabel.peringatan),
+      ],
+    ),
+    KartuRekap(
+      judul: 'Informasi pelayaran',
+      baris: [
+        (
+          label: 'Rencana berangkat',
+          nilai: formatTanggal(DateTime.parse(pelayaran.tglRencanaBerangkat)),
+        ),
+        (label: 'Waktu berangkat', nilai: _waktu(pelayaran.waktuBerangkat)),
+        (label: 'Estimasi pulang', nilai: _waktu(pelayaran.estimasiPulang)),
+        (
+          label: 'Waktu pulang aktual',
+          nilai: _waktu(pelayaran.waktuPulangAktual),
+        ),
+        (label: 'Catatan', nilai: pelayaran.catatan ?? '–'),
+      ],
+    ),
+  ];
+
+  static String _waktu(DateTime? waktu) =>
+      waktu == null ? '–' : formatTanggalJam(waktu.toLocal());
 
   /// Tombol sesuai status, atau pesan hanya-baca bila sudah ditutup.
   List<Widget> _aksi(
@@ -108,7 +119,14 @@ class HalamanDetailPelayaran extends ConsumerWidget {
   ) => switch (status) {
     StatusPelayaran.persiapan => [
       Tombol(label: 'Mulai berlayar', onTekan: () => _mulaiBerlayar(context)),
-      _tombolLuar('Batalkan', onBatalkan, GayaTombol.teks),
+      Tombol(
+        label: 'Batalkan',
+        gaya: GayaTombol.teks,
+        onTekan: () => showDialog<void>(
+          context: context,
+          builder: (context) => DialogBatalkanPelayaran(idLokal: idLokal),
+        ),
+      ),
     ],
     StatusPelayaran.berlayar => [
       _tombolLuar('Perbarui estimasi', onPerbaruiEstimasi, GayaTombol.kedua),
@@ -144,59 +162,12 @@ class HalamanDetailPelayaran extends ConsumerWidget {
   }
 }
 
-/// Status dan informasi pelayaran.
-class _Ringkasan extends StatelessWidget {
-  const _Ringkasan(this.pelayaran);
-
-  final DataPelayaran pelayaran;
-
-  @override
-  Widget build(BuildContext context) {
-    final rencana = DateTime.parse(pelayaran.tglRencanaBerangkat);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: Jarak.lg,
-      children: [
-        Wrap(
-          spacing: Jarak.sm,
-          runSpacing: Jarak.xs,
-          children: [
-            // Nama nilai TandaStatus sama dengan StatusPelayaran.
-            ChipStatus(TandaStatus.values.byName(bacaStatus(pelayaran).name)),
-            if (pelayaran.denganPengecualian)
-              const ChipLabel(
-                'dengan pengecualian',
-                nada: NadaLabel.peringatan,
-              ),
-          ],
-        ),
-        KartuRekap(
-          judul: 'Informasi pelayaran',
-          baris: [
-            (label: 'Rencana berangkat', nilai: formatTanggal(rencana)),
-            (label: 'Waktu berangkat', nilai: _waktu(pelayaran.waktuBerangkat)),
-            (label: 'Estimasi pulang', nilai: _waktu(pelayaran.estimasiPulang)),
-            (
-              label: 'Waktu pulang aktual',
-              nilai: _waktu(pelayaran.waktuPulangAktual),
-            ),
-            (label: 'Catatan', nilai: pelayaran.catatan ?? '–'),
-          ],
-        ),
-      ],
-    );
-  }
-
-  static String _waktu(DateTime? waktu) =>
-      waktu == null ? '–' : formatTanggalJam(waktu.toLocal());
-}
-
 /// Enam tab detail. Baru tab Checklist yang ada isinya.
 class _TabDetail extends StatefulWidget {
-  const _TabDetail(this.idLokal);
+  const _TabDetail(this.idLokal, {required this.onBukaChecklist});
 
   final String idLokal;
+  final VoidCallback onBukaChecklist;
 
   @override
   State<_TabDetail> createState() => _TabDetailState();
@@ -225,9 +196,14 @@ class _TabDetailState extends State<_TabDetail> {
           aktif: _aktif,
           onPilih: (urutan) => setState(() => _aktif = urutan),
         ),
-        if (_aktif == 0)
-          _DaftarChecklist(widget.idLokal)
-        else
+        if (_aktif == 0) ...[
+          _DaftarChecklist(widget.idLokal),
+          Tombol(
+            label: 'Buka checklist',
+            gaya: GayaTombol.kedua,
+            onTekan: widget.onBukaChecklist,
+          ),
+        ] else
           const KeadaanKosong(judul: 'Belum tersedia'),
       ],
     );
@@ -242,11 +218,11 @@ class _DaftarChecklist extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final hasil = ref.watch(_checklistProvider(idLokal));
+    final hasil = ref.watch(itemChecklistProvider(idLokal));
     if (hasil is! AsyncData<List<DataChecklist>>) {
       return KeadaanBelumDimuat(
         hasil,
-        onCobaLagi: () => ref.invalidate(_checklistProvider(idLokal)),
+        onCobaLagi: () => ref.invalidate(itemChecklistProvider(idLokal)),
       );
     }
     if (hasil.value.isEmpty) {
