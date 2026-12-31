@@ -4,4 +4,4 @@
 - Jenis: feat
 - ID: NEL-CAT, SRS-F07, SRS-F10
 - Perubahan: Menu di tab Catatan dan rute perbekalan, pembelian, perawatan, serta biaya; Checklist dan Persinggahan tampil "Belum tersedia"
-- Uji: Belum
+- Uji: Lulus tes dan analisis (Zamil)
