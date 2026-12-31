@@ -7,6 +7,7 @@ import '../fitur/biaya/halaman_biaya.dart';
 import '../fitur/biaya/halaman_form_biaya.dart';
 import '../fitur/checklist/halaman_checklist.dart';
 import '../fitur/hasil/halaman_hasil.dart';
+import '../fitur/hasil/lembar_jenis_ikan.dart';
 import '../fitur/kapal/halaman_kapal.dart';
 import '../fitur/kapal/halaman_profil_kapal.dart';
 import '../fitur/laba_rugi/halaman_laba_rugi.dart';
@@ -80,6 +81,7 @@ final ruterProvider = Provider<GoRouter>((ref) {
           onPilihTab: (i) => _bukaTabNelayan(context, i),
           // Hanya ada bila dibuka dari detail pelayaran.
           onKembali: context.canPop() ? context.pop : null,
+          onJenisBaru: tampilkanJenisIkanBaru,
         ),
       ),
       ..._ruteCatatan(),

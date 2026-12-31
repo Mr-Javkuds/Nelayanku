@@ -7,7 +7,6 @@ import 'package:nelayanku/app/rute.dart';
 import 'package:nelayanku/app/sesi_provider.dart';
 import 'package:nelayanku/data/database_provider.dart';
 import 'package:nelayanku/data/sesi.dart';
-import 'package:nelayanku/fitur/hasil/hasil.dart';
 import 'package:nelayanku/fitur/pelayaran/dialog_mulai_berlayar.dart';
 import 'package:ui_kit/ui_kit.dart';
 
@@ -89,12 +88,14 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
-    // Jenis ikan ditambah lewat layanan, lalu NEL-11 dibuka dari detail.
-    await wadah.read(layananHasilProvider).tambahJenis(nama: 'Tongkol');
+    // NEL-11 dibuka dari detail, lalu jenis ikan ditambah lewat lembar NEL-12.
     await tekan(tester, find.text('Tangkapan & Penjualan'));
     await tekan(tester, find.text('Catat tangkapan & penjualan'));
     expect(judul('Tangkapan & Penjualan'), findsOneWidget);
-    await pilih(tester, 'Pilih jenis ikan', 'Tongkol');
+    await tekan(tester, find.text('baru'));
+    await tester.enterText(kolom('Nama ikan'), 'Tongkol');
+    await tekan(tester, find.text('Tambah jenis ikan'));
+    expect(find.text('Stok tersedia – Tongkol'), findsOneWidget);
     await tester.enterText(kolom('Berat (kg)'), '1200');
     await tekan(tester, find.text('Catat tangkapan'));
     await tekan(tester, find.text('Penjualan'));
