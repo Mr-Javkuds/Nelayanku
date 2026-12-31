@@ -31,6 +31,7 @@ class _SesiPalsu extends SesiNotifier {
 
 final _tombolBuka = find.byType(FloatingActionButton);
 final _tombolSimpan = find.widgetWithText(Tombol, 'Buka pelayaran');
+const _gangguan = 'Terjadi gangguan. Coba lagi nanti.';
 
 void main() {
   late DatabaseLokal db;
@@ -56,6 +57,9 @@ void main() {
         waktu: waktu,
         alasan: 'cuaca buruk',
       );
+
+  /// Menghapus tabelnya supaya baca dan simpan benar-benar gagal.
+  Future<void> rusakkan() => db.customStatement('DROP TABLE pelayaran');
 
   /// Membuka daftar. Tombol "Buka pelayaran" membuka formulir di atasnya.
   Future<ProviderContainer> tampilkan(
@@ -108,13 +112,17 @@ void main() {
   }
 
   /// Mengisi kedua tanggal langsung lewat kolomnya, tanpa membuka kalender.
-  Future<void> isiFormulir(WidgetTester tester, DateTime estimasi) async {
+  Future<void> isiFormulir(
+    WidgetTester tester,
+    DateTime estimasi, {
+    String catatan = 'Bawa es tambahan',
+  }) async {
     await tester.tap(_tombolBuka);
     await tester.pumpAndSettle();
     final kolom = tester.widgetList<IsianTanggal>(find.byType(IsianTanggal));
     kolom.first.onPilih(DateTime(2027, 1, 5));
     kolom.last.onPilih(estimasi);
-    await tester.enterText(find.byType(TextField), 'Bawa es tambahan');
+    await tester.enterText(find.byType(TextField), catatan);
     await tester.pump();
   }
 
@@ -154,6 +162,35 @@ void main() {
     await tutup(tester, wadah);
   });
 
+  testWidgets('tombol tersembunyi saat Berlayar', (tester) async {
+    final wadah = await tampilkan(
+      tester,
+      isi: () async {
+        await buka();
+        await ubah(StatusPelayaran.berlayar, waktu: DateTime(2027, 1, 5, 5));
+      },
+    );
+    expect(find.text('Berlayar'), findsOneWidget);
+    expect(find.text('hanya-baca'), findsNothing);
+    expect(_tombolBuka, findsNothing);
+    await tutup(tester, wadah);
+  });
+
+  testWidgets('database gagal dibaca langsung menampilkan coba lagi', (
+    tester,
+  ) async {
+    final wadah = await tampilkan(tester, isi: rusakkan);
+    expect(find.text(_gangguan), findsOneWidget);
+    expect(find.byType(KeadaanMemuat), findsNothing);
+    expect(_tombolBuka, findsNothing);
+
+    await db.createMigrator().createTable(db.pelayaran);
+    await tester.tap(find.text('Coba lagi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Belum ada pelayaran'), findsOneWidget);
+    await tutup(tester, wadah);
+  });
+
   testWidgets('simpan berhasil walau tombol ditekan dua kali', (tester) async {
     final wadah = await tampilkan(tester);
     await isiFormulir(tester, DateTime(2027, 6, 30, 12));
@@ -169,6 +206,36 @@ void main() {
     expect(baris.tglRencanaBerangkat, '2027-01-05');
     expect(baris.estimasiPulang, DateTime(2027, 6, 30, 12).toUtc());
     expect(baris.catatan, 'Bawa es tambahan');
+    await tutup(tester, wadah);
+  });
+
+  testWidgets('estimasi sehari dengan rencana dan catatan berisi spasi', (
+    tester,
+  ) async {
+    final wadah = await tampilkan(tester);
+    await isiFormulir(tester, DateTime(2027, 1, 5, 12), catatan: '   ');
+    await tester.tap(_tombolSimpan);
+    await tester.pumpAndSettle();
+    expect(find.byType(HalamanBukaPelayaran), findsNothing);
+    final baris = await db.select(db.pelayaran).getSingle();
+    expect(baris.estimasiPulang, DateTime(2027, 1, 5, 12).toUtc());
+    expect(baris.catatan, isNull);
+    await tutup(tester, wadah);
+  });
+
+  testWidgets('galat database saat simpan tidak menghapus isian', (
+    tester,
+  ) async {
+    final wadah = await tampilkan(tester);
+    await isiFormulir(tester, DateTime(2027, 6, 30, 12));
+    await rusakkan();
+    await tester.tap(_tombolSimpan);
+    await tester.pumpAndSettle();
+    expect(find.text(_gangguan), findsOneWidget);
+    expect(find.text('5 Jan 2027'), findsOneWidget);
+    expect(find.text('30 Jun 2027, 12.00'), findsOneWidget);
+    expect(find.text('Bawa es tambahan'), findsOneWidget);
+    expect(tester.widget<Tombol>(_tombolSimpan).memuat, isFalse);
     await tutup(tester, wadah);
   });
 
