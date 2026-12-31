@@ -41,7 +41,12 @@ void main() {
   late ProviderContainer wadah;
   late int selesai;
 
-  Future<void> tampilkan(WidgetTester tester) async {
+  Future<void> tampilkan(
+    WidgetTester tester, {
+    String idKapal = 'kapal-1',
+    String statusAwal = 'Berlayar',
+    LayananBiayaPalsu? biaya,
+  }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 1400);
     addTearDown(tester.view.reset);
@@ -59,7 +64,7 @@ void main() {
             isi: {'p1': buatPenjualan()},
           ),
         ),
-        layananBiayaProvider.overrideWithValue(LayananBiayaPalsu()),
+        layananBiayaProvider.overrideWithValue(biaya ?? LayananBiayaPalsu()),
         layananPerawatanProvider.overrideWithValue(LayananPerawatanPalsu()),
         layananPerbekalanProvider.overrideWithValue(LayananPerbekalanPalsu()),
       ],
@@ -70,8 +75,8 @@ void main() {
         .insert(
           PelayaranCompanion.insert(
             idLokal: 'p1',
-            idKapal: 'kapal-1',
-            status: 'Berlayar',
+            idKapal: idKapal,
+            status: statusAwal,
             tglRencanaBerangkat: '2026-01-05',
             waktuBerangkat: Value(DateTime(2026, 1, 5, 5).toUtc()),
             estimasiPulang: DateTime(2026, 6, 30).toUtc(),
@@ -135,16 +140,12 @@ void main() {
     await tutup(tester);
   });
 
-  testWidgets('waktu kosong ditolak', (tester) async {
+  testWidgets('waktu kosong atau sebelum berangkat ditolak', (tester) async {
     await tampilkan(tester);
     await tekanTutup(tester);
     expect(find.text('Waktu pulang aktual wajib diisi.'), findsOneWidget);
     expect(find.byType(DialogKonfirmasi), findsNothing);
-    await tutup(tester);
-  });
 
-  testWidgets('waktu sebelum berangkat ditolak', (tester) async {
-    await tampilkan(tester);
     await pilihWaktu(tester, DateTime(2026, 1, 4));
     await tekanTutup(tester);
     expect(
@@ -152,6 +153,30 @@ void main() {
       findsOneWidget,
     );
     expect(await status(), 'Berlayar');
+    await tutup(tester);
+  });
+
+  testWidgets('Coba lagi memuat ulang biaya yang gagal', (tester) async {
+    final biaya = LayananBiayaPalsu()..galat = Exception('gagal');
+    await tampilkan(tester, biaya: biaya);
+    expect(_tombol, findsNothing);
+
+    biaya.galat = null;
+    await tester.tap(find.text('Coba lagi'));
+    await tungguMuat(tester);
+    expect(find.text('Pendapatan penjualan'), findsOneWidget);
+    expect(_tombol, findsOneWidget);
+    await tutup(tester);
+  });
+
+  testWidgets('kapal lain dan belum Berlayar tanpa tombol', (tester) async {
+    await tampilkan(tester, idKapal: 'kapal-2');
+    expect(find.text('Data tidak ditemukan.'), findsOneWidget);
+    expect(_tombol, findsNothing);
+    await tutup(tester);
+
+    await tampilkan(tester, statusAwal: 'Persiapan');
+    expect(_tombol, findsNothing);
     await tutup(tester);
   });
 

@@ -1,33 +1,42 @@
 import 'package:domain/domain.dart'
     show Penolakan, StatusPelayaran, periksaUbahStatus;
-import 'package:drift/drift.dart' show BooleanExpressionOperators;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import '../../app/sesi_provider.dart';
+import '../../data/database_lokal.dart';
 import '../../data/database_provider.dart';
 import '../../data/stok_ikan_lokal.dart';
+import '../biaya/biaya.dart' show isiBiayaProvider;
 import '../catatan/kerangka_catatan.dart';
 import '../laba_rugi/laba_rugi.dart' show labaRugiProvider;
 import '../laba_rugi/rekap_keuangan.dart';
-import '../pantauan/pantauan.dart' show tulisBerat;
+import '../pantauan/pantauan.dart' show StokIkan, tulisBerat;
+import '../perawatan/perawatan.dart' show isiPerawatanProvider;
+import '../perbekalan/perbekalan.dart' show isiPerbekalanProvider;
 
-/// Pelayaran milik kapal di sesi beserta stok sisanya.
-final _pelayaranProvider = FutureProvider.autoDispose.family((
-  ref,
-  String idLokal,
-) async {
-  final idKapal = ref.watch(sesiProvider.select((s) => s?.idKapal)) ?? '';
-  final db = ref.watch(databaseLokalProvider);
-  final pelayaran =
-      await (db.select(db.pelayaran)..where(
-            (t) => t.idLokal.equals(idLokal) & t.idKapal.equals(idKapal),
-          ))
-          .getSingleOrNull();
-  final stok = await bacaStokIkan(db, idKapal, idLokal);
-  return (pelayaran: pelayaran, stok: stok);
-}, retry: (_, _) => null);
+// `retry` dimatikan di kedua penyedia supaya galat langsung tampil.
+
+/// Satu pelayaran milik kapal di sesi. `null` bila tidak ada atau milik kapal
+/// lain.
+final _pelayaranProvider = StreamProvider.autoDispose
+    .family<DataPelayaran?, String>((ref, idLokal) {
+      final idKapal = ref.watch(sesiProvider.select((s) => s?.idKapal)) ?? '';
+      return ref
+          .watch(databaseLokalProvider)
+          .pantauPelayaran(idLokal: idLokal, idKapal: idKapal)
+          .map((data) => data?.pelayaran);
+    }, retry: (_, _) => null);
+
+/// Stok sisa ikan pelayaran itu.
+final _stokProvider = FutureProvider.autoDispose.family<List<StokIkan>, String>(
+  (ref, idLokal) {
+    final idKapal = ref.watch(sesiProvider.select((s) => s?.idKapal)) ?? '';
+    return bacaStokIkan(ref.watch(databaseLokalProvider), idKapal, idLokal);
+  },
+  retry: (_, _) => null,
+);
 
 /// Menutup pelayaran yang sedang Berlayar (NEL-07).
 class HalamanTutupPelayaran extends ConsumerStatefulWidget {
@@ -57,11 +66,11 @@ class _HalamanTutupPelayaranState extends ConsumerState<HalamanTutupPelayaran> {
   @override
   Widget build(BuildContext context) {
     final hasil = ref.watch(_pelayaranProvider(widget.idLokal));
-    final data = switch (hasil) {
+    final pelayaran = switch (hasil) {
       AsyncData(:final value) => value,
       _ => null,
     };
-    final pelayaran = data?.pelayaran;
+    final stok = ref.watch(_stokProvider(widget.idLokal)).value;
     final hasilRekap = ref.watch(labaRugiProvider(widget.idLokal));
     final rekap = hasilRekap.hasError ? null : hasilRekap.value;
     final berlayar = pelayaran?.status == StatusPelayaran.berlayar.teks;
@@ -70,7 +79,7 @@ class _HalamanTutupPelayaranState extends ConsumerState<HalamanTutupPelayaran> {
     return KerangkaFormulir(
       judul: 'Tutup pelayaran',
       onKembali: widget.onKembali,
-      aksi: berlayar && rekap != null
+      aksi: berlayar && stok != null && rekap != null
           ? Tombol(
               label: 'Tutup pelayaran',
               onTekan: () => _tutup(pelayaran!.kode, waktuBerangkat),
@@ -105,11 +114,13 @@ class _HalamanTutupPelayaranState extends ConsumerState<HalamanTutupPelayaran> {
                   }),
                 ),
                 Text('Rekap pelayaran', style: Huruf.headlineMd),
-                if (data!.stok.isNotEmpty)
+                if (stok != null)
                   KartuRekap(
                     judul: 'Stok sisa ikan',
                     baris: [
-                      for (final ikan in data.stok)
+                      if (stok.isEmpty)
+                        (label: 'Belum ada tangkapan.', nilai: ''),
+                      for (final ikan in stok)
                         (
                           label: ikan.namaIkan,
                           nilai: tulisBerat(ikan.stokX100),
@@ -120,8 +131,7 @@ class _HalamanTutupPelayaranState extends ConsumerState<HalamanTutupPelayaran> {
                   KeadaanBelumDimuat(
                     hasilRekap,
                     jumlah: 1,
-                    onCobaLagi: () =>
-                        ref.invalidate(labaRugiProvider(widget.idLokal)),
+                    onCobaLagi: _muatUlang,
                   )
                 else ...[
                   if (rekap.keuangan.perluDicek) const PeringatanDicek(),
@@ -134,6 +144,13 @@ class _HalamanTutupPelayaranState extends ConsumerState<HalamanTutupPelayaran> {
             ),
     );
   }
+
+  /// Semua sumber rekap, seperti di layar laba/rugi.
+  void _muatUlang() => ref
+    ..invalidate(isiPerbekalanProvider)
+    ..invalidate(isiBiayaProvider)
+    ..invalidate(isiPerawatanProvider)
+    ..invalidate(labaRugiProvider(widget.idLokal));
 
   Future<void> _tutup(String? kode, DateTime? waktuBerangkat) async {
     // Diperiksa sebelum dialog supaya isian yang salah langsung ditandai.
