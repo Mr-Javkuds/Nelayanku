@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nelayanku/data/database_provider.dart';
 import 'package:nelayanku/fitur/hasil/halaman_hasil.dart';
 import 'package:nelayanku/fitur/hasil/hasil.dart';
+import 'package:nelayanku/fitur/hasil/lembar_jenis_ikan.dart';
 import 'package:nelayanku/fitur/laba_rugi/laba_rugi.dart'
     show LabaRugi, labaRugiProvider;
 import 'package:nelayanku/fitur/pelayaran/hasil_pelayaran.dart';
@@ -20,6 +21,15 @@ class _LayananPalsu extends LayananHasilTiruan {
 
   Object? galat;
   bool? tanggalDikonfirmasi;
+
+  /// Isi untuk menahan penyimpanan jenis ikan sampai diselesaikan tes.
+  Future<void>? tunggu;
+
+  @override
+  Future<String> tambahJenis({required String nama, String? keterangan}) async {
+    await tunggu;
+    return super.tambahJenis(nama: nama, keterangan: keterangan);
+  }
 
   @override
   Future<IsiHasil> muat() async => galat == null ? super.muat() : throw galat!;
@@ -77,7 +87,7 @@ Future<void> _buka(
         theme: temaTerang(),
         home: HalamanHasil(
           onPilihTab: (_) {},
-          onJenisBaru: (_) => layanan.tambahJenis(nama: 'Layang'),
+          onJenisBaru: tampilkanJenisIkanBaru,
         ),
       ),
     ),
@@ -131,6 +141,29 @@ void main() {
   testWidgets('jenis baru langsung terpilih', (tester) async {
     await _buka(tester, _LayananPalsu());
     await tekan(tester, find.text('baru'));
+    expect(find.text('Jenis ikan baru'), findsOneWidget);
+    await tester.enterText(kolom('Nama ikan'), 'Layang');
+    await tekan(tester, find.text('Tambah jenis ikan'));
+    expect(find.text('Stok tersedia – Layang'), findsOneWidget);
+  });
+
+  testWidgets('lembar ditutup saat menyimpan: jenisnya tetap masuk pilihan', (
+    tester,
+  ) async {
+    final selesai = Completer<void>();
+    await _buka(tester, _LayananPalsu()..tunggu = selesai.future);
+    await tekan(tester, find.text('baru'));
+    await tester.enterText(kolom('Nama ikan'), 'Layang');
+    await tester.tap(find.text('Tambah jenis ikan'));
+    await tester.pump();
+    // Ketuk di luar lembar.
+    await tester.tapAt(const Offset(200, 20));
+    await tester.pumpAndSettle();
+    expect(find.text('Jenis ikan baru'), findsNothing);
+
+    selesai.complete();
+    await tester.pumpAndSettle();
+    await pilih(tester, 'Pilih jenis ikan', 'Layang');
     expect(find.text('Stok tersedia – Layang'), findsOneWidget);
   });
 

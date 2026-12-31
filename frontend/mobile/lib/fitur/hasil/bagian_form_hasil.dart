@@ -21,7 +21,7 @@ String? galatBerat(int beratX100) => switch (periksaBerat(beratX100)) {
 };
 
 /// Kartu stok dan pilihan jenis ikan, sama di kedua formulir.
-class JenisDanStok extends ConsumerWidget {
+class JenisDanStok extends StatelessWidget {
   const JenisDanStok({
     super.key,
     required this.isi,
@@ -46,7 +46,7 @@ class JenisDanStok extends ConsumerWidget {
   final String? tanpaPenjualan;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final onJenisBaru = this.onJenisBaru;
     final pilihan = {for (final satu in isi.jenis) satu.idLokal: satu.namaIkan};
     final idJenis = this.idJenis;
@@ -91,9 +91,7 @@ class JenisDanStok extends ConsumerWidget {
                 onTekan: aktif && onJenisBaru != null
                     ? () async {
                         final id = await onJenisBaru(context);
-                        if (id == null || !context.mounted) return;
-                        ref.invalidate(isiHasilProvider);
-                        onPilih(id);
+                        if (id != null && context.mounted) onPilih(id);
                       }
                     : null,
               ),
