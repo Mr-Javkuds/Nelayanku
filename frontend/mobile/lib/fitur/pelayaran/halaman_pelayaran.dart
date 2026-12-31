@@ -16,6 +16,8 @@ final daftarPelayaranProvider = StreamProvider.autoDispose<List<DataPelayaran>>(
     if (idKapal == null) return const Stream.empty();
     return ref.watch(databaseLokalProvider).pantauDaftarPelayaran(idKapal);
   },
+  // Pengguna mencoba lagi lewat tombol, bukan otomatis di belakang layar.
+  retry: (_, _) => null,
 );
 
 /// Daftar pelayaran Nelayan (NEL-04).
