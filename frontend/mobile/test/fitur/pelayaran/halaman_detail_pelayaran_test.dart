@@ -12,7 +12,7 @@ import 'package:ui_kit/ui_kit.dart';
 
 import 'bantuan_pelayaran.dart';
 
-final _berangkat = DateTime(2027, 1, 5, 5);
+final _berangkat = DateTime(2026, 1, 5, 5);
 final _tombolMulai = find.widgetWithText(Tombol, 'Mulai berlayar');
 final _tombolSimpan = find.descendant(
   of: find.byType(DialogMulaiBerlayar),
@@ -29,7 +29,7 @@ void main() {
     final penolakan = await db.ubahStatusPelayaran(
       idLokalPelayaran: 'p1',
       statusBaru: ke,
-      waktuPerubahan: DateTime.utc(2027),
+      waktuPerubahan: DateTime.utc(2026, 7),
       sesi: buatSesi('1'),
       waktu: waktu,
       alasan: 'cuaca buruk',
@@ -63,8 +63,8 @@ void main() {
             idLokal: 'p1',
             idKapal: idKapal,
             status: 'Persiapan',
-            tglRencanaBerangkat: '2027-01-05',
-            estimasiPulang: DateTime(2027, 6, 30, 12).toUtc(),
+            tglRencanaBerangkat: '2026-01-05',
+            estimasiPulang: DateTime(2026, 6, 30, 12).toUtc(),
           ),
         );
     await isi?.call();
@@ -94,8 +94,8 @@ void main() {
     await tampilkan(tester);
     expect(find.text('Pelayaran baru (belum sinkron)'), findsOneWidget);
     expect(find.text('Persiapan'), findsOneWidget);
-    expect(find.text('5 Jan 2027'), findsOneWidget);
-    expect(find.text('30 Jun 2027, 12.00'), findsOneWidget);
+    expect(find.text('5 Jan 2026'), findsOneWidget);
+    expect(find.text('30 Jun 2026, 12.00'), findsOneWidget);
     // Waktu berangkat, waktu pulang aktual, dan catatan masih kosong.
     expect(find.text('–'), findsNWidgets(3));
     expect(labelTombol(tester), [
@@ -125,7 +125,7 @@ void main() {
       },
     );
     expect(find.text('dengan pengecualian'), findsOneWidget);
-    expect(find.text('5 Jan 2027, 05.00'), findsOneWidget);
+    expect(find.text('5 Jan 2026, 05.00'), findsOneWidget);
     expect(find.text('Kotak P3K'), findsOneWidget);
     expect(find.text('Obat\ndipinjam'), findsOneWidget);
     expect(labelTombol(tester), [
@@ -167,7 +167,7 @@ void main() {
           if (status == StatusPelayaran.selesai) {
             await ubah(StatusPelayaran.berlayar, _berangkat);
           }
-          await ubah(status, DateTime(2027, 6, 29, 10));
+          await ubah(status, DateTime(2026, 6, 29, 10));
         },
       );
       expect(
@@ -197,7 +197,7 @@ void main() {
     expect(find.text('Tersimpan di HP · menunggu sinkron'), findsOneWidget);
     expect(find.byType(DialogMulaiBerlayar), findsNothing);
     expect(find.text('Berlayar'), findsOneWidget);
-    expect(find.text('5 Jan 2027, 05.00'), findsOneWidget);
+    expect(find.text('5 Jan 2026, 05.00'), findsOneWidget);
     expect((await baca()).waktuBerangkat, _berangkat.toUtc());
     expect(await db.ambilAntreanMenunggu(), hasLength(1));
     await tutupLayar(tester, wadah);

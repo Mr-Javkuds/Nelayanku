@@ -77,9 +77,8 @@ class _DialogMulaiBerlayarState extends ConsumerState<DialogMulaiBerlayar>
               wajib: true,
               denganJam: true,
               nilai: _waktu,
-              // Pemilih tanggal wajib punya batas, jadi dibuat sangat longgar.
               palingAwal: DateTime(2000),
-              palingAkhir: DateTime(2100, 12, 31),
+              palingAkhir: DateTime.now(),
               aktif: !menyimpan,
               onPilih: (waktu) => setState(() => _waktu = waktu),
             ),
