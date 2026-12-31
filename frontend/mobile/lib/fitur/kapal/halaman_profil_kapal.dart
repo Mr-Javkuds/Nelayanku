@@ -154,11 +154,15 @@ class _FormulirState extends ConsumerState<_Formulir> {
       }
       if (!mounted) return;
       ref.invalidate(daftarKapalProvider);
-      tampilkanPesanSingkat(context, 'Tersimpan');
       if (lama == null) {
+        tampilkanPesanSingkat(
+          context,
+          'Kapal tersimpan. Hubungi Admin untuk membuat akun nakhoda.',
+        );
         widget.onDitambah();
         return;
       }
+      tampilkanPesanSingkat(context, 'Tersimpan');
       _pangkalan.text = baru.profil.pangkalan;
       setState(() {
         _tersimpan = baru;
@@ -178,7 +182,7 @@ class _FormulirState extends ConsumerState<_Formulir> {
   @override
   Widget build(BuildContext context) {
     final galatUmum = _galatUmum;
-    final nakhoda = _tersimpan?.namaNakhoda ?? 'Belum ada';
+    final nakhoda = _tersimpan?.namaNakhoda ?? 'Belum ada nakhoda';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -226,7 +230,7 @@ class _FormulirState extends ConsumerState<_Formulir> {
             BarisDaftar(
               ikon: Ikon.person,
               judul: 'Nakhoda tertaut',
-              keterangan: '$nakhoda · penautan diatur Admin',
+              keterangan: '$nakhoda · Penautan diatur Admin.',
             ),
           ],
         ),

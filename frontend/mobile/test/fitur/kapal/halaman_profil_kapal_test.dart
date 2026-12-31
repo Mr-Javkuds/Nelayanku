@@ -70,7 +70,10 @@ void main() {
       expect(find.text('Tambah kapal'), findsOneWidget);
       expect(isi(tester, 'Nama kapal'), isEmpty);
       expect(isi(tester, 'Pangkalan'), 'Juwana, Kabupaten Pati');
-      expect(find.text('Belum ada · penautan diatur Admin'), findsOneWidget);
+      expect(
+        find.text('Belum ada nakhoda · Penautan diatur Admin.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('nama kosong ditolak sebelum dikirim', (tester) async {
@@ -99,7 +102,10 @@ void main() {
           catatan: null,
         ),
       ]);
-      expect(find.text('Tersimpan'), findsOneWidget);
+      expect(
+        find.text('Kapal tersimpan. Hubungi Admin untuk membuat akun nakhoda.'),
+        findsOneWidget,
+      );
       expect(jumlahKembali, 1);
     });
 
@@ -138,7 +144,7 @@ void main() {
       expect(find.text('Profil kapal'), findsOneWidget);
       expect(isi(tester, 'Nama kapal'), 'KM Sinar Laut Jaya');
       expect(isi(tester, 'Nomor registrasi'), 'GT.120 No. 4521/Ba');
-      expect(find.text('Sutrisno · penautan diatur Admin'), findsOneWidget);
+      expect(find.text('Sutrisno · Penautan diatur Admin.'), findsOneWidget);
     });
 
     testWidgets('hanya kolom yang berubah yang dikirim', (tester) async {

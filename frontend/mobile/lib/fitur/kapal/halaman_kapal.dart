@@ -28,16 +28,22 @@ class HalamanKapal extends ConsumerWidget {
       judul: 'Kapal Saya',
       onPilihTab: onPilihTab,
       child: switch (hasil.value) {
-        final kapal? when kapal.isNotEmpty => _Isi(
-          kapal: kapal,
-          onTambah: onTambah,
-          onBuka: onBuka,
+        // Tanpa pesan ini kapal yang baru ditambah terlihat hilang, lalu
+        // ditambah lagi.
+        final kapal? when hasil.hasError => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Jarak.lg,
+          children: [
+            BannerPesan(
+              bacaGalat(hasil.error).pesan,
+              nada: NadaBanner.galat,
+              aksi: 'Coba lagi',
+              onAksi: () => ref.invalidate(daftarKapalProvider),
+            ),
+            _isi(kapal),
+          ],
         ),
-        _? => KeadaanKosong(
-          judul: 'Isi profil kapal untuk mulai',
-          labelAksi: 'Isi profil kapal',
-          onAksi: onTambah,
-        ),
+        final kapal? => _isi(kapal),
         null when hasil.isLoading => const KeadaanMemuat(),
         null => KeadaanGalat(
           isi: bacaGalat(hasil.error).pesan,
@@ -46,6 +52,14 @@ class HalamanKapal extends ConsumerWidget {
       },
     );
   }
+
+  Widget _isi(List<KapalSaya> kapal) => kapal.isEmpty
+      ? KeadaanKosong(
+          judul: 'Isi profil kapal untuk mulai',
+          labelAksi: 'Isi profil kapal',
+          onAksi: onTambah,
+        )
+      : _Isi(kapal: kapal, onTambah: onTambah, onBuka: onBuka);
 }
 
 class _Isi extends StatelessWidget {
@@ -72,7 +86,10 @@ class _Isi extends StatelessWidget {
                 judul: satu.profil.namaKapal,
                 keterangan: [
                   ?satu.profil.nomorRegistrasi,
-                  'Nakhoda: ${satu.namaNakhoda ?? 'Belum ada'}',
+                  if (satu.namaNakhoda case final nama?)
+                    'Nakhoda: $nama'
+                  else
+                    'Belum ada nakhoda',
                 ].join('\n'),
                 kanan: _Tanda(satu),
                 onTekan: () => onBuka(satu.id),
