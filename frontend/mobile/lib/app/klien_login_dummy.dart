@@ -87,13 +87,17 @@ class KlienLoginDummy implements api.KlienLogin {
   Future<void> logout({String? token}) async {}
 }
 
+/// Syarat memakai klien dummy, dipakai bersama oleh login dan sinkron.
+bool pakaiKlienDummy(String? flavor, bool debug, String alamatServer) =>
+    flavor == 'dev' && debug && alamatServer.isEmpty;
+
 /// Memilih dummy hanya untuk dev; flavor lain tetap membuat klien server.
 api.KlienLogin pilihKlienLogin(
   String? flavor,
   bool debug,
   String alamatServer,
   api.KlienLogin Function() klienServer,
-) => flavor == 'dev' && debug && alamatServer.isEmpty
+) => pakaiKlienDummy(flavor, debug, alamatServer)
     ? const KlienLoginDummy()
     : klienServer();
 

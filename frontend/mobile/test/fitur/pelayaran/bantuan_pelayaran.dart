@@ -3,6 +3,8 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nelayanku/app/klien_sinkron_dummy.dart';
+import 'package:nelayanku/app/pengirim_antrean.dart';
 import 'package:nelayanku/app/peran.dart';
 import 'package:nelayanku/app/sesi_provider.dart';
 import 'package:nelayanku/data/database_lokal.dart';
@@ -32,7 +34,15 @@ class _SesiPalsu extends SesiNotifier {
 void gantiAkun(ProviderContainer wadah, String nomor) =>
     (wadah.read(sesiProvider.notifier) as _SesiPalsu).ganti(buatSesi(nomor));
 
-/// Wadah berisi sesi nomor 1 dan database di memori.
+/// Tes pelayaran berjalan offline, jadi antrean tetap menunggu.
+class _KlienOffline extends KlienSinkronDummy {
+  const _KlienOffline();
+
+  @override
+  Future<bool> cekServer() async => false;
+}
+
+/// Wadah berisi sesi nomor 1 dan database di memori, tanpa server.
 ProviderContainer buatWadah() {
   // Tes ganti akun membuka dua database, masing-masing di memori sendiri.
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -40,6 +50,7 @@ ProviderContainer buatWadah() {
     overrides: [
       sesiProvider.overrideWith(_SesiPalsu.new),
       pembukaDatabaseProvider.overrideWithValue((_) => NativeDatabase.memory()),
+      klienSinkronProvider.overrideWithValue(const _KlienOffline()),
     ],
   );
 }
