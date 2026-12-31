@@ -167,17 +167,22 @@ class KartuRekap extends StatelessWidget {
         spacing: Jarak.sm,
         children: [
           if (judul != null) Text(judul, style: Huruf.titleMd),
-          for (final isi in baris) _barisRekap(isi, Huruf.labelLg),
+          for (final isi in baris)
+            _barisRekap(isi, Huruf.bodyMd, Huruf.labelLg),
           if (total != null) ...[
             const Divider(height: 1, color: Warna.outlineVariant),
-            _barisRekap(total, Huruf.titleMd.copyWith(color: warnaTotal)),
+            _barisRekap(
+              total,
+              Huruf.labelLg,
+              Huruf.titleMd.copyWith(color: warnaTotal),
+            ),
           ],
         ],
       ),
     );
   }
 
-  Widget _barisRekap(BarisRekap isi, TextStyle gayaNilai) {
+  Widget _barisRekap(BarisRekap isi, TextStyle gayaLabel, TextStyle gayaNilai) {
     // Nilai turun ke baris baru bila tidak muat di samping labelnya.
     return Wrap(
       alignment: WrapAlignment.spaceBetween,
@@ -186,7 +191,7 @@ class KartuRekap extends StatelessWidget {
       children: [
         Text(
           isi.label,
-          style: Huruf.bodyMd.copyWith(color: Warna.onSurfaceVariant),
+          style: gayaLabel.copyWith(color: Warna.onSurfaceVariant),
         ),
         Text(isi.nilai, style: gayaNilai),
       ],

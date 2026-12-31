@@ -101,7 +101,7 @@ void main() {
               namaPengelola: 'Budi Hartono',
             ),
           );
-      final lokal = DateTime(2027, 1, 6, 12, 0);
+      final lokal = DateTime(2027, 1, 4, 12, 0);
       await buka();
       final ply1 = await idTerakhir();
       await ubahStatus(ply1, StatusPelayaran.berlayar, waktu: lokal);

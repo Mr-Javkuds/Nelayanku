@@ -25,3 +25,23 @@
 - ID: SRS-F03, SYS-AUTH-3
 - Perubahan: Pelayaran milik kapal lain tidak bisa diubah statusnya atau dibaca, diperlakukan sama seperti tidak ditemukan
 - Uji: Belum
+
+---
+
+- Tanggal: 2026-12-31
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: chore
+- ID: SRS-F03, SRS-F07, SRS-F10, SRS-F11
+- Perubahan: Cabang digabung dengan `develop`. Database perawatan, biaya, dan perbekalan memakai status pelayaran dari `packages/domain`, tanpa perubahan perilaku
+- Uji: Belum
+
+---
+
+- Tanggal: 2026-12-31
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: feat
+- ID: SRS-F03, D02
+- Perubahan: Waktu berangkat dan waktu pulang aktual yang lebih dari waktu sekarang ditolak, dibandingkan sampai menit
+- Uji: Belum
