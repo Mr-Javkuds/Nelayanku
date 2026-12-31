@@ -4,6 +4,8 @@ import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'tabel_antrean_sinkron.dart';
+import 'tabel_hasil.dart';
+import 'tabel_operasional.dart';
 import 'tabel_pelayaran.dart';
 
 part 'database_lokal.g.dart';
@@ -31,7 +33,21 @@ class HasilSinkronOperasi {
 }
 
 /// Basis data SQLite lokal aplikasi mobile (Drift).
-@DriftDatabase(tables: [AntreanSinkron, Kapal, Pelayaran, Riwayat])
+@DriftDatabase(
+  tables: [
+    AntreanSinkron,
+    Kapal,
+    Pelayaran,
+    Riwayat,
+    Persinggahan,
+    JenisIkan,
+    Tangkapan,
+    Penjualan,
+    Perbekalan,
+    Biaya,
+    Perawatan,
+  ],
+)
 class DatabaseLokal extends _$DatabaseLokal {
   DatabaseLokal([QueryExecutor? executor]) : super(executor ?? _bukaKoneksi());
 
@@ -330,5 +346,88 @@ class DatabaseLokal extends _$DatabaseLokal {
         sumber: sumber,
       ),
     );
+  });
+
+  /// Menandai jenis ikan terhapus bila tak dipakai tangkapan/penjualan aktif.
+  Future<bool> hapusJenisIkan({
+    required String idLokal,
+    required DateTime dihapusPada,
+  }) => transaction(() async {
+    final dipakaiTangkapan =
+        await (select(tangkapan)
+              ..where(
+                (t) => t.idLokalJenis.equals(idLokal) & t.dihapusPada.isNull(),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    if (dipakaiTangkapan != null) return false;
+
+    final dipakaiPenjualan =
+        await (select(penjualan)
+              ..where(
+                (t) => t.idLokalJenis.equals(idLokal) & t.dihapusPada.isNull(),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    if (dipakaiPenjualan != null) return false;
+
+    final berubah =
+        await (update(
+              jenisIkan,
+            )..where((t) => t.idLokal.equals(idLokal) & t.dihapusPada.isNull()))
+            .write(JenisIkanCompanion(dihapusPada: Value(dihapusPada.toUtc())));
+    return berubah > 0;
+  });
+
+  /// Menandai persinggahan terhapus bila tak dipakai penjualan aktif.
+  Future<bool> hapusPersinggahan({
+    required String idLokal,
+    required DateTime dihapusPada,
+  }) => transaction(() async {
+    final dipakai =
+        await (select(penjualan)
+              ..where(
+                (t) =>
+                    t.idLokalPersinggahan.equals(idLokal) &
+                    t.dihapusPada.isNull(),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    if (dipakai != null) return false;
+
+    final berubah =
+        await (update(
+              persinggahan,
+            )..where((t) => t.idLokal.equals(idLokal) & t.dihapusPada.isNull()))
+            .write(
+              PersinggahanCompanion(dihapusPada: Value(dihapusPada.toUtc())),
+            );
+    return berubah > 0;
+  });
+
+  /// Menandai perbekalan terhapus bila tak dipakai pembelian aktif.
+  Future<bool> hapusPerbekalan({
+    required String idLokal,
+    required DateTime dihapusPada,
+  }) => transaction(() async {
+    final dipakai =
+        await (select(biaya)
+              ..where(
+                (t) =>
+                    t.idLokalPerbekalan.equals(idLokal) &
+                    t.dihapusPada.isNull(),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    if (dipakai != null) return false;
+
+    final berubah =
+        await (update(
+              perbekalan,
+            )..where((t) => t.idLokal.equals(idLokal) & t.dihapusPada.isNull()))
+            .write(
+              PerbekalanCompanion(dihapusPada: Value(dihapusPada.toUtc())),
+            );
+    return berubah > 0;
   });
 }
