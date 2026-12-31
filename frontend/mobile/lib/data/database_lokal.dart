@@ -116,6 +116,17 @@ class DatabaseLokal extends _$DatabaseLokal {
         .get();
   }
 
+  /// Memantau jumlah operasi `menunggu`. Nilai baru dikirim setiap kali isi
+  /// tabel antrean berubah (SRS-F16).
+  Stream<int> pantauJumlahMenunggu() {
+    final jumlah = antreanSinkron.nomorUrut.count();
+    return (selectOnly(antreanSinkron)
+          ..addColumns([jumlah])
+          ..where(antreanSinkron.status.equalsValue(StatusSinkron.menunggu)))
+        .map((baris) => baris.read(jumlah)!)
+        .watchSingle();
+  }
+
   /// Mengubah status satu operasi berdasarkan `id_operasi`, termasuk menyimpan
   /// kode dan pesan penolakan bila ditolak server.
   Future<int> ubahStatusAntrean({
