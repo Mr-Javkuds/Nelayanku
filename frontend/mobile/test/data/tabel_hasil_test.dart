@@ -96,6 +96,29 @@ void main() {
       expect(j.dihapusPada!.isUtc, isTrue);
     });
 
+    test('hapusJenisIkan ditolak bila hanya dipakai tangkapan', () async {
+      await db.batch((b) {
+        b.insert(
+          db.jenisIkan,
+          JenisIkanCompanion.insert(idLokal: 'ikn-1', namaIkan: 'Tongkol'),
+        );
+        b.insert(
+          db.tangkapan,
+          TangkapanCompanion.insert(
+            idLokal: 'tgp-1',
+            idLokalPelayaran: 'ply-1',
+            idLokalJenis: 'ikn-1',
+            tanggal: '2027-01-07',
+            beratX100: 40000,
+            namaIkan: 'Tongkol',
+          ),
+        );
+      });
+      expect(await hapusIkan(), isFalse);
+      final j = await db.select(db.jenisIkan).getSingle();
+      expect(j.dihapusPada, isNull);
+    });
+
     test('hapusPersinggahan patuh SYS-DATA-2 dan SYS-DATA-3', () async {
       await isiDasar();
       expect(await hapusSinggah(), isFalse);
