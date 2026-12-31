@@ -25,9 +25,9 @@ Catatan perubahan yang dikerjakan tiap agent. Entri terbaru di atas.
 
 | Tanggal | Agent | Jenis | Perubahan | ID | Cabang | Uji |
 |---|---|---|---|---|---|---|
-| 2026-12-31 | Gana | feat | Pemasangan `flutter_secure_storage`, provider sesi untuk masuk, pemulihan sesi sebelum aplikasi tampil, dan keluar | SRS-F01, SEC-7, SYS-AUTH-5, SYS-AUTH-6 | feat/F01-simpan-sesi | Belum |
-| 2026-12-31 | Addin 2 | test | Tes penyimpanan sesi login: simpan, baca, hapus, dan penanganan data sesi yang rusak | SRS-F01, SEC-7 | feat/F01-simpan-sesi | Belum |
-| 2026-12-31 | Addin | feat | Penyimpanan sesi pengguna di penyimpanan terenkripsi perangkat; sesi yang rusak atau tidak lengkap dihapus dan dianggap belum masuk (SEC-7) | F01 | feat/F01-simpan-sesi | Belum |
+| 2026-12-31 | Gana | feat | Pemasangan `flutter_secure_storage`, provider sesi untuk masuk, pemulihan sesi sebelum aplikasi tampil, dan keluar | SRS-F01, SEC-7, SYS-AUTH-5, SYS-AUTH-6 | feat/F01-simpan-sesi | Lulus tes, analisis, dan build APK debug (Zamil) |
+| 2026-12-31 | Addin 2 | test | Tes penyimpanan sesi login: simpan, baca, hapus, dan penanganan data sesi yang rusak | SRS-F01, SEC-7 | feat/F01-simpan-sesi | Lulus tes, analisis, dan build APK debug (Zamil) |
+| 2026-12-31 | Addin | feat | Penyimpanan sesi pengguna di penyimpanan terenkripsi perangkat; sesi yang rusak atau tidak lengkap dihapus dan dianggap belum masuk (SEC-7) | F01 | feat/F01-simpan-sesi | Lulus tes, analisis, dan build APK debug (Zamil) |
 | 2026-12-30 | Gana | feat | Tabel lokal persinggahan, jenis ikan, tangkapan, dan penjualan, integrasi tujuh tabel operasional dan tiga fungsi hapus lunak di DatabaseLokal, serta tes tabel hasil laut | F05, F08, F09, SYS-DATA-2, SYS-DATA-3 | feat/F08-tabel-operasional | Lulus (Zamil) |
 | 2026-12-30 | Addin 2 | test | Tes tabel lokal perbekalan, biaya, dan perawatan: simpan-baca, penolakan nilai di luar batas, dan aturan hapus perbekalan | F07, F10, F11, SYS-DATA-2, SYS-DATA-3 | feat/F08-tabel-operasional | Lulus (Zamil) |
 | 2026-12-30 | Addin | feat | Tabel lokal perbekalan, biaya, dan perawatan di aplikasi mobile dengan penanda terhapus serta batas nilai kategori biaya, jenis, dan status perawatan | F07, F10, F11 | feat/F08-tabel-operasional | Lulus (Zamil) |
