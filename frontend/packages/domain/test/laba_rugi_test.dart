@@ -4,13 +4,13 @@ import 'package:test/test.dart';
 /// Nomor uji mengikuti SRS-F11 dan SRS-F07.
 void main() {
   Keuangan hitung({
-    bool selesai = false,
+    bool ditutup = false,
     List<PenjualanDihitung> penjualan = const [],
     List<BiayaDihitung> biaya = const [],
     List<BiayaDihitung> perawatan = const [],
   }) => hitungKeuangan(
     idPelayaran: 'p1',
-    selesai: selesai,
+    ditutup: ditutup,
     penjualan: penjualan,
     biaya: biaya,
     perawatan: perawatan,
@@ -51,9 +51,9 @@ void main() {
     expect(hasil.labaRugi, 150000000);
   });
 
-  test('uji 3: final hanya bila pelayarannya selesai', () {
+  test('uji 3: final hanya bila pelayarannya sudah ditutup', () {
     expect(hitung().isFinal, isFalse);
-    expect(hitung(selesai: true).isFinal, isTrue);
+    expect(hitung(ditutup: true).isFinal, isTrue);
   });
 
   test('SRS-F07 uji 3: perawatan bertaut mengurangi laba', () {

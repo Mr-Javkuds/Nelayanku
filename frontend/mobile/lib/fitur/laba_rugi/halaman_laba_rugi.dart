@@ -73,7 +73,7 @@ class _Isi extends StatelessWidget {
       StatusPelayaran.dibatalkan => (
         'dibatalkan',
         NadaLabel.netral,
-        'Pelayaran dibatalkan. Datanya tidak dapat diubah lagi.',
+        'Pelayaran dibatalkan. Angka ini final.',
       ),
     };
 
@@ -96,7 +96,7 @@ class _Isi extends StatelessWidget {
           ],
         ),
         if (keuangan.perluDicek) const PeringatanDicek(),
-        _Hasil(keuangan, sementara: status.aktif),
+        _Hasil(keuangan),
         RekapKeuangan(keuangan, denganHasil: true),
         BannerPesan(penjelasan),
       ],
@@ -106,14 +106,13 @@ class _Isi extends StatelessWidget {
 
 /// Angka laba atau rugi yang paling menonjol di layar.
 class _Hasil extends StatelessWidget {
-  const _Hasil(this.keuangan, {required this.sementara});
+  const _Hasil(this.keuangan);
 
   final Keuangan keuangan;
-  final bool sementara;
 
   @override
   Widget build(BuildContext context) {
-    final keterangan = sementara ? 'sementara' : 'pelayaran ini';
+    final keterangan = keuangan.isFinal ? 'pelayaran ini' : 'sementara';
     final nilai = formatRupiah(keuangan.labaRugi);
     if (keuangan.labaRugi < 0) {
       return KartuAngka(

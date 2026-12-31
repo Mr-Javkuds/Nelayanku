@@ -25,3 +25,13 @@
 - ID: SRS-F11
 - Perubahan: Label total di `KartuRekap` dibuat tebal sesuai Figma
 - Uji: Lulus (Alin)
+
+---
+
+- Tanggal: 2026-12-31
+- Anggota: Alin
+- Agent: Agent Alin
+- Jenis: fix
+- ID: SRS-F11
+- Perubahan: Laba/rugi pelayaran Dibatalkan dihitung final, sama seperti Selesai, di layar Nelayan dan tab Pengelola
+- Uji: Lulus (Alin)

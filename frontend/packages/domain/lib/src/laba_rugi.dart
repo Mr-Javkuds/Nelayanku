@@ -28,7 +28,8 @@ typedef Keuangan = ({
   /// Tidak mengurangi [labaRugi] (D06).
   int biayaUmum,
 
-  /// `false` ditampilkan sebagai "sementara".
+  /// `true` bila pelayarannya Selesai atau Dibatalkan. `false` ditampilkan
+  /// sebagai "sementara".
   bool isFinal,
 
   /// Ada penjualan yang total tersimpannya tidak sama dengan jumlah kali
@@ -44,10 +45,11 @@ int hitungTotalPenjualan({required int jumlahX100, required int hargaPerKg}) =>
 ///
 /// [penjualan] hanya dari pelayaran itu. [biaya] dan [perawatan] boleh dari
 /// seluruh kapal: yang tertaut ke pelayaran lain dilewati, dan yang tidak
-/// tertaut menjadi biaya umum.
+/// tertaut menjadi biaya umum. [ditutup] berarti pelayarannya Selesai atau
+/// Dibatalkan, jadi datanya tidak dapat berubah lagi.
 Keuangan hitungKeuangan({
   required String idPelayaran,
-  required bool selesai,
+  required bool ditutup,
   required Iterable<PenjualanDihitung> penjualan,
   required Iterable<BiayaDihitung> biaya,
   required Iterable<BiayaDihitung> perawatan,
@@ -71,7 +73,7 @@ Keuangan hitungKeuangan({
     biayaPerawatan: biayaPerawatan,
     labaRugi: pendapatan - biayaOperasional - biayaPerawatan,
     biayaUmum: _jumlah(biaya, null) + _jumlah(perawatan, null),
-    isFinal: selesai,
+    isFinal: ditutup,
     perluDicek: perluDicek,
   );
 }

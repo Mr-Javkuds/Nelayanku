@@ -11,7 +11,7 @@ class RincianLabaRugi extends StatelessWidget {
 
   final Keuangan keuangan;
 
-  /// Pelayarannya batal berangkat, jadi angkanya tidak akan menjadi final.
+  /// Pelayarannya batal berangkat. Angkanya final, sama seperti Selesai.
   final bool dibatalkan;
 
   @override
@@ -40,7 +40,7 @@ class RincianLabaRugi extends StatelessWidget {
                 ),
               ),
               Keterangan(switch (keuangan.isFinal) {
-                _ when dibatalkan => 'pelayaran dibatalkan',
+                _ when dibatalkan => 'final (pelayaran dibatalkan)',
                 true => 'final (pelayaran sudah ditutup)',
                 false => 'sementara (pelayaran belum ditutup)',
               }),

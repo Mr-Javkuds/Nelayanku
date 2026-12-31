@@ -73,7 +73,7 @@ void main() {
     expect(find.text('−Rp2.750.000'), findsOneWidget);
   });
 
-  testWidgets('uji 3: sementara selama belum selesai', (tester) async {
+  testWidgets('uji 3: sementara selama belum ditutup', (tester) async {
     await buka(tester);
     expect(find.widgetWithText(ChipLabel, 'sementara'), findsOneWidget);
     expect(find.text('Laba sementara'), findsOneWidget);
@@ -117,7 +117,7 @@ void main() {
     expect(find.text('Rp50.000.000'), findsOneWidget);
   });
 
-  testWidgets('belum tersinkron dan dibatalkan', (tester) async {
+  testWidgets('dibatalkan juga final, dan belum tersinkron', (tester) async {
     await buka(
       tester,
       penjualan: (
@@ -129,6 +129,8 @@ void main() {
     expect(find.text('Pelayaran baru · belum sinkron'), findsOneWidget);
     expect(find.widgetWithText(ChipLabel, 'dibatalkan'), findsOneWidget);
     expect(find.text('Rugi pelayaran ini'), findsOneWidget);
+    expect(find.text('Pelayaran dibatalkan. Angka ini final.'), findsOneWidget);
+    expect(find.textContaining('sementara'), findsNothing);
   });
 
   testWidgets('dihitung ulang setelah biaya dan perawatan berubah', (

@@ -50,7 +50,7 @@ final labaRugiProvider = FutureProvider.autoDispose.family<LabaRugi, String>(
       status: status,
       keuangan: hitungKeuangan(
         idPelayaran: idPelayaran,
-        selesai: status == StatusPelayaran.selesai,
+        ditutup: !status.aktif,
         penjualan: penjualan,
         biaya: [
           for (final (:isian, idLokal: _, pembelian: _) in biaya.catatan)
