@@ -42,6 +42,11 @@ void main() {
     );
   });
 
+  test('berat tangkapan dibatasi', () {
+    expect(periksaBerat(0)?.kode, 'ISIAN_TIDAK_SAH');
+    expect(periksaBerat(batasBeratKgX100 + 1)?.kode, 'ISIAN_TIDAK_SAH');
+  });
+
   test('stok kurang memberi pesan kontrak', () {
     final e = periksaPenjualan(
       jumlahX100: 150,
@@ -51,17 +56,14 @@ void main() {
     );
     expect(
       (e?.kode, e?.pesan),
-      (
-        'STOK_TIDAK_CUKUP',
-        'Stok Tongkol tersedia 1.00 kg; jumlah dijual 1.50 kg.',
-      ),
+      ('STOK_TIDAK_CUKUP', 'Stok Tongkol tersedia 1 kg; jumlah dijual 1,5 kg.'),
     );
   });
 
   test('tangkapan tidak turun di bawah jumlah terjual', () {
     expect(
       periksaUbahTangkapan(
-        beratBaruX100: 99,
+        totalTangkapanBaruX100: 99,
         sudahTerjualX100: 100,
         jenis: 'Tongkol',
       )?.kode,
@@ -69,8 +71,19 @@ void main() {
     );
     expect(
       periksaUbahTangkapan(
-        beratBaruX100: 100,
+        totalTangkapanBaruX100: 100,
         sudahTerjualX100: 100,
+        jenis: 'Tongkol',
+      ),
+      isNull,
+    );
+  });
+
+  test('total tangkapan setelah ubah masih mencukupi yang terjual', () {
+    expect(
+      periksaUbahTangkapan(
+        totalTangkapanBaruX100: 50000,
+        sudahTerjualX100: 35000,
         jenis: 'Tongkol',
       ),
       isNull,
@@ -98,6 +111,18 @@ void main() {
     );
   });
 
+  test('tanggal hari berangkat tidak perlu konfirmasi', () {
+    expect(
+      periksaTanggalHasil(
+        tanggal: DateTime(2027, 6, 3),
+        waktuBerangkat: DateTime(2027, 6, 3, 5, 10),
+        sekarang: DateTime(2027, 6, 4),
+        dikonfirmasi: false,
+      ),
+      isNull,
+    );
+  });
+
   test('nama ikan wajib, dibatasi, dan unik tanpa beda kapital', () {
     expect(periksaNamaJenisIkan(' ', [])?.kode, 'ISIAN_TIDAK_SAH');
     expect(
@@ -106,6 +131,10 @@ void main() {
     );
     expect(
       periksaNamaJenisIkan('tongkol', ['Tongkol'])?.kode,
+      'NAMA_IKAN_DIPAKAI',
+    );
+    expect(
+      periksaNamaJenisIkan('Tongkol ', ['Tongkol'])?.kode,
       'NAMA_IKAN_DIPAKAI',
     );
     expect(periksaNamaJenisIkan('Teri', ['Tongkol']), isNull);
