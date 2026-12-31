@@ -28,8 +28,8 @@ class LayananPantauanTiruan implements LayananPantauan {
     this.rilis = kReleaseMode,
     List<DetailPelayaran>? pelayaran,
     Map<String, List<PerubahanEstimasi>>? estimasi,
-  }) : _pelayaran = pelayaran ?? contoh,
-       _estimasi = estimasi ?? contohEstimasi;
+  }) : _pelayaran = [...pelayaran ?? contoh],
+       _estimasi = {...estimasi ?? contohEstimasi};
 
   /// Meniru waktu tunggu jaringan.
   final Duration jeda;
@@ -64,6 +64,38 @@ class LayananPantauanTiruan implements LayananPantauan {
     return _estimasi[idPelayaran] ?? const [];
   }
 
+  /// Meniru server setelah estimasi [lama] diubah: hitungan terlambat direset
+  /// dan riwayatnya bertambah satu.
+  void terapkanEstimasi(DetailPelayaran lama, PerubahanEstimasi perubahan) {
+    final p = lama.pelayaran;
+    final baru = (
+      pelayaran: (
+        id: p.id,
+        idKapal: p.idKapal,
+        kode: p.kode,
+        status: p.status,
+        rencanaBerangkat: p.rencanaBerangkat,
+        waktuBerangkat: p.waktuBerangkat,
+        estimasiPulang: perubahan.baru,
+        waktuPulangAktual: p.waktuPulangAktual,
+        alasanBatal: p.alasanBatal,
+        terlambat: false,
+        versi: p.versi + 1,
+      ),
+      sinkronTerakhir: lama.sinkronTerakhir,
+      checklist: lama.checklist,
+      persinggahan: lama.persinggahan,
+      tangkapan: lama.tangkapan,
+      stokIkan: lama.stokIkan,
+      penjualan: lama.penjualan,
+      biaya: lama.biaya,
+      perawatan: lama.perawatan,
+    );
+    _pelayaran[_pelayaran.indexWhere((satu) => satu.pelayaran.id == p.id)] =
+        baru;
+    _estimasi[p.id] = [...?_estimasi[p.id], perubahan];
+  }
+
   static final List<DetailPelayaran> contoh = [
     _berlayar,
     _selesai,
@@ -82,6 +114,7 @@ class LayananPantauanTiruan implements LayananPantauan {
       waktuPulangAktual: null,
       alasanBatal: null,
       terlambat: false,
+      versi: 1,
     ),
     sinkronTerakhir: DateTime.utc(2026, 12, 21, 0, 45),
     checklist: const [
@@ -215,6 +248,7 @@ class LayananPantauanTiruan implements LayananPantauan {
       waktuPulangAktual: DateTime.utc(2026, 5, 28, 8, 20),
       alasanBatal: null,
       terlambat: false,
+      versi: 1,
     ),
     sinkronTerakhir: DateTime.utc(2026, 5, 28, 8, 40),
     checklist: const [],
@@ -257,6 +291,7 @@ class LayananPantauanTiruan implements LayananPantauan {
       waktuPulangAktual: null,
       alasanBatal: null,
       terlambat: false,
+      versi: 1,
     ),
     sinkronTerakhir: DateTime.utc(2026, 1, 2, 3),
     checklist: const [],
@@ -276,6 +311,7 @@ class LayananPantauanTiruan implements LayananPantauan {
         alasan: null,
         waktu: DateTime.utc(2026, 6, 2, 3),
         pelaku: 'Sutrisno',
+        peranPelaku: Peran.nelayan,
       ),
       (
         lama: DateTime.utc(2026, 9, 30, 5),
@@ -283,6 +319,7 @@ class LayananPantauanTiruan implements LayananPantauan {
         alasan: 'Tangkapan belum cukup, lanjut ke perairan Maluku.',
         waktu: DateTime.utc(2026, 10, 2, 3),
         pelaku: 'Sutrisno',
+        peranPelaku: Peran.nelayan,
       ),
       (
         lama: DateTime.utc(2026, 11, 15, 5),
@@ -290,6 +327,7 @@ class LayananPantauanTiruan implements LayananPantauan {
         alasan: 'Sudah dihubungi lewat radio, kapal menuju Tual.',
         waktu: DateTime.utc(2026, 12, 16, 3),
         pelaku: 'Budi Hartono',
+        peranPelaku: Peran.pengelola,
       ),
     ],
   };
@@ -330,7 +368,7 @@ class LayananPantauanUsulanTiruan implements LayananPantauanUsulan {
       biayaPerawatan: 0,
       labaRugi: 0,
       biayaUmum: 3200000,
-      isFinal: false,
+      isFinal: true,
       perluDicek: false,
     ),
   };

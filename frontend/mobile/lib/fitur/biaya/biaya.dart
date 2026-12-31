@@ -2,8 +2,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+import '../../data/database_provider.dart';
+import '../../data/layanan_biaya_lokal.dart';
 import '../perbekalan/perbekalan.dart';
-import 'layanan_biaya_tiruan.dart';
 
 export '../catatan/catatan.dart';
 
@@ -64,9 +65,9 @@ abstract interface class LayananBiaya {
   Future<void> hapus(String idLokal);
 }
 
-/// Masih data tiruan. Ganti di sini setelah penyimpanan lokalnya tersedia.
+/// Disimpan di database lokal akun yang sedang masuk.
 final layananBiayaProvider = Provider<LayananBiaya>(
-  (ref) => LayananBiayaTiruan(),
+  (ref) => LayananBiayaLokal(ref.watch(databaseLokalProvider)),
 );
 
 /// Semua biaya, termasuk pembelian perbekalan. Dimuat ulang sendiri setiap kali
