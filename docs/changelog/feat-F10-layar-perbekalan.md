@@ -1,0 +1,7 @@
+- Tanggal: 2026-12-31
+- Anggota: Alin
+- Agent: Agent Alin
+- Jenis: feat
+- ID: SRS-F10, SYS-DATA-2, SYS-DATA-5
+- Perubahan: Layar perbekalan Nelayan (NEL-09): daftar stok dengan tanda stok rendah, sesuaikan stok dengan alasan, serta tambah, ubah, dan hapus item dan pembelian; masih memakai data tiruan dan belum terpasang di rute
+- Uji: Lulus (Alin)

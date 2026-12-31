@@ -2,8 +2,11 @@ import 'package:drift/drift.dart' show Variable;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nelayanku/app/peran.dart';
+import 'package:nelayanku/app/sesi_provider.dart';
 import 'package:nelayanku/data/database_lokal.dart';
 import 'package:nelayanku/data/database_provider.dart';
+import 'package:nelayanku/data/sesi.dart';
 import 'package:nelayanku/data/tabel_antrean_sinkron.dart';
 
 void main() {
@@ -195,7 +198,19 @@ void main() {
     () async {
       final container = ProviderContainer(
         overrides: [
-          koneksiDatabaseProvider.overrideWithValue(NativeDatabase.memory()),
+          sesiProvider.overrideWithBuild(
+            (ref, notifier) => Sesi(
+              token: 'tkn-1',
+              peran: Peran.nelayan,
+              idPengguna: 'akun-1',
+              namaLengkap: 'Sutrisno',
+              idKapal: 'kpl-1',
+              kedaluwarsa: DateTime.utc(2027, 1, 1),
+            ),
+          ),
+          pembukaDatabaseProvider.overrideWithValue(
+            (_) => NativeDatabase.memory(),
+          ),
         ],
       );
 

@@ -11,11 +11,16 @@ class BarAtas extends StatelessWidget implements PreferredSizeWidget {
     super.key,
     required this.judul,
     this.onKembali,
+    this.onTekanJudul,
     this.kanan = const [],
   });
 
   final String judul;
   final VoidCallback? onKembali;
+
+  /// Bila diisi, judulnya menjadi tombol dengan panah ke bawah, misalnya untuk
+  /// memilih kapal.
+  final VoidCallback? onTekanJudul;
 
   /// Isi di sebelah kanan, misalnya lencana sinkron atau tombol menu.
   final List<Widget> kanan;
@@ -26,6 +31,8 @@ class BarAtas extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final adaKembali = onKembali != null;
+    final onTekanJudul = this.onTekanJudul;
+    final tulisan = Text(judul, overflow: TextOverflow.ellipsis);
 
     return AppBar(
       toolbarHeight: 64,
@@ -52,7 +59,26 @@ class BarAtas extends StatelessWidget implements PreferredSizeWidget {
             )
           : null,
       titleSpacing: adaKembali ? Jarak.sm : Jarak.tepiLayar,
-      title: Text(judul, overflow: TextOverflow.ellipsis),
+      title: onTekanJudul == null
+          ? tulisan
+          : Semantics(
+              button: true,
+              child: InkWell(
+                onTap: onTekanJudul,
+                borderRadius: BorderRadius.circular(Sudut.sm),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: Sentuh.minimal),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: Jarak.xs,
+                    children: [
+                      Flexible(child: tulisan),
+                      const Icon(Ikon.expandMore),
+                    ],
+                  ),
+                ),
+              ),
+            ),
       titleTextStyle: Huruf.headlineMd.copyWith(color: Warna.onSurface),
       actionsPadding: const EdgeInsets.only(right: Jarak.tepiLayar),
       actions: [

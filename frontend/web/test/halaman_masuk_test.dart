@@ -178,8 +178,8 @@ void main() {
 
   testWidgets('login hanya terkirim sekali selama menunggu', (tester) async {
     final jawaban = Completer<void>();
-    layanan.tunggu = jawaban.future;
     await bukaWeb(tester, layanan);
+    layanan.tunggu = jawaban.future;
     await isi(tester);
     await tester.tap(tombolMasuk);
     await tester.pump();

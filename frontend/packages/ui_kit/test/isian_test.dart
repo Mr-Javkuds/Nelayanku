@@ -127,6 +127,18 @@ void main() {
     expect(beratX100, 123450);
   });
 
+  testWidgets('satuan tampil di kanan tanpa mengubah tinggi kolom', (
+    tester,
+  ) async {
+    await pasang(
+      tester,
+      IsianAngka(label: 'Stok', controller: controller, satuan: 'liter'),
+    );
+
+    expect(find.text('liter'), findsOneWidget);
+    expect(tester.getSize(find.byType(TextField)).height, 52);
+  });
+
   testWidgets('kata sandi tersembunyi sampai tombol mata ditekan', (
     tester,
   ) async {
@@ -169,6 +181,25 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(dipilih, DateTime(2027, 1, 20));
+  });
+
+  testWidgets('tanggal yang tidak wajib bisa dikosongkan', (tester) async {
+    var kosong = 0;
+    Widget isian(DateTime? nilai) => IsianTanggal(
+      label: 'Jadwal',
+      nilai: nilai,
+      palingAwal: DateTime(2027),
+      palingAkhir: DateTime(2028),
+      onPilih: (_) {},
+      onKosongkan: () => kosong++,
+    );
+
+    await pasang(tester, isian(DateTime(2027, 1, 5)));
+    await tester.tap(find.byTooltip('Kosongkan Jadwal'));
+    expect(kosong, 1);
+
+    await pasang(tester, isian(null));
+    expect(find.byTooltip('Kosongkan Jadwal'), findsNothing);
   });
 
   testWidgets('batal memilih tanggal tidak mengubah apa pun', (tester) async {

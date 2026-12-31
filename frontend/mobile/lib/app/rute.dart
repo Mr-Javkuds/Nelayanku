@@ -3,11 +3,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../fitur/akun/halaman_masuk.dart';
+import '../fitur/kapal/halaman_kapal.dart';
+import '../fitur/kapal/halaman_profil_kapal.dart';
 import '../fitur/nelayan/halaman_nelayan.dart';
 import '../fitur/pengelola/halaman_pengelola.dart';
 import 'peran.dart';
 
 const String ruteMasuk = '/masuk';
+const String _ruteKapal = '/pengelola/kapal';
 
 /// Alamat dan judul halaman tiap tab. Urutannya sama dengan `TujuanMenu`.
 const tabNelayan = [
@@ -23,11 +26,15 @@ const tabPengelola = [
   // Di tab bawah tertulis "Terlambat", judul halamannya "Keterlambatan".
   ('terlambat', 'Keterlambatan'),
   ('laporan', 'Laporan'),
-  ('kapal', 'Kapal'),
+  // Punya rute sendiri, tetap di sini karena urutannya dipakai menu bawah.
+  ('kapal', 'Kapal Saya'),
 ];
 
 /// Router aplikasi. Pengalihan dihitung ulang setiap kali peran berubah.
 final ruterProvider = Provider<GoRouter>((ref) {
+  void bukaTabPengelola(BuildContext context, int i) =>
+      context.go('/pengelola/${tabPengelola[i].$1}');
+
   final ruter = GoRouter(
     initialLocation: ruteMasuk,
     redirect: (context, state) {
@@ -47,14 +54,41 @@ final ruterProvider = Provider<GoRouter>((ref) {
           ),
         ),
       for (final (urutan, (tab, judul)) in tabPengelola.indexed)
-        GoRoute(
-          path: '/pengelola/$tab',
-          builder: (context, _) => HalamanPengelola(
-            judul: judul,
-            tabAktif: urutan,
-            onPilihTab: (i) => context.go('/pengelola/${tabPengelola[i].$1}'),
+        if (tab != 'kapal')
+          GoRoute(
+            path: '/pengelola/$tab',
+            builder: (context, _) => HalamanPengelola(
+              judul: judul,
+              tabAktif: urutan,
+              onPilihTab: (i) => bukaTabPengelola(context, i),
+            ),
           ),
+      GoRoute(
+        path: _ruteKapal,
+        builder: (context, _) => HalamanKapal(
+          onPilihTab: (i) => bukaTabPengelola(context, i),
+          onTambah: () => context.go('$_ruteKapal/tambah'),
+          onBuka: (id) => context.go('$_ruteKapal/$id'),
         ),
+        routes: [
+          // Ditulis sebelum `:id` supaya "tambah" tidak dibaca sebagai id.
+          GoRoute(
+            path: 'tambah',
+            builder: (context, _) => HalamanProfilKapal(
+              onPilihTab: (i) => bukaTabPengelola(context, i),
+              onKembali: () => context.go(_ruteKapal),
+            ),
+          ),
+          GoRoute(
+            path: ':id',
+            builder: (context, state) => HalamanProfilKapal(
+              id: state.pathParameters['id'],
+              onPilihTab: (i) => bukaTabPengelola(context, i),
+              onKembali: () => context.go(_ruteKapal),
+            ),
+          ),
+        ],
+      ),
     ],
     errorBuilder: (context, state) => const HalamanTidakDitemukan(),
   );

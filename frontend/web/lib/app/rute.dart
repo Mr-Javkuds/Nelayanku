@@ -20,7 +20,7 @@ final ruterProvider = Provider<GoRouter>((ref) {
       // Alamat tidak dikenal dibiarkan agar errorBuilder yang menampilkannya.
       if (state.error != null) return null;
       return alihkan(
-        sudahMasuk: ref.read(sesiProvider),
+        sudahMasuk: ref.read(sesiProvider) != null,
         alamat: state.uri.path,
       );
     },
