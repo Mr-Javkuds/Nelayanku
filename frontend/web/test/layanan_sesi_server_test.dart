@@ -172,6 +172,7 @@ void main() {
           'Gunakan aplikasi yang sesuai untuk peran Anda.',
         ),
       );
+      expect(terkirim.last.url.path, '/api/v1/auth/logout');
     });
   });
 
