@@ -23,6 +23,8 @@ class Penolakan {
 }
 
 /// Mengembalikan `null` bila pelayaran boleh dibuka.
+///
+/// [rencanaBerangkat] adalah tanggal kalender, jangan di-`toUtc()`.
 Penolakan? periksaBukaPelayaran({
   required bool adaPelayaranAktif,
   required DateTime rencanaBerangkat,
@@ -52,6 +54,8 @@ Penolakan? periksaBukaPelayaran({
 }
 
 /// Mengembalikan `null` bila status boleh diubah dari [dari] ke [ke].
+///
+/// [itemBelumSiap] ikut menghitung item Dikecualikan tanpa alasan (D04).
 Penolakan? periksaUbahStatus({
   required StatusPelayaran dari,
   required StatusPelayaran ke,
@@ -99,13 +103,17 @@ Penolakan? periksaUbahStatus({
   if (waktuPulang == null) {
     return _isianSalah('Waktu pulang aktual wajib diisi.');
   }
-  if (waktuPulang.isBefore(waktuBerangkat)) {
+  // Layar hanya menampilkan menit, jadi detik tidak ikut dibandingkan.
+  if (_keMenit(waktuPulang).isBefore(_keMenit(waktuBerangkat))) {
     return _isianSalah(
       'Waktu tidak boleh lebih awal dari ${_tanggalJam(waktuBerangkat)}.',
     );
   }
   return null;
 }
+
+DateTime _keMenit(DateTime waktu) =>
+    waktu.copyWith(second: 0, millisecond: 0, microsecond: 0);
 
 Penolakan _isianSalah(String pesan) => Penolakan('ISIAN_TIDAK_SAH', pesan);
 

@@ -117,4 +117,15 @@ void main() {
       'Waktu tidak boleh lebih awal dari 3 Jun 2026, 05.10.',
     );
   });
+
+  test('waktu pulang dibandingkan sampai menit, bukan detik', () {
+    final hasil = periksaUbahStatus(
+      dari: berlayar,
+      ke: selesai,
+      itemBelumSiap: 0,
+      waktuBerangkat: DateTime(2026, 6, 3, 5, 10, 45),
+      waktuPulang: DateTime(2026, 6, 3, 5, 10),
+    );
+    expect(hasil, isNull);
+  });
 }
