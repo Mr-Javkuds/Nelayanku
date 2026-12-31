@@ -149,11 +149,18 @@ mixin PenyimpanPerbekalan<T extends ConsumerStatefulWidget>
   bool menyimpan = false;
   String? galatUmum;
 
+  /// Layar ini belum ditutup. Setelah ditutup pengguna, `mounted` masih benar
+  /// sampai animasinya selesai, sehingga menutup lagi akan menutup layar di
+  /// bawahnya.
+  bool get masihTerbuka => ModalRoute.of(context)?.isCurrent ?? true;
+
   /// Menghasilkan `true` bila [aksi] berhasil.
   ///
   /// Daftarnya tetap dimuat ulang walau layar ini sudah ditutup, supaya
   /// perubahan yang tersimpan tidak terlihat hilang.
   Future<bool> simpan(Future<void> Function(LayananPerbekalan) aksi) async {
+    // Ketukan kedua bisa masuk sebelum tombolnya sempat dimatikan.
+    if (menyimpan) return false;
     final wadah = ProviderScope.containerOf(context, listen: false);
     setState(() {
       menyimpan = true;
@@ -163,7 +170,8 @@ mixin PenyimpanPerbekalan<T extends ConsumerStatefulWidget>
       await aksi(wadah.read(layananPerbekalanProvider));
       wadah.invalidate(isiPerbekalanProvider);
       return true;
-    } on Exception catch (galat) {
+    } catch (galat) {
+      // Termasuk `Error`, supaya tombolnya tidak memuat terus tanpa pesan.
       if (mounted) {
         setState(() {
           menyimpan = false;

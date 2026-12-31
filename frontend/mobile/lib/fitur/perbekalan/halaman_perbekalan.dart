@@ -239,7 +239,10 @@ class _DaftarPembelian extends StatelessWidget {
         ].join(' · '),
         [
           formatTanggal(isian.tanggal),
-          isian.pelayaran?.kode ?? 'Tanpa pelayaran',
+          switch (isian.pelayaran) {
+            final pelayaran? => tulisPelayaran(pelayaran),
+            null => 'Tanpa pelayaran',
+          },
         ].join(' · '),
       ].join('\n'),
       nilai: total == null ? null : formatRupiah(total),

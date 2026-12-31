@@ -6,7 +6,7 @@ import 'kerangka_perbekalan.dart';
 import 'perbekalan.dart';
 
 /// Menambah perbekalan, atau mengubah item [id] (NEL-09).
-class HalamanItemPerbekalan extends ConsumerWidget {
+class HalamanItemPerbekalan extends ConsumerStatefulWidget {
   const HalamanItemPerbekalan({super.key, this.id, required this.onKembali});
 
   /// Id lokal item. Kosong berarti menambah.
@@ -16,19 +16,35 @@ class HalamanItemPerbekalan extends ConsumerWidget {
   final VoidCallback onKembali;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final id = this.id;
-    if (id == null) return _Formulir(onKembali: onKembali);
+  ConsumerState<HalamanItemPerbekalan> createState() =>
+      _HalamanItemPerbekalanState();
+}
+
+class _HalamanItemPerbekalanState extends ConsumerState<HalamanItemPerbekalan> {
+  /// Item yang terakhir tampil. Setelah dihapus formulirnya tetap tampil
+  /// sampai layar tertutup, supaya "Data tidak ditemukan." tidak berkedip.
+  ItemPerbekalan? _terakhir;
+
+  @override
+  Widget build(BuildContext context) {
+    final id = widget.id;
+    if (id == null) return _Formulir(onKembali: widget.onKembali);
 
     final semua = ref.watch(isiPerbekalanProvider).value?.item ?? const [];
     for (final item in semua) {
-      if (item.idLokal == id) {
-        return _Formulir(key: ValueKey(id), item: item, onKembali: onKembali);
-      }
+      if (item.idLokal == id) _terakhir = item;
+    }
+    final item = _terakhir;
+    if (item != null && item.idLokal == id) {
+      return _Formulir(
+        key: ValueKey(id),
+        item: item,
+        onKembali: widget.onKembali,
+      );
     }
     return KerangkaFormulir(
       judul: 'Ubah perbekalan',
-      onKembali: onKembali,
+      onKembali: widget.onKembali,
       child: const BelumDimuat(),
     );
   }
@@ -97,7 +113,7 @@ class _FormulirState extends ConsumerState<_Formulir> with PenyimpanPerbekalan {
             )
           : layanan.ubahItem(lama.idLokal, isian),
     );
-    if (!berhasil || !mounted) return;
+    if (!berhasil || !mounted || !masihTerbuka) return;
     tampilkanPesanSingkat(context, 'Tersimpan');
     widget.onKembali();
   }
@@ -112,7 +128,7 @@ class _FormulirState extends ConsumerState<_Formulir> with PenyimpanPerbekalan {
     );
     if (!setuju || !mounted) return;
     final berhasil = await simpan((layanan) => layanan.hapusItem(item.idLokal));
-    if (!berhasil || !mounted) return;
+    if (!berhasil || !mounted || !masihTerbuka) return;
     tampilkanPesanSingkat(context, 'Terhapus');
     widget.onKembali();
   }

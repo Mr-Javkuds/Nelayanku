@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nelayanku/fitur/perbekalan/halaman_perbekalan.dart';
@@ -125,6 +127,31 @@ void main() {
       await tekan(tester, sesuaikan);
 
       expect(find.text('BBM · 0 / min 1.500 liter'), findsOneWidget);
+    });
+
+    testWidgets('ditutup saat menyimpan tidak ikut menutup halaman', (
+      tester,
+    ) async {
+      final selesai = Completer<void>();
+      layanan.tunggu = selesai.future;
+      await buka(tester);
+      await tester.tap(find.text('Solar'));
+      await tester.pumpAndSettle();
+      await tester.enterText(kolom('Stok baru'), '1150');
+      await tester.enterText(kolom('Alasan'), 'Dipakai');
+      await tester.ensureVisible(sesuaikan);
+      await tester.tap(sesuaikan);
+      await tester.pump();
+
+      // Ketuk di luar lembar, lalu simpan selesai selagi lembarnya turun.
+      await tester.tapAt(const Offset(200, 20));
+      await majukan(tester, kali: 1);
+      expect(find.text('Sesuaikan stok · Solar'), findsOneWidget);
+      selesai.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sesuaikan stok · Solar'), findsNothing);
+      expect(find.text('BBM · 1.150 / min 1.500 liter'), findsOneWidget);
     });
 
     testWidgets('ubah item membuka formulirnya', (tester) async {

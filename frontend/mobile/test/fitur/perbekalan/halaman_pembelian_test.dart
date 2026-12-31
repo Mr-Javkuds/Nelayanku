@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nelayanku/fitur/perbekalan/halaman_pembelian.dart';
@@ -67,6 +69,99 @@ void main() {
     expect(baru.pelayaran?.kode, 'PLY-2026-014');
   });
 
+  Future<void> isiFormulir(WidgetTester tester) async {
+    await pilih(tester, 'Item', 'Solar');
+    await tester.enterText(kolom('Jumlah'), '100');
+    await tester.enterText(kolom('Harga satuan (Rp)'), '10000');
+    await tester.pump();
+  }
+
+  testWidgets('dua ketukan cepat hanya menyimpan sekali', (tester) async {
+    await buka(tester);
+    await isiFormulir(tester);
+    // Tanpa pump di antaranya, jadi tombolnya belum sempat dimatikan.
+    await tester.tap(catat);
+    await tester.tap(catat);
+    await tester.pumpAndSettle();
+
+    final isi = await bacaIsi(tester, layanan);
+    expect(isi.pembelian, hasLength(2));
+    expect(isi.item.first.stokX100, 130000);
+  });
+
+  testWidgets('kembali saat menyimpan hanya menutup satu layar', (
+    tester,
+  ) async {
+    final selesai = Completer<void>();
+    layanan.tunggu = selesai.future;
+    await bukaLayar(
+      tester,
+      layanan,
+      Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (context) => HalamanPembelian(
+                  onKembali: () => Navigator.pop(context),
+                  onTambahItem: () {},
+                ),
+              ),
+            ),
+            child: const Text('Buka formulir'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Buka formulir'));
+    await tester.pumpAndSettle();
+    await isiFormulir(tester);
+    await tester.tap(catat);
+    await tester.pump();
+
+    await tester.tap(find.byTooltip('Kembali'));
+    await majukan(tester, kali: 1);
+    selesai.complete();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Buka formulir'), findsOneWidget);
+    expect((await bacaIsi(tester, layanan)).pembelian, hasLength(2));
+  });
+
+  testWidgets('kegagalan tak terduga tetap memberi pesan', (tester) async {
+    layanan.galatSimpan = StateError('rusak');
+    await buka(tester);
+    await isiFormulir(tester);
+    await tekan(tester, catat);
+
+    expect(find.text('Terjadi gangguan. Coba lagi nanti.'), findsOneWidget);
+    expect(tester.widget<Tombol>(catat).memuat, isFalse);
+
+    layanan.galatSimpan = null;
+    await tekan(tester, catat);
+    expect(terbuka.value, isFalse);
+  });
+
+  testWidgets('pelayaran yang belum tersinkron belum punya kode', (
+    tester,
+  ) async {
+    layanan = LayananPerbekalanPalsu(
+      isi: (
+        item: [buatItem()],
+        pembelian: const [],
+        pelayaranAktif: (idLokal: 'p1', kode: null, ditutup: false),
+      ),
+    );
+    await buka(tester);
+    expect(find.text('Pelayaran baru · belum sinkron'), findsOneWidget);
+
+    await isiFormulir(tester);
+    await tekan(tester, catat);
+    final baru = (await bacaIsi(tester, layanan)).pembelian.single.isian;
+    expect(baru.pelayaran?.idLokal, 'p1');
+  });
+
   testWidgets('tanpa pelayaran menjadi biaya umum', (tester) async {
     await buka(tester);
     await pilih(tester, 'Item', 'Solar');
@@ -128,6 +223,22 @@ void main() {
     final isi = await bacaIsi(tester, layanan);
     expect(isi.item[1].stokX100, 1000);
     expect(isi.pembelian, isEmpty);
+  });
+
+  testWidgets('pesan tidak ditemukan tidak berkedip setelah dihapus', (
+    tester,
+  ) async {
+    await bukaLayar(
+      tester,
+      layanan,
+      HalamanPembelian(id: idPembelian, onKembali: () {}, onTambahItem: () {}),
+    );
+    await tekan(tester, find.text('Hapus pembelian'));
+    await tester.tap(find.text('Hapus'));
+    await majukan(tester);
+
+    expect(find.text('Terhapus'), findsOneWidget);
+    expect(find.text('Data tidak ditemukan.'), findsNothing);
   });
 
   testWidgets('penghapusan yang membuat stok negatif ditolak', (tester) async {

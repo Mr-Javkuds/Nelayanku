@@ -68,7 +68,7 @@ class _LembarSesuaikanStokState extends ConsumerState<_LembarSesuaikanStok>
         alasan: alasan,
       ),
     );
-    if (!berhasil || !mounted) return;
+    if (!berhasil || !mounted || !masihTerbuka) return;
     Navigator.pop(context, HasilLembar.disesuaikan);
   }
 

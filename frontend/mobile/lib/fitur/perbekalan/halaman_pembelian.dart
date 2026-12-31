@@ -6,7 +6,7 @@ import 'kerangka_perbekalan.dart';
 import 'perbekalan.dart';
 
 /// Mencatat pembelian, atau mengubah pembelian [id] (NEL-09).
-class HalamanPembelian extends ConsumerWidget {
+class HalamanPembelian extends ConsumerStatefulWidget {
   const HalamanPembelian({
     super.key,
     this.id,
@@ -24,40 +24,51 @@ class HalamanPembelian extends ConsumerWidget {
   final VoidCallback onTambahItem;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final id = this.id;
+  ConsumerState<HalamanPembelian> createState() => _HalamanPembelianState();
+}
+
+class _HalamanPembelianState extends ConsumerState<HalamanPembelian> {
+  /// Pembelian yang terakhir tampil. Setelah dihapus formulirnya tetap tampil
+  /// sampai layar tertutup, supaya "Data tidak ditemukan." tidak berkedip.
+  Pembelian? _terakhir;
+
+  @override
+  Widget build(BuildContext context) {
+    final id = widget.id;
     final judul = id == null ? 'Catat pembelian' : 'Ubah pembelian';
     final isi = ref.watch(isiPerbekalanProvider).value;
 
     if (isi != null && id == null) {
       if (isi.item.isNotEmpty) {
-        return _Formulir(judul: judul, isi: isi, onKembali: onKembali);
+        return _Formulir(judul: judul, isi: isi, onKembali: widget.onKembali);
       }
       return KerangkaFormulir(
         judul: judul,
-        onKembali: onKembali,
+        onKembali: widget.onKembali,
         child: KeadaanKosong(
           judul: 'Belum ada perbekalan',
           isi: 'Tambah itemnya dulu, lalu catat pembeliannya.',
           labelAksi: 'Tambah perbekalan',
-          onAksi: onTambahItem,
+          onAksi: widget.onTambahItem,
         ),
       );
     }
-    for (final pembelian in isi?.pembelian ?? const <Pembelian>[]) {
-      if (pembelian.idLokal == id) {
-        return _Formulir(
-          key: ValueKey(id),
-          judul: judul,
-          isi: isi!,
-          pembelian: pembelian,
-          onKembali: onKembali,
-        );
-      }
+    for (final satu in isi?.pembelian ?? const <Pembelian>[]) {
+      if (satu.idLokal == id) _terakhir = satu;
+    }
+    final pembelian = _terakhir;
+    if (isi != null && pembelian != null && pembelian.idLokal == id) {
+      return _Formulir(
+        key: ValueKey(id),
+        judul: judul,
+        isi: isi,
+        pembelian: pembelian,
+        onKembali: widget.onKembali,
+      );
     }
     return KerangkaFormulir(
       judul: judul,
-      onKembali: onKembali,
+      onKembali: widget.onKembali,
       child: const BelumDimuat(),
     );
   }
@@ -178,7 +189,7 @@ class _FormulirState extends ConsumerState<_Formulir> with PenyimpanPerbekalan {
           ? layanan.catatPembelian(isian)
           : layanan.ubahPembelian(lama.idLokal, isian),
     );
-    if (!berhasil || !mounted) return;
+    if (!berhasil || !mounted || !masihTerbuka) return;
     tampilkanPesanSingkat(context, 'Tersimpan');
     widget.onKembali();
   }
@@ -199,7 +210,7 @@ class _FormulirState extends ConsumerState<_Formulir> with PenyimpanPerbekalan {
     final berhasil = await simpan(
       (layanan) => layanan.hapusPembelian(pembelian.idLokal),
     );
-    if (!berhasil || !mounted) return;
+    if (!berhasil || !mounted || !masihTerbuka) return;
     tampilkanPesanSingkat(context, 'Terhapus');
     widget.onKembali();
   }
@@ -285,7 +296,8 @@ class _FormulirState extends ConsumerState<_Formulir> with PenyimpanPerbekalan {
             label: 'Pelayaran',
             nilai: _idPelayaran,
             pilihan: {
-              for (final satu in _pelayaran.values) satu.idLokal: satu.kode,
+              for (final satu in _pelayaran.values)
+                satu.idLokal: tulisPelayaran(satu),
               _tanpaPelayaran: 'Tanpa pelayaran (biaya umum)',
             },
             aktif: aktif,

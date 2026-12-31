@@ -37,7 +37,9 @@ typedef ItemPerbekalan = ({
 
 typedef PelayaranPembelian = ({
   String idLokal,
-  String kode,
+
+  /// Kosong bila pelayarannya dibuka tanpa sinyal dan belum tersinkron.
+  String? kode,
 
   /// Selesai atau Dibatalkan, jadi catatannya hanya bisa dibaca.
   bool ditutup,
@@ -109,6 +111,9 @@ bool stokRendah(ItemPerbekalan item) => item.stokX100 <= item.isian.minimumX100;
 /// Contoh: `1.200 liter`.
 String tulisJumlah(int nilaiX100, String satuan) =>
     '${formatAngka(nilaiX100, desimal: 2)} $satuan';
+
+String tulisPelayaran(PelayaranPembelian pelayaran) =>
+    pelayaran.kode ?? 'Pelayaran baru · belum sinkron';
 
 /// Total rupiah, dibulatkan ke rupiah terdekat. `null` bila terlalu besar
 /// untuk dihitung.

@@ -122,6 +122,22 @@ void main() {
     expect((await bacaIsi(tester, layanan)).item, hasLength(2));
   });
 
+  testWidgets('pesan tidak ditemukan tidak berkedip setelah dihapus', (
+    tester,
+  ) async {
+    await bukaLayar(
+      tester,
+      layanan,
+      HalamanItemPerbekalan(id: idSolar, onKembali: () {}),
+    );
+    await tekan(tester, find.text('Hapus item'));
+    await tester.tap(find.text('Hapus'));
+    await majukan(tester);
+
+    expect(find.text('Terhapus'), findsOneWidget);
+    expect(find.text('Data tidak ditemukan.'), findsNothing);
+  });
+
   testWidgets('item yang punya pembelian tidak terhapus', (tester) async {
     await buka(tester, id: idEsBalok);
     await tekan(tester, find.text('Hapus item'));

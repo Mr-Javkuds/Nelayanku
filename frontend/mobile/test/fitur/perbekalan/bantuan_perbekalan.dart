@@ -19,9 +19,18 @@ class LayananPerbekalanPalsu extends LayananPerbekalanTiruan {
   /// Isi untuk menggagalkan pemuatan.
   Exception? galat;
 
-  /// Isi untuk menahan penyimpanan item baru sampai diselesaikan tes.
+  /// Isi untuk menahan penyimpanan sampai diselesaikan tes.
   Future<void>? tunggu;
+
+  /// Isi untuk menggagalkan penyimpanan.
+  Object? galatSimpan;
   int jumlahTambah = 0;
+
+  Future<void> _tahan() async {
+    await tunggu;
+    final galat = galatSimpan;
+    if (galat != null) throw galat;
+  }
 
   @override
   Future<IsiPerbekalan> muat() async {
@@ -33,8 +42,28 @@ class LayananPerbekalanPalsu extends LayananPerbekalanTiruan {
   @override
   Future<void> tambahItem(IsianItem isian, {required int stokAwalX100}) async {
     jumlahTambah++;
-    await tunggu;
+    await _tahan();
     return super.tambahItem(isian, stokAwalX100: stokAwalX100);
+  }
+
+  @override
+  Future<void> sesuaikanStok(
+    String idLokal, {
+    required int stokBaruX100,
+    required String alasan,
+  }) async {
+    await _tahan();
+    return super.sesuaikanStok(
+      idLokal,
+      stokBaruX100: stokBaruX100,
+      alasan: alasan,
+    );
+  }
+
+  @override
+  Future<void> catatPembelian(IsianPembelian isian) async {
+    await _tahan();
+    return super.catatPembelian(isian);
   }
 }
 
@@ -69,6 +98,14 @@ IsianPembelian buatIsian({
   tanggal: DateTime(2026, 12, 20),
   pelayaran: pelayaran,
 );
+
+/// Memajukan waktu sedikit demi sedikit. Untuk layar yang tombolnya masih
+/// memuat, karena `pumpAndSettle` tidak akan pernah selesai.
+Future<void> majukan(WidgetTester tester, {int kali = 10}) async {
+  for (var i = 0; i < kali; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
 
 /// Isi terakhir di [layanan], dibaca di luar waktu tiruan `testWidgets`.
 Future<IsiPerbekalan> bacaIsi(
