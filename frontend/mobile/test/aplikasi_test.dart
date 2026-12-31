@@ -110,7 +110,7 @@ void main() {
     Peran.nelayan: {
       'beranda': 'Beranda',
       'pelayaran': 'Pelayaran',
-      'tangkapan': 'Tangkapan',
+      'tangkapan': 'Tangkapan & Penjualan',
       'catatan': 'Catatan',
       'sinkron': 'Sinkron',
     },

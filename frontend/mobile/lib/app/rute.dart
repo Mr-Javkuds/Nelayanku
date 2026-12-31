@@ -6,6 +6,7 @@ import '../fitur/akun/halaman_masuk.dart';
 import '../fitur/biaya/halaman_biaya.dart';
 import '../fitur/biaya/halaman_form_biaya.dart';
 import '../fitur/checklist/halaman_checklist.dart';
+import '../fitur/hasil/halaman_hasil.dart';
 import '../fitur/kapal/halaman_kapal.dart';
 import '../fitur/kapal/halaman_profil_kapal.dart';
 import '../fitur/laba_rugi/halaman_laba_rugi.dart';
@@ -24,12 +25,14 @@ import '../fitur/perbekalan/halaman_perbekalan.dart';
 import 'peran.dart';
 
 const String ruteMasuk = '/masuk';
+const String _ruteHasil = '/nelayan/tangkapan';
 const String _ruteKapal = '/pengelola/kapal';
 
 /// Alamat dan judul halaman tiap tab. Urutannya sama dengan `TujuanMenu`.
 const tabNelayan = [
   ('beranda', 'Beranda'),
-  // Punya rute sendiri, tetap di sini karena urutannya dipakai menu bawah.
+  // Pelayaran dan Tangkapan punya rute sendiri, tetap di sini karena urutannya
+  // dipakai menu bawah.
   ('pelayaran', 'Pelayaran'),
   ('tangkapan', 'Tangkapan'),
   ('catatan', 'Catatan'),
@@ -60,7 +63,7 @@ final ruterProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: ruteMasuk, builder: (_, _) => const HalamanMasuk()),
       for (final (urutan, (tab, judul)) in tabNelayan.indexed)
-        if (tab != 'pelayaran')
+        if (tab != 'pelayaran' && tab != 'tangkapan')
           GoRoute(
             path: '/nelayan/$tab',
             builder: (context, _) => HalamanNelayan(
@@ -71,6 +74,14 @@ final ruterProvider = Provider<GoRouter>((ref) {
             ),
           ),
       _rutePelayaran(),
+      GoRoute(
+        path: _ruteHasil,
+        builder: (context, _) => HalamanHasil(
+          onPilihTab: (i) => _bukaTabNelayan(context, i),
+          // Hanya ada bila dibuka dari detail pelayaran.
+          onKembali: context.canPop() ? context.pop : null,
+        ),
+      ),
       ..._ruteCatatan(),
       for (final (urutan, (tab, judul)) in tabPengelola.indexed)
         if (tab != 'kapal')
@@ -152,6 +163,7 @@ RouteBase _rutePelayaran() {
             idLokal: id,
             onKembali: () => _kembali(context, pelayaran),
             onBukaChecklist: () => context.push('$pelayaran/$id/checklist'),
+            onBukaHasil: () => context.push(_ruteHasil),
             onTutup: () => context.push('$pelayaran/$id/tutup'),
           );
         },

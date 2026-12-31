@@ -81,6 +81,16 @@ void main() {
     );
     expect(find.text('Berlayar'), findsOneWidget);
 
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    // NEL-11 dibuka dari detail, lalu kembali ke detail.
+    await tekan(tester, find.text('Tangkapan & Penjualan'));
+    await tekan(tester, find.text('Catat tangkapan & penjualan'));
+    expect(judul('Tangkapan & Penjualan'), findsOneWidget);
+    await tekan(tester, find.byTooltip('Kembali'));
+    expect(find.text('Informasi pelayaran'), findsOneWidget);
+
     // Tutup pelayaran dari detail, lalu kembali ke detail yang hanya-baca.
     final tutup = find.widgetWithText(Tombol, 'Tutup pelayaran');
     await tekan(tester, tutup);
@@ -103,6 +113,25 @@ void main() {
     expect(judul('Pelayaran'), findsOneWidget);
     expect(find.text('Selesai'), findsOneWidget);
     await tutupLayar(tester, wadah);
+  });
+
+  testWidgets('NEL-11 dari menu bawah tanpa tombol kembali', (tester) async {
+    final wadah = await buka(tester, Peran.nelayan, '/nelayan/beranda');
+    await tekan(tester, find.text('Tangkapan'));
+    expect(judul('Tangkapan & Penjualan'), findsOneWidget);
+    expect(find.byTooltip('Kembali'), findsNothing);
+    await tutupLayar(tester, wadah);
+  });
+
+  testWidgets('NEL-11 hanya untuk Nelayan yang sudah masuk', (tester) async {
+    for (final (peran, tujuan) in [
+      (Peran.pengelola, '/pengelola/beranda'),
+      (null, ruteMasuk),
+    ]) {
+      final wadah = await buka(tester, peran, '/nelayan/tangkapan');
+      expect(wadah.read(ruterProvider).state.uri.path, tujuan);
+      await tutupLayar(tester, wadah);
+    }
   });
 
   testWidgets('Pengelola tidak bisa membuka layar pelayaran', (tester) async {
