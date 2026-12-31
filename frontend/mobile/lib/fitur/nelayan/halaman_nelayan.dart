@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
-/// Halaman sementara untuk tab Nelayan. Isinya baru judul dan menu bawah.
+import '../../app/lencana_antrean.dart';
+
+/// Halaman sementara untuk tab Nelayan. Isinya baru judul, lencana
+/// sinkron, dan menu bawah.
 class HalamanNelayan extends StatelessWidget {
   const HalamanNelayan({
     super.key,
@@ -17,7 +20,7 @@ class HalamanNelayan extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: BarAtas(judul: judul),
+      appBar: BarAtas(judul: judul, kanan: const [LencanaAntrean()]),
       bottomNavigationBar: MenuBawah(
         tujuan: TujuanMenu.nelayan,
         aktif: tabAktif,
