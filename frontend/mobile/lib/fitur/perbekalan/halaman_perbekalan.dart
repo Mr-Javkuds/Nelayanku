@@ -61,15 +61,9 @@ class _HalamanPerbekalanState extends ConsumerState<HalamanPerbekalan> {
       appBar: BarAtas(judul: 'Perbekalan', onKembali: widget.onKembali),
       // Saat masih kosong, tombol tambahnya sudah ada di tengah layar.
       floatingActionButton: adaIsi
-          ? FloatingActionButton(
-              tooltip: diStok ? 'Tambah perbekalan' : 'Catat pembelian',
-              backgroundColor: Warna.primaryContainer,
-              foregroundColor: Warna.onPrimary,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(Sudut.lg),
-              ),
-              onPressed: diStok ? widget.onTambahItem : widget.onCatatPembelian,
-              child: const Icon(Ikon.add, size: 24),
+          ? TombolTambah(
+              label: diStok ? 'Tambah perbekalan' : 'Catat pembelian',
+              onTekan: diStok ? widget.onTambahItem : widget.onCatatPembelian,
             )
           : null,
       body: SingleChildScrollView(

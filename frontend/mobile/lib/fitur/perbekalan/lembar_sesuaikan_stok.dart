@@ -38,7 +38,9 @@ class _LembarSesuaikanStok extends ConsumerStatefulWidget {
 }
 
 class _LembarSesuaikanStokState extends ConsumerState<_LembarSesuaikanStok>
-    with PenyimpanPerbekalan {
+    with
+        PenyimpanCatatan<_LembarSesuaikanStok>,
+        PenyimpanPerbekalan<_LembarSesuaikanStok> {
   final _stok = TextEditingController();
   final _alasan = TextEditingController();
   String? _galatStok;

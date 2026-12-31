@@ -111,9 +111,7 @@ class LayananPerbekalanTiruan implements LayananPerbekalan {
       orElse: () => throw const GalatPerbekalan('Data tidak ditemukan.'),
     );
     if (pembelian.isian.pelayaran?.ditutup ?? false) {
-      throw const GalatPerbekalan(
-        'Pelayaran sudah ditutup, datanya tidak dapat diubah.',
-      );
+      throw const GalatPerbekalan(pesanPelayaranDitutup);
     }
     return pembelian;
   }
