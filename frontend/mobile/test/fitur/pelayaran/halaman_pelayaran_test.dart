@@ -51,7 +51,6 @@ void main() {
       db.ubahStatusPelayaran(
         idLokalPelayaran: (await db.select(db.pelayaran).get()).last.idLokal,
         statusBaru: ke,
-        itemBelumSiap: 0,
         waktuPerubahan: DateTime.utc(2027),
         sesi: _sesi('1'),
         waktu: waktu,

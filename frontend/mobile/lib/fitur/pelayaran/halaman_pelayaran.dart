@@ -40,8 +40,7 @@ class HalamanPelayaran extends ConsumerWidget {
       AsyncData(:final value) => value,
       _ => null,
     };
-    final bolehBuka =
-        daftar != null && !daftar.any((p) => _bacaStatus(p).aktif);
+    final bolehBuka = daftar != null && !daftar.any((p) => bacaStatus(p).aktif);
 
     return Scaffold(
       appBar: const BarAtas(judul: 'Pelayaran'),
@@ -87,7 +86,7 @@ class HalamanPelayaran extends ConsumerWidget {
   }
 }
 
-StatusPelayaran _bacaStatus(DataPelayaran pelayaran) =>
+StatusPelayaran bacaStatus(DataPelayaran pelayaran) =>
     StatusPelayaran.values.firstWhere((s) => s.teks == pelayaran.status);
 
 class _KartuPelayaran extends StatelessWidget {
@@ -97,7 +96,7 @@ class _KartuPelayaran extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final status = _bacaStatus(pelayaran);
+    final status = bacaStatus(pelayaran);
     final rencana = DateTime.parse(pelayaran.tglRencanaBerangkat);
     final estimasi = pelayaran.estimasiPulang.toLocal();
     final pulang = pelayaran.waktuPulangAktual?.toLocal();
