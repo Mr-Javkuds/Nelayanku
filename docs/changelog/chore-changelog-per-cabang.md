@@ -1,0 +1,7 @@
+- Tanggal: 2026-12-31
+- Anggota: Yusuf
+- Agent: Asisten setup
+- Jenis: chore
+- ID: -
+- Perubahan: Changelog ditulis satu berkas per cabang di `docs/changelog/` agar PR tidak lagi bentrok di `docs/CHANGELOG.md`; entri lama tetap menjadi arsip
+- Uji: Belum

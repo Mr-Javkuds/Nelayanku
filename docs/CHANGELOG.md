@@ -1,14 +1,29 @@
 # Changelog NelayanKU
 
-Catatan perubahan yang dikerjakan tiap agent. Entri terbaru di atas.
+Catatan perubahan yang dikerjakan tiap agent. Entri baru ditulis di folder [`changelog/`](changelog/), satu berkas per cabang. Tabel di berkas ini adalah arsip dan tidak ditambah lagi.
 
 ## Cara mengisi
 
-- Satu baris untuk satu perubahan yang selesai, ditulis di cabang yang sama dengan perubahannya.
+- Buat satu berkas di `docs/changelog/` pada cabang yang sama dengan perubahannya. Namanya nama cabang dengan `/` diganti `-`, misalnya `feat/F09-validasi-stok` menjadi `feat-F09-validasi-stok.md`.
+- Satu entri untuk satu perubahan yang selesai. Bila satu cabang punya beberapa entri, pisahkan dengan baris `---`.
+- Jangan mengubah berkas milik cabang lain.
+- Isi `Uji` dengan `Belum` sampai perubahan itu diuji.
 - Jenis: `feat`, `fix`, `test`, `docs`, `refactor`, `chore`.
 - Tulis apa yang berubah bagi pengguna atau tim, bukan daftar berkas.
 - Entri lama tidak diubah atau dihapus. Bila perubahan dibatalkan, tambah entri baru.
 - Jangan menulis kata sandi, token, NIM, atau data pribadi.
+
+Contoh isi berkas:
+
+```markdown
+- Tanggal: 2027-01-05
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: feat
+- ID: F09, D03
+- Perubahan: Penjualan ditolak bila melebihi stok
+- Uji: Lulus (Zamil)
+```
 
 ## Agent
 
@@ -21,7 +36,7 @@ Catatan perubahan yang dikerjakan tiap agent. Entri terbaru di atas.
 | Budi | Memeriksa keamanan |
 | Asisten setup | Menyiapkan kerangka awal proyek |
 
-## Perubahan
+## Arsip perubahan
 
 | Tanggal | Agent | Jenis | Perubahan | ID | Cabang | Uji |
 |---|---|---|---|---|---|---|
@@ -57,7 +72,3 @@ Catatan perubahan yang dikerjakan tiap agent. Entri terbaru di atas.
 | 2026-12-28 | Asisten setup | chore | Struktur folder proyek sesuai SRD bab 9, tanpa isi backend dan web | TEK-8 | chore/kerangka-proyek | Belum |
 | 2026-12-28 | Asisten setup | chore | Proyek Flutter mobile, paket `domain` dan `api_client`, satu tes awal | TEK-1 | chore/kerangka-proyek | Belum |
 | 2026-12-28 | Asisten setup | docs | README dan changelog proyek | - | chore/kerangka-proyek | Belum |
-
-<!-- Contoh baris:
-| 2027-01-05 | Gana | feat | Penjualan ditolak bila melebihi stok | F09, D03 | feat/F09-validasi-stok | Lulus (Zamil) |
--->
