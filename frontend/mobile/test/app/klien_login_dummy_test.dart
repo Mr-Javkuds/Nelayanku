@@ -76,7 +76,7 @@ void main() {
     );
   });
 
-  test('hanya dev debug tanpa alamat memilih klien dummy', () {
+  test('dev debug tanpa alamat memilih klien dummy', () {
     var dibuat = 0;
     api.KlienLogin server() {
       dibuat++;
@@ -87,14 +87,27 @@ void main() {
     }
 
     expect(pilihKlienLogin('dev', true, '', server), isA<KlienLoginDummy>());
-    expect(pilihKlienLogin(null, false, '', server), isA<api.KlienLogin>());
-    expect(pilihKlienLogin('dev', false, '', server), isA<api.KlienLogin>());
     expect(
-      pilihKlienLogin('dev', false, 'https://server.example', server),
-      isA<api.KlienLogin>(),
+      pilihKlienLogin('demo', true, '', server),
+      isNot(isA<KlienLoginDummy>()),
     );
-    expect(pilihKlienLogin('prod', false, '', server), isA<api.KlienLogin>());
-    expect(dibuat, 4);
+    expect(
+      pilihKlienLogin('prod', true, '', server),
+      isNot(isA<KlienLoginDummy>()),
+    );
+    expect(
+      pilihKlienLogin(null, true, '', server),
+      isNot(isA<KlienLoginDummy>()),
+    );
+    expect(
+      pilihKlienLogin('dev', false, '', server),
+      isNot(isA<KlienLoginDummy>()),
+    );
+    expect(
+      pilihKlienLogin('dev', true, 'https://server.example', server),
+      isNot(isA<KlienLoginDummy>()),
+    );
+    expect(dibuat, 5);
   });
 
   test('pesan kredensial salah tidak memuat sandi', () async {
