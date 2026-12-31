@@ -41,6 +41,8 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   api_client:
     path: ../packages/api_client
+  domain:
+    path: ../packages/domain
   ui_kit:
     path: ../packages/ui_kit
 
