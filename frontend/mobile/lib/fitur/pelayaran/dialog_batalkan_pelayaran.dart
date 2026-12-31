@@ -70,29 +70,30 @@ class _DialogBatalkanPelayaranState
   Widget build(BuildContext context) {
     final galat = galatUmum;
 
-    return DialogKonfirmasi(
-      judul: 'Batalkan pelayaran',
-      isi: 'Setelah dibatalkan, pelayaran hanya dapat dibaca.',
-      labelSetuju: 'Batalkan pelayaran',
-      bahaya: true,
-      onSetuju: menyimpan ? null : _simpan,
-      // Mati selama menyimpan, supaya hasil simpannya tidak terlewat.
-      onBatal: () {
-        if (!menyimpan) Navigator.pop(context);
-      },
-      tambahan: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: Jarak.md,
-        children: [
-          IsianTeks(
-            label: 'Alasan pembatalan',
-            wajib: true,
-            controller: _alasan,
-            galat: _galatAlasan,
-            aktif: !menyimpan,
-          ),
-          if (galat != null) PesanGalat(galat),
-        ],
+    // Tidak bisa ditutup selama menyimpan, supaya hasilnya tidak terlewat.
+    return PopScope(
+      canPop: !menyimpan,
+      child: DialogKonfirmasi(
+        judul: 'Batalkan pelayaran',
+        isi: 'Setelah dibatalkan, pelayaran hanya dapat dibaca.',
+        labelSetuju: 'Batalkan pelayaran',
+        bahaya: true,
+        onSetuju: menyimpan ? null : _simpan,
+        onBatal: menyimpan ? null : () => Navigator.pop(context),
+        tambahan: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Jarak.md,
+          children: [
+            IsianTeks(
+              label: 'Alasan pembatalan',
+              wajib: true,
+              controller: _alasan,
+              galat: _galatAlasan,
+              aktif: !menyimpan,
+            ),
+            if (galat != null) PesanGalat(galat),
+          ],
+        ),
       ),
     );
   }

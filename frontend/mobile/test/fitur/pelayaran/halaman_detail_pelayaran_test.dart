@@ -88,18 +88,6 @@ void main() {
     for (final t in tester.widgetList<Tombol>(find.byType(Tombol))) t.label,
   ];
 
-  /// Menekan [simpan] dua kali lalu Kembali tanpa jeda, jadi semuanya terjadi
-  /// selama menyimpan. Ketukan kedua dan Kembali harus diabaikan.
-  Future<void> simpanLaluKembali(WidgetTester tester, Finder simpan) async {
-    final tekanSimpan = tester.widget<Tombol>(simpan).onTekan!;
-    final kembali = find.widgetWithText(Tombol, 'Kembali');
-    final tekanKembali = tester.widget<Tombol>(kembali).onTekan!;
-    tekanSimpan();
-    tekanSimpan();
-    tekanKembali();
-    await tester.pumpAndSettle();
-  }
-
   Future<DataPelayaran> baca() => db.select(db.pelayaran).getSingle();
 
   testWidgets('Persiapan: ringkasan, tombol, dan tab', (tester) async {
@@ -202,7 +190,9 @@ void main() {
     );
     kolom.onPilih(_berangkat);
     await tester.pump();
-    await simpanLaluKembali(tester, _tombolSimpan);
+    await tester.tap(_tombolSimpan);
+    await tester.tap(_tombolSimpan);
+    await tester.pumpAndSettle();
 
     expect(find.text('Tersimpan di HP · menunggu sinkron'), findsOneWidget);
     expect(find.byType(DialogMulaiBerlayar), findsNothing);
@@ -270,12 +260,14 @@ void main() {
     await tutupLayar(tester, wadah);
   });
 
-  /// Membuka dialog batalkan, mengisi [alasan], lalu menyimpan.
+  /// Membuka dialog batalkan, mengisi [alasan], lalu menekan simpan dua kali.
   Future<void> batalkan(WidgetTester tester, String alasan) async {
     await tester.tap(find.text('Batalkan'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), alasan);
-    await simpanLaluKembali(tester, _tombolBatalkan);
+    await tester.tap(_tombolBatalkan);
+    await tester.tap(_tombolBatalkan);
+    await tester.pumpAndSettle();
   }
 
   testWidgets('batalkan: alasan kosong atau spasi ditolak', (tester) async {
