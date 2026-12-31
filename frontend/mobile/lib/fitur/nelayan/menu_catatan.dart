@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+import '../checklist/checklist.dart';
+import '../pelayaran/halaman_pelayaran.dart';
 import '../perbekalan/perbekalan.dart';
 
 /// Isi tab Catatan (NEL-CAT).
@@ -19,9 +21,36 @@ class MenuCatatan extends ConsumerWidget {
       _ => 0,
     };
 
+    final daftar = switch (ref.watch(daftarPelayaranProvider)) {
+      AsyncData(:final value) => value,
+      _ => null,
+    };
+    final aktif = daftar?.where((p) => bacaStatus(p).aktif).firstOrNull;
+    final item = aktif == null
+        ? null
+        : ref.watch(itemChecklistProvider(aktif.idLokal));
+    final belumSiap = switch (item) {
+      AsyncData(:final value) => jumlahBelumSiap(value),
+      _ => 0,
+    };
+
     return ListView(
       children: [
-        const _Baris(Ikon.checklist, 'Checklist'),
+        if (aktif != null)
+          _Baris(
+            Ikon.checklist,
+            'Checklist',
+            keterangan: belumSiap > 0 ? '$belumSiap item belum siap' : null,
+            onTekan: () =>
+                onBuka('/nelayan/pelayaran/${aktif.idLokal}/checklist'),
+          )
+        else
+          _Baris(
+            Ikon.checklist,
+            'Checklist',
+            // Daftar yang belum terbaca tidak berarti pelayarannya tidak ada.
+            keterangan: daftar == null ? '' : 'Belum ada pelayaran aktif',
+          ),
         _Baris(
           Ikon.inventory2,
           'Perbekalan & Pembelian',
@@ -40,7 +69,8 @@ class MenuCatatan extends ConsumerWidget {
   }
 }
 
-/// Satu baris menu. Tanpa [onTekan] berarti layarnya belum terpasang.
+/// Satu baris menu. Tanpa [onTekan] dan [keterangan] berarti layarnya belum
+/// terpasang.
 class _Baris extends StatelessWidget {
   const _Baris(this.ikon, this.judul, {this.keterangan, this.onTekan});
 
@@ -56,7 +86,7 @@ class _Baris extends StatelessWidget {
       child: BarisDaftar(
         ikon: ikon,
         judul: judul,
-        keterangan: onTekan == null ? 'Belum tersedia' : keterangan,
+        keterangan: keterangan ?? (onTekan == null ? 'Belum tersedia' : null),
         onTekan: onTekan,
       ),
     );
