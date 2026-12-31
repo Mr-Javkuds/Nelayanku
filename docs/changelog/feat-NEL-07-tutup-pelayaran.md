@@ -55,3 +55,13 @@
 - ID: SRS-F11, SRS-F16, NEL-07
 - Perubahan: Rekap di layar tutup pelayaran diberi label "sementara" selama pelayaran belum ditutup. Stok sisa dan rekap tidak lagi menampilkan angka akun lama saat memuat
 - Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: test
+- ID: SRS-F03, D02
+- Perubahan: Tes database untuk waktu pulang besok yang ditolak dan pelayaran Selesai yang tidak bisa ditutup ulang
+- Uji: Belum
