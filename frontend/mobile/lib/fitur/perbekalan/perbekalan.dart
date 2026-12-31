@@ -1,7 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+import '../catatan/catatan.dart';
 import 'layanan_perbekalan_tiruan.dart';
+
+export '../catatan/catatan.dart';
 
 /// Kategori yang sama dengan checklist (SRS-F06).
 const kategoriPerbekalan = [
@@ -35,15 +38,7 @@ typedef ItemPerbekalan = ({
   DateTime? diubahPada,
 });
 
-typedef PelayaranPembelian = ({
-  String idLokal,
-
-  /// Kosong bila pelayarannya dibuka tanpa sinyal dan belum tersinkron.
-  String? kode,
-
-  /// Selesai atau Dibatalkan, jadi catatannya hanya bisa dibaca.
-  bool ditutup,
-});
+typedef PelayaranPembelian = PelayaranCatatan;
 
 /// Mengikuti skema `IsianPembelian` di `contracts/openapi.yaml`.
 typedef IsianPembelian = ({
@@ -112,9 +107,6 @@ bool stokRendah(ItemPerbekalan item) => item.stokX100 <= item.isian.minimumX100;
 String tulisJumlah(int nilaiX100, String satuan) =>
     '${formatAngka(nilaiX100, desimal: 2)} $satuan';
 
-String tulisPelayaran(PelayaranPembelian pelayaran) =>
-    pelayaran.kode ?? 'Pelayaran baru · belum sinkron';
-
 /// Total rupiah, dibulatkan ke rupiah terdekat. `null` bila terlalu besar
 /// untuk dihitung.
 int? totalPembelian({required int kuantitasX100, required int hargaSatuan}) {
@@ -164,15 +156,4 @@ ItemPerbekalan _tambahStok(ItemPerbekalan item, int selisihX100) {
   );
 }
 
-/// Penolakan dengan kalimat yang ditampilkan apa adanya ke pengguna.
-class GalatPerbekalan implements Exception {
-  const GalatPerbekalan(this.pesan);
-
-  final String pesan;
-}
-
-/// Kegagalan selain penolakan diberi pesan gangguan supaya pengguna selalu
-/// tahu datanya tidak tersimpan.
-String bacaGalat(Object? galat) => galat is GalatPerbekalan
-    ? galat.pesan
-    : 'Terjadi gangguan. Coba lagi nanti.';
+typedef GalatPerbekalan = GalatCatatan;

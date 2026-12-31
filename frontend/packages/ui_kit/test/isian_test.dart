@@ -183,6 +183,25 @@ void main() {
     expect(dipilih, DateTime(2027, 1, 20));
   });
 
+  testWidgets('tanggal yang tidak wajib bisa dikosongkan', (tester) async {
+    var kosong = 0;
+    Widget isian(DateTime? nilai) => IsianTanggal(
+      label: 'Jadwal',
+      nilai: nilai,
+      palingAwal: DateTime(2027),
+      palingAkhir: DateTime(2028),
+      onPilih: (_) {},
+      onKosongkan: () => kosong++,
+    );
+
+    await pasang(tester, isian(DateTime(2027, 1, 5)));
+    await tester.tap(find.byTooltip('Kosongkan Jadwal'));
+    expect(kosong, 1);
+
+    await pasang(tester, isian(null));
+    expect(find.byTooltip('Kosongkan Jadwal'), findsNothing);
+  });
+
   testWidgets('batal memilih tanggal tidak mengubah apa pun', (tester) async {
     var jumlah = 0;
     await pasang(

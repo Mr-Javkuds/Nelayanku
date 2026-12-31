@@ -22,6 +22,16 @@ void main() {
     expect(jumlah, 1);
   });
 
+  testWidgets('judul panjang bisa dibatasi barisnya', (tester) async {
+    await pasang(
+      tester,
+      BarisDaftar(judul: 'Ganti oli dan filter mesin ' * 10, barisJudul: 2),
+    );
+
+    // Dua baris judul setinggi 22 ditambah jarak atas dan bawah.
+    expect(tester.getSize(find.byType(BarisDaftar)).height, 68);
+  });
+
   testWidgets('daftar dan rekap aman saat huruf dibesarkan', (tester) async {
     await pasang(
       tester,

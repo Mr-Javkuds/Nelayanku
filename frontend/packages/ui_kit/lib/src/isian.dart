@@ -247,6 +247,7 @@ class IsianTanggal extends StatelessWidget {
     this.bantuan,
     this.galat,
     this.aktif = true,
+    this.onKosongkan,
   });
 
   final String label;
@@ -262,6 +263,10 @@ class IsianTanggal extends StatelessWidget {
   final String? bantuan;
   final String? galat;
   final bool aktif;
+
+  /// Bila diisi, tanggal yang sudah dipilih bisa dikosongkan lagi. Untuk kolom
+  /// yang tidak wajib.
+  final VoidCallback? onKosongkan;
 
   Future<void> _pilih(BuildContext context) async {
     var awal = nilai ?? DateTime.now();
@@ -325,7 +330,13 @@ class IsianTanggal extends StatelessWidget {
             decoration: _hiasan(
               adaGalat: galat != null,
               aktif: aktif,
-              ikonKanan: Icon(denganJam ? Ikon.schedule : Ikon.event),
+              ikonKanan: waktu != null && aktif && onKosongkan != null
+                  ? IconButton(
+                      tooltip: 'Kosongkan $label',
+                      onPressed: onKosongkan,
+                      icon: const Icon(Ikon.close, size: _ukuranIkon),
+                    )
+                  : Icon(denganJam ? Ikon.schedule : Ikon.event),
             ),
             child: Text(
               teks,

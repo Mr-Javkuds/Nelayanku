@@ -11,6 +11,7 @@ class BarisDaftar extends StatelessWidget {
   const BarisDaftar({
     super.key,
     required this.judul,
+    this.barisJudul,
     this.keterangan,
     this.ikon,
     this.nilai,
@@ -19,6 +20,9 @@ class BarisDaftar extends StatelessWidget {
   });
 
   final String judul;
+
+  /// Batas baris judul. Sisanya dipotong. Kosong berarti tampil semua.
+  final int? barisJudul;
   final String? keterangan;
   final IconData? ikon;
 
@@ -65,7 +69,14 @@ class BarisDaftar extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 2,
                   children: [
-                    Text(judul, style: Huruf.titleMd),
+                    Text(
+                      judul,
+                      maxLines: barisJudul,
+                      overflow: barisJudul == null
+                          ? null
+                          : TextOverflow.ellipsis,
+                      style: Huruf.titleMd,
+                    ),
                     if (keterangan != null)
                       Text(
                         keterangan,

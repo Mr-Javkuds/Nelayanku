@@ -94,7 +94,8 @@ class _Formulir extends ConsumerStatefulWidget {
   ConsumerState<_Formulir> createState() => _FormulirState();
 }
 
-class _FormulirState extends ConsumerState<_Formulir> with PenyimpanPerbekalan {
+class _FormulirState extends ConsumerState<_Formulir>
+    with PenyimpanCatatan<_Formulir>, PenyimpanPerbekalan<_Formulir> {
   static const _tanpaPelayaran = '';
 
   late final IsianPembelian? _lama = widget.pembelian?.isian;
@@ -237,10 +238,7 @@ class _FormulirState extends ConsumerState<_Formulir> with PenyimpanPerbekalan {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Jarak.lg,
         children: [
-          if (ditutup)
-            const BannerPesan(
-              'Pelayaran sudah ditutup, datanya tidak dapat diubah.',
-            ),
+          if (ditutup) const BannerPesan(pesanPelayaranDitutup),
           IsianPilihan<String>(
             label: 'Item',
             wajib: true,

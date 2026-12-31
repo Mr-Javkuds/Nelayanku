@@ -61,7 +61,8 @@ class _Formulir extends ConsumerStatefulWidget {
   ConsumerState<_Formulir> createState() => _FormulirState();
 }
 
-class _FormulirState extends ConsumerState<_Formulir> with PenyimpanPerbekalan {
+class _FormulirState extends ConsumerState<_Formulir>
+    with PenyimpanCatatan<_Formulir>, PenyimpanPerbekalan<_Formulir> {
   late final _nama = TextEditingController(text: widget.item?.isian.nama);
   late final _satuan = TextEditingController(text: widget.item?.isian.satuan);
   late final _minimum = TextEditingController(
