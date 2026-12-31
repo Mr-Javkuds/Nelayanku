@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -40,16 +41,23 @@ func TestHealthTetapHidupSaatBasisDataMati(t *testing.T) {
 }
 
 func TestReady(t *testing.T) {
-	log := slog.New(slog.DiscardHandler)
-	if status, _ := panggil(t, Router(log, "1", bdTiruan{}), "GET", "/ready"); status != 200 {
-		t.Errorf("status saat siap = %d", status)
-	}
-	status, isi := panggil(t, Router(log, "1", bdTiruan{errors.New("rincian-internal")}), "GET", "/ready")
-	if status != 503 || isi["kode"] != "BELUM_SIAP" {
-		t.Errorf("jawaban saat mati = %d %v", status, isi)
-	}
-	if strings.Contains(isi["pesan"].(string), "rincian-internal") {
-		t.Error("rincian internal bocor ke klien")
+	for _, k := range []struct {
+		nama   string
+		galat  error
+		status int
+		siap   bool
+	}{
+		{"siap", nil, 200, true},
+		{"basis data mati", errors.New("rincian-internal"), 503, false},
+	} {
+		t.Run(k.nama, func(t *testing.T) {
+			h := Router(slog.New(slog.DiscardHandler), "1", bdTiruan{k.galat})
+			status, isi := panggil(t, h, "GET", "/ready")
+			harus := map[string]any{"siap": k.siap, "basis_data": k.siap, "migrasi": true, "penjadwal": true}
+			if status != k.status || !maps.Equal(isi, harus) {
+				t.Errorf("jawaban = %d %v, harus %d %v", status, isi, k.status, harus)
+			}
+		})
 	}
 }
 

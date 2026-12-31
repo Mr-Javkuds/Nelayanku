@@ -25,9 +25,8 @@ var (
 	TidakDitemukan = &Galat{Status: http.StatusNotFound, Kode: "TIDAK_DITEMUKAN", Pesan: "Data tidak ditemukan."}
 	GalatServer    = &Galat{Status: http.StatusInternalServerError, Kode: "GALAT_SERVER", Pesan: "Terjadi gangguan. Coba lagi nanti."}
 
-	// Dua kode berikut belum tercantum di kontrak.
+	// Kode ini belum tercantum di kontrak.
 	MetodeDitolak = &Galat{Status: http.StatusMethodNotAllowed, Kode: "METODE_DITOLAK", Pesan: "Permintaan tidak didukung."}
-	BelumSiap     = &Galat{Status: http.StatusServiceUnavailable, Kode: "BELUM_SIAP", Pesan: "Server belum siap."}
 )
 
 // TulisJSON mengirim isi sebagai JSON.
