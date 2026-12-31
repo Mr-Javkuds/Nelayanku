@@ -6,6 +6,7 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:uuid/uuid.dart';
 
 import 'sesi.dart';
 import 'tabel_antrean_sinkron.dart';
@@ -266,8 +267,6 @@ class DatabaseLokal extends _$DatabaseLokal {
   /// Mengembalikan `null` bila tersimpan, atau [Penolakan] bila melanggar
   /// aturan dan tidak ada yang berubah.
   Future<Penolakan?> bukaPelayaran({
-    required String idLokal,
-    required String idOperasi,
     required DateTime rencanaBerangkat,
     required DateTime estimasiPulang,
     required DateTime waktuPerubahan,
@@ -289,6 +288,7 @@ class DatabaseLokal extends _$DatabaseLokal {
     );
     if (penolakan != null) return penolakan;
 
+    final idLokal = const Uuid().v4();
     // Tanggal kalender tanpa jam, mis. "2027-01-05".
     final tanggal = rencanaBerangkat.toIso8601String().substring(0, 10);
     await into(pelayaran).insert(
@@ -303,7 +303,6 @@ class DatabaseLokal extends _$DatabaseLokal {
     );
     await _catatStatus(
       idLokalPelayaran: idLokal,
-      idOperasi: idOperasi,
       operasi: OperasiSinkron.buat,
       statusBaru: StatusPelayaran.persiapan,
       waktuPerubahan: waktuPerubahan,
@@ -324,7 +323,6 @@ class DatabaseLokal extends _$DatabaseLokal {
   /// alasan. Hasilnya sama seperti [bukaPelayaran].
   Future<Penolakan?> ubahStatusPelayaran({
     required String idLokalPelayaran,
-    required String idOperasi,
     required StatusPelayaran statusBaru,
     required int itemBelumSiap,
     required DateTime waktuPerubahan,
@@ -368,7 +366,6 @@ class DatabaseLokal extends _$DatabaseLokal {
     );
     await _catatStatus(
       idLokalPelayaran: idLokalPelayaran,
-      idOperasi: idOperasi,
       operasi: OperasiSinkron.ubahStatus,
       statusLama: lama.status,
       statusBaru: statusBaru,
@@ -390,7 +387,6 @@ class DatabaseLokal extends _$DatabaseLokal {
   /// `id_lokal` riwayat status sama dengan `id_operasi`.
   Future<void> _catatStatus({
     required String idLokalPelayaran,
-    required String idOperasi,
     required OperasiSinkron operasi,
     required StatusPelayaran statusBaru,
     required DateTime waktuPerubahan,
@@ -399,6 +395,7 @@ class DatabaseLokal extends _$DatabaseLokal {
     String? statusLama,
     String? alasan,
   }) async {
+    final idOperasi = const Uuid().v4();
     await into(riwayat).insert(
       RiwayatCompanion.insert(
         idLokal: idOperasi,

@@ -25,14 +25,11 @@ void main() {
     kedaluwarsa: DateTime.utc(2028),
   );
 
-  Future<Penolakan?> buka(
-    String id, {
+  Future<Penolakan?> buka({
     DateTime? rencana,
     DateTime? estimasi,
     String? catatan,
   }) => db.bukaPelayaran(
-    idLokal: id,
-    idOperasi: 'buka-$id',
     rencanaBerangkat: rencana ?? DateTime(2027, 1, 5),
     estimasiPulang: estimasi ?? DateTime.utc(2027, 6, 30, 5),
     waktuPerubahan: waktuUbah,
@@ -40,15 +37,14 @@ void main() {
     catatan: catatan,
   );
 
+  /// Mengubah pelayaran yang terakhir dibuka.
   Future<Penolakan?> ubah(
-    String id,
     StatusPelayaran ke, {
     DateTime? waktu,
     String? alasan,
     int belumSiap = 0,
-  }) => db.ubahStatusPelayaran(
-    idLokalPelayaran: id,
-    idOperasi: '${ke.name}-$id',
+  }) async => db.ubahStatusPelayaran(
+    idLokalPelayaran: (await db.select(db.pelayaran).get()).last.idLokal,
     statusBaru: ke,
     itemBelumSiap: belumSiap,
     waktuPerubahan: waktuUbah,
@@ -77,54 +73,54 @@ void main() {
   tearDown(() => db.close());
 
   test('uji 1 dan 6: buka saat ada pelayaran aktif ditolak', () async {
-    expect(await buka('a'), isNull);
+    expect(await buka(), isNull);
     await pastikanDitolak(
-      () => buka('b'),
+      () => buka(),
       'Masih ada pelayaran aktif. Tutup atau batalkan dulu.',
     );
   });
 
   test('buka dengan estimasi sebelum rencana berangkat ditolak', () async {
     await pastikanDitolak(
-      () => buka('a', estimasi: DateTime.utc(2027, 1, 1)),
+      () => buka(estimasi: DateTime.utc(2027, 1, 1)),
       'Estimasi pulang tidak boleh sebelum rencana berangkat.',
     );
   });
 
   test('uji 2 dan 6: batal setelah Berlayar ditolak', () async {
-    await buka('a');
-    await ubah('a', berlayar, waktu: berangkat);
+    await buka();
+    await ubah(berlayar, waktu: berangkat);
     await pastikanDitolak(
-      () => ubah('a', dibatalkan, alasan: 'Cuaca buruk'),
+      () => ubah(dibatalkan, alasan: 'Cuaca buruk'),
       'Perubahan status tidak diperbolehkan.',
     );
   });
 
   test('uji 3 dan 6: tutup tanpa waktu pulang atau terlalu awal', () async {
-    await buka('a');
-    await ubah('a', berlayar, waktu: berangkat);
+    await buka();
+    await ubah(berlayar, waktu: berangkat);
     await pastikanDitolak(
-      () => ubah('a', selesai),
+      () => ubah(selesai),
       'Waktu pulang aktual wajib diisi.',
     );
     // Waktu berangkat pembandingnya dibaca dari database.
     final awal = berangkat.subtract(const Duration(minutes: 1));
-    final hasil = await ubah('a', selesai, waktu: awal);
+    final hasil = await ubah(selesai, waktu: awal);
     expect(hasil?.pesan, startsWith('Waktu tidak boleh lebih awal dari'));
   });
 
   test('berlayar ditolak bila checklist belum siap (D04)', () async {
-    await buka('a');
+    await buka();
     await pastikanDitolak(
-      () => ubah('a', berlayar, waktu: berangkat, belumSiap: 3),
+      () => ubah(berlayar, waktu: berangkat, belumSiap: 3),
       '3 item belum siap. Tandai siap atau kecualikan dengan alasan.',
     );
   });
 
   test('uji 5: siklus penuh mencatat riwayat dan antrean', () async {
-    await buka('a', catatan: 'Bawa es');
-    expect(await ubah('a', berlayar, waktu: berangkat), isNull);
-    expect(await ubah('a', selesai, waktu: pulang), isNull);
+    await buka(catatan: 'Bawa es');
+    expect(await ubah(berlayar, waktu: berangkat), isNull);
+    expect(await ubah(selesai, waktu: pulang), isNull);
 
     final riwayat = await db.select(db.riwayat).get();
     expect(riwayat.map((r) => (r.nilaiLama, r.nilaiBaru)), [
@@ -138,6 +134,10 @@ void main() {
     }
 
     final antrean = await db.ambilAntreanMenunggu();
+    final pelayaran = await db.select(db.pelayaran).getSingle();
+    final id = {pelayaran.idLokal, ...antrean.map((a) => a.idOperasi)};
+    expect(id, hasLength(4));
+    expect(id, isNot(contains('')));
     expect(antrean.map((a) => a.idOperasi), riwayat.map((r) => r.idLokal));
     expect(antrean.map((a) => a.operasi), [
       OperasiSinkron.buat,
@@ -145,7 +145,10 @@ void main() {
       OperasiSinkron.ubahStatus,
     ]);
     for (final a in antrean) {
-      expect((a.entitas, a.idLokal), (EntitasSinkron.pelayaran, 'a'));
+      expect(
+        (a.entitas, a.idLokal),
+        (EntitasSinkron.pelayaran, pelayaran.idLokal),
+      );
       expect(a.waktuPerubahan, waktuUbah);
     }
     expect(antrean.map((a) => jsonDecode(a.data!)), [
@@ -160,12 +163,12 @@ void main() {
   });
 
   test('batal menyimpan alasan tanpa waktu di antrean', () async {
-    await buka('a');
+    await buka();
     await pastikanDitolak(
-      () => ubah('a', dibatalkan, alasan: '  '),
+      () => ubah(dibatalkan, alasan: '  '),
       'Alasan pembatalan wajib diisi.',
     );
-    expect(await ubah('a', dibatalkan, alasan: ' Cuaca buruk '), isNull);
+    expect(await ubah(dibatalkan, alasan: ' Cuaca buruk '), isNull);
 
     final p = await db.select(db.pelayaran).getSingle();
     expect((p.status, p.alasanBatal), ('Dibatalkan', 'Cuaca buruk'));
@@ -178,10 +181,10 @@ void main() {
 
   test('waktu berangkat dan pulang disimpan tanpa detik', () async {
     const detik = Duration(seconds: 45, milliseconds: 678);
-    await buka('a');
-    await ubah('a', berlayar, waktu: berangkat.add(detik));
+    await buka();
+    await ubah(berlayar, waktu: berangkat.add(detik));
     // Menit yang sama dengan berangkat tetap diterima.
-    expect(await ubah('a', selesai, waktu: berangkat), isNull);
+    expect(await ubah(selesai, waktu: berangkat), isNull);
 
     final p = await db.select(db.pelayaran).getSingle();
     expect((p.waktuBerangkat, p.waktuPulangAktual), (berangkat, berangkat));
@@ -193,16 +196,13 @@ void main() {
   });
 
   test('galat database membatalkan semua dan tidak memuat isian', () async {
-    await db.tambahAntreanSinkron(
-      idOperasi: 'buka-a',
-      entitas: EntitasSinkron.biaya,
-      operasi: OperasiSinkron.hapus,
-      idLokal: 'biaya-1',
-      waktuPerubahan: waktuUbah,
+    await db.customStatement(
+      'CREATE TRIGGER gagal BEFORE INSERT ON antrean_sinkron '
+      "BEGIN SELECT RAISE(ABORT, 'gagal'); END",
     );
     final sebelum = await isiTabel();
     await expectLater(
-      buka('a', catatan: 'rahasia'),
+      buka(catatan: 'rahasia'),
       throwsA(
         isA<GalatDatabase>().having(
           (g) => '$g',
@@ -215,32 +215,37 @@ void main() {
   });
 
   test('daftar: aktif di atas, lalu yang terbaru', () async {
-    Future<void> bukaLaluBatal(String id, DateTime rencana) async {
-      await buka(id, rencana: rencana);
-      await ubah(id, dibatalkan, alasan: 'Cuaca');
+    Future<void> bukaLaluBatal(DateTime rencana) async {
+      await buka(rencana: rencana);
+      await ubah(dibatalkan, alasan: 'Cuaca');
     }
 
-    await bukaLaluBatal('lama', DateTime(2027, 1, 1));
-    await bukaLaluBatal('baru', DateTime(2027, 3, 1));
-    await buka('aktif', rencana: DateTime(2027, 2, 1));
+    await bukaLaluBatal(DateTime(2027, 1, 1));
+    await bukaLaluBatal(DateTime(2027, 3, 1));
+    await buka(rencana: DateTime(2027, 2, 1));
 
     final daftar = await db.pantauDaftarPelayaran('kapal-1').first;
-    expect(daftar.map((p) => p.idLokal), ['aktif', 'baru', 'lama']);
+    expect(daftar.map((p) => p.tglRencanaBerangkat), [
+      '2027-02-01',
+      '2027-03-01',
+      '2027-01-01',
+    ]);
     expect(await db.pantauDaftarPelayaran('kapal-2').first, isEmpty);
   });
 
   test('pantau satu pelayaran ikut berubah beserta riwayatnya', () async {
-    expect(await db.pantauPelayaran('a').first, isNull);
-    await buka('a');
+    expect(await db.pantauPelayaran('tidak-ada').first, isNull);
+    await buka();
+    final id = (await db.select(db.pelayaran).getSingle()).idLokal;
     final pantauan = expectLater(
-      db.pantauPelayaran('a').map((d) {
+      db.pantauPelayaran(id).map((d) {
         final riwayat = d!.riwayat.map((r) => r.nilaiBaru).join(', ');
         return '${d.pelayaran.status}: $riwayat';
       }),
       emitsInOrder(['Persiapan: Persiapan', 'Berlayar: Persiapan, Berlayar']),
     );
-    await db.pantauPelayaran('a').first;
-    await ubah('a', berlayar, waktu: berangkat);
+    await db.pantauPelayaran(id).first;
+    await ubah(berlayar, waktu: berangkat);
     await pantauan;
   });
 }
