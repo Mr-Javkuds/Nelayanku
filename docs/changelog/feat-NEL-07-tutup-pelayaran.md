@@ -45,3 +45,13 @@
 - ID: SRS-F03, NEL-04, NEL-07
 - Perubahan: Perbaikan formulir buka pelayaran untuk akun tanpa kapal dan tes tutup pelayaran digabung ke cabang ini
 - Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: fix
+- ID: SRS-F11, SRS-F16, NEL-07
+- Perubahan: Rekap di layar tutup pelayaran diberi label "sementara" selama pelayaran belum ditutup. Stok sisa dan rekap tidak lagi menampilkan angka akun lama saat memuat
+- Uji: Belum

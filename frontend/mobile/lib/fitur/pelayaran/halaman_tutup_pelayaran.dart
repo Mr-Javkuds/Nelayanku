@@ -71,9 +71,16 @@ class _HalamanTutupPelayaranState extends ConsumerState<HalamanTutupPelayaran> {
       _ => null,
     };
     final hasilStok = ref.watch(_stokProvider(widget.idLokal));
-    final stok = hasilStok.hasError ? null : hasilStok.value;
+    // Bukan `.value`, yang masih memuat angka akun lama saat memuat.
+    final stok = switch (hasilStok) {
+      AsyncData(:final value) => value,
+      _ => null,
+    };
     final hasilRekap = ref.watch(labaRugiProvider(widget.idLokal));
-    final rekap = hasilRekap.hasError ? null : hasilRekap.value;
+    final rekap = switch (hasilRekap) {
+      AsyncData(:final value) => value,
+      _ => null,
+    };
     final berlayar = pelayaran?.status == StatusPelayaran.berlayar.teks;
     final selesai = pelayaran?.status == StatusPelayaran.selesai.teks;
     final waktuBerangkat = pelayaran?.waktuBerangkat;
@@ -116,7 +123,14 @@ class _HalamanTutupPelayaranState extends ConsumerState<HalamanTutupPelayaran> {
                     _galatWaktu = null;
                   }),
                 ),
-                Text('Rekap pelayaran', style: Huruf.headlineMd),
+                Wrap(
+                  spacing: Jarak.sm,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text('Rekap pelayaran', style: Huruf.headlineMd),
+                    const ChipLabel('sementara'),
+                  ],
+                ),
                 if (stok == null)
                   KeadaanBelumDimuat(
                     hasilStok,

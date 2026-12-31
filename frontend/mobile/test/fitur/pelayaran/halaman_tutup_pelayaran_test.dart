@@ -12,14 +12,16 @@ import 'package:nelayanku/data/sesi.dart';
 import 'package:nelayanku/fitur/biaya/biaya.dart';
 import 'package:nelayanku/fitur/catatan/kerangka_catatan.dart';
 import 'package:nelayanku/fitur/laba_rugi/laba_rugi.dart'
-    show layananLabaRugiProvider;
+    show PenjualanDihitung, layananLabaRugiProvider;
 import 'package:nelayanku/fitur/laba_rugi/layanan_laba_rugi_tiruan.dart';
 import 'package:nelayanku/fitur/pelayaran/halaman_tutup_pelayaran.dart';
 import 'package:nelayanku/fitur/perawatan/perawatan.dart';
 import 'package:nelayanku/fitur/perbekalan/perbekalan.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+import '../biaya/bantuan_biaya.dart' show buatBiaya;
 import '../laba_rugi/bantuan_laba_rugi.dart';
+import '../perawatan/bantuan_perawatan.dart' show buatIsian;
 import '../perbekalan/bantuan_perbekalan.dart' show LayananPerbekalanPalsu;
 
 class _SesiPalsu extends SesiNotifier {
@@ -46,6 +48,8 @@ void main() {
     String idKapal = 'kapal-1',
     String statusAwal = 'Berlayar',
     LayananBiayaPalsu? biaya,
+    LayananPerawatanPalsu? perawatan,
+    List<PenjualanDihitung>? penjualan,
     bool stokGagal = false,
   }) async {
     tester.view.devicePixelRatio = 1;
@@ -62,11 +66,13 @@ void main() {
           LayananLabaRugiTiruan(
             jeda: Duration.zero,
             rilis: false,
-            isi: {'p1': buatPenjualan()},
+            isi: {'p1': buatPenjualan(penjualan: penjualan)},
           ),
         ),
         layananBiayaProvider.overrideWithValue(biaya ?? LayananBiayaPalsu()),
-        layananPerawatanProvider.overrideWithValue(LayananPerawatanPalsu()),
+        layananPerawatanProvider.overrideWithValue(
+          perawatan ?? LayananPerawatanPalsu(),
+        ),
         layananPerbekalanProvider.overrideWithValue(LayananPerbekalanPalsu()),
       ],
     );
@@ -141,6 +147,38 @@ void main() {
     expect(find.text('Pendapatan penjualan'), findsOneWidget);
     expect(find.text('Biaya operasional'), findsOneWidget);
     expect(find.text('Biaya perawatan'), findsOneWidget);
+    await tutup(tester);
+  });
+
+  testWidgets('angka rekap benar dan bertanda sementara', (tester) async {
+    const pelayaran = (idLokal: 'p1', kode: null, ditutup: false);
+    await tampilkan(
+      tester,
+      penjualan: [(jumlahX100: 750000, hargaPerKg: 20000, total: 150000000)],
+      biaya: LayananBiayaPalsu(
+        isi: (
+          catatan: [buatBiaya('b1', jumlah: 55000000, pelayaran: pelayaran)],
+          pelayaranAktif: pelayaran,
+        ),
+      ),
+      perawatan: LayananPerawatanPalsu(
+        isi: (
+          catatan: [
+            (
+              idLokal: 'r1',
+              isian: buatIsian(biaya: 5000000, pelayaran: pelayaran),
+            ),
+          ],
+          pelayaranAktif: pelayaran,
+        ),
+      ),
+    );
+    expect(find.text('Rp150.000.000'), findsOneWidget);
+    expect(find.text('−Rp55.000.000'), findsOneWidget);
+    expect(find.text('−Rp5.000.000'), findsOneWidget);
+    expect(find.text('Laba'), findsOneWidget);
+    expect(find.text('Rp90.000.000'), findsOneWidget);
+    expect(find.widgetWithText(ChipLabel, 'sementara'), findsOneWidget);
     await tutup(tester);
   });
 
@@ -220,6 +258,7 @@ void main() {
       find.text('Pelayaran sudah Selesai dan hanya dapat dibaca.'),
       findsOneWidget,
     );
+    expect(find.textContaining('sementara'), findsNothing);
     expect(_tombol, findsNothing);
     await tutup(tester);
   });
