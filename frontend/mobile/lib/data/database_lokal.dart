@@ -332,6 +332,10 @@ class DatabaseLokal extends _$DatabaseLokal {
     bool? denganPengecualian,
   }) => _transaksiAman(() async {
     final lama = await _ambilPelayaran(idLokalPelayaran);
+    if (lama.idKapal != sesi.idKapal) {
+      // Kapal lain: pesannya sama dengan yang tidak ada (SYS-AUTH-3).
+      throw StateError('Pelayaran $idLokalPelayaran tidak ditemukan');
+    }
     final berlayar = statusBaru == StatusPelayaran.berlayar;
     final batal = statusBaru == StatusPelayaran.dibatalkan;
     // Tanpa detik, supaya server tidak menolak waktu yang diterima HP.
@@ -446,8 +450,12 @@ class DatabaseLokal extends _$DatabaseLokal {
             ]))
           .watch();
 
-  /// Memantau satu pelayaran beserta riwayatnya. `null` bila tidak ada.
-  Stream<PelayaranDanRiwayat?> pantauPelayaran(String idLokal) {
+  /// Memantau satu pelayaran milik [idKapal] beserta riwayatnya. `null` bila
+  /// tidak ada atau milik kapal lain.
+  Stream<PelayaranDanRiwayat?> pantauPelayaran({
+    required String idLokal,
+    required String idKapal,
+  }) {
     final kueri =
         select(pelayaran).join([
             leftOuterJoin(
@@ -455,7 +463,10 @@ class DatabaseLokal extends _$DatabaseLokal {
               riwayat.idLokalPelayaran.equalsExp(pelayaran.idLokal),
             ),
           ])
-          ..where(pelayaran.idLokal.equals(idLokal))
+          ..where(
+            pelayaran.idLokal.equals(idLokal) &
+                pelayaran.idKapal.equals(idKapal),
+          )
           ..orderBy([
             OrderingTerm.asc(riwayat.waktuPerubahan),
             OrderingTerm.asc(riwayat.rowId),

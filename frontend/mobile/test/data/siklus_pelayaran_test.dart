@@ -214,6 +214,34 @@ void main() {
     expect(await isiTabel(), sebelum);
   });
 
+  test('pelayaran kapal lain tidak bisa diubah atau dibaca', () async {
+    await buka();
+    final id = (await db.select(db.pelayaran).getSingle()).idLokal;
+    final sebelum = await isiTabel();
+    final sesiLain = Sesi(
+      token: 'token',
+      peran: Peran.nelayan,
+      idPengguna: 'pengguna-2',
+      namaLengkap: 'Slamet',
+      idKapal: 'kapal-2',
+      kedaluwarsa: DateTime.utc(2028),
+    );
+    await expectLater(
+      db.ubahStatusPelayaran(
+        idLokalPelayaran: id,
+        statusBaru: berlayar,
+        itemBelumSiap: 0,
+        waktu: berangkat,
+        waktuPerubahan: waktuUbah,
+        sesi: sesiLain,
+      ),
+      throwsA(isA<StateError>()),
+    );
+    final terbaca = db.pantauPelayaran(idLokal: id, idKapal: 'kapal-2');
+    expect(await terbaca.first, isNull);
+    expect(await isiTabel(), sebelum);
+  });
+
   test('daftar: aktif di atas, lalu yang terbaru', () async {
     Future<void> bukaLaluBatal(DateTime rencana) async {
       await buka(rencana: rencana);
@@ -234,17 +262,20 @@ void main() {
   });
 
   test('pantau satu pelayaran ikut berubah beserta riwayatnya', () async {
-    expect(await db.pantauPelayaran('tidak-ada').first, isNull);
+    expect(
+      await db.pantauPelayaran(idLokal: 'tidak-ada', idKapal: 'kapal-1').first,
+      isNull,
+    );
     await buka();
     final id = (await db.select(db.pelayaran).getSingle()).idLokal;
     final pantauan = expectLater(
-      db.pantauPelayaran(id).map((d) {
+      db.pantauPelayaran(idLokal: id, idKapal: 'kapal-1').map((d) {
         final riwayat = d!.riwayat.map((r) => r.nilaiBaru).join(', ');
         return '${d.pelayaran.status}: $riwayat';
       }),
       emitsInOrder(['Persiapan: Persiapan', 'Berlayar: Persiapan, Berlayar']),
     );
-    await db.pantauPelayaran(id).first;
+    await db.pantauPelayaran(idLokal: id, idKapal: 'kapal-1').first;
     await ubah(berlayar, waktu: berangkat);
     await pantauan;
   });

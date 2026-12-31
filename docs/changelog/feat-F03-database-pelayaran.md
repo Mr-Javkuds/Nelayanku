@@ -15,3 +15,13 @@
 - ID: SRS-F03, SRS-F16
 - Perubahan: ID pelayaran baru dan ID operasi antrean dibuat otomatis (UUID) oleh fungsi database, tidak lagi dikirim layar
 - Uji: Belum
+
+---
+
+- Tanggal: 2026-12-31
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: fix
+- ID: SRS-F03, SYS-AUTH-3
+- Perubahan: Pelayaran milik kapal lain tidak bisa diubah statusnya atau dibaca, diperlakukan sama seperti tidak ditemukan
+- Uji: Belum
