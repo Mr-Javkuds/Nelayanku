@@ -8,6 +8,16 @@
 
 ---
 
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Addin 2
+- Jenis: fix
+- ID: SRS-F03, SRS-F06, D04
+- Perubahan: Mulai berlayar ditolak bila seluruh item checklist terhapus; minimal satu item harus tersedia
+- Uji: Belum
+
+---
+
 - Tanggal: 2026-12-31
 - Anggota: Yusuf
 - Agent: Addin 2
