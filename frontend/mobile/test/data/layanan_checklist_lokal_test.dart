@@ -83,6 +83,17 @@ void main() {
     await expectLater(layanan.hapus(id), ditolak('Data tidak ditemukan.'));
   });
 
+  test('hapus setelah "buat" ditolak tidak menyisakan antrean', () async {
+    await layanan.tambah('p1', isian());
+    final buat = (await db.ambilAntreanMenunggu()).single;
+    await db.terapkanHasilSync([HasilSinkronOperasi.ditolak(buat.idOperasi)]);
+
+    await layanan.hapus(buat.idLokal);
+
+    expect(await db.select(db.antreanSinkron).get(), isEmpty);
+    expect(await daftar(), isEmpty);
+  });
+
   test('nama kosong dan pengecualian tanpa alasan ditolak', () async {
     await expectLater(
       layanan.tambah('p1', isian(nama: '  ')),

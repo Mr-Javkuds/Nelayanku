@@ -95,9 +95,8 @@ class HalamanChecklist extends ConsumerWidget {
           ],
         if (bisaDiubah)
           Tombol(
-            label: 'Tambah item',
-            gaya: GayaTombol.kedua,
-            ikon: Ikon.add,
+            label: '+ Tambah item',
+            gaya: GayaTombol.teks,
             onTekan: () => tampilkanTambahItem(context, pelayaran.idLokal),
           ),
         const BannerPesan(

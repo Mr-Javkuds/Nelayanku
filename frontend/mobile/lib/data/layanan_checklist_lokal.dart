@@ -71,7 +71,9 @@ class LayananChecklistLokal {
       idLokal,
       ChecklistCompanion(dihapusPada: Value(DateTime.now().toUtc())),
     );
-    await _antre(OperasiSinkron.hapus, idLokal, null);
+    if (await _db.bersihkanAntreanSebelumHapus(idLokal)) {
+      await _antre(OperasiSinkron.hapus, idLokal, null);
+    }
   });
 
   /// Status dibaca dari database, bukan dari layar yang bisa usang.

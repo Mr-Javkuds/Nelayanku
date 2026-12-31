@@ -3,10 +3,18 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../fitur/akun/halaman_masuk.dart';
+import '../fitur/biaya/halaman_biaya.dart';
+import '../fitur/biaya/halaman_form_biaya.dart';
 import '../fitur/kapal/halaman_kapal.dart';
 import '../fitur/kapal/halaman_profil_kapal.dart';
 import '../fitur/nelayan/halaman_nelayan.dart';
+import '../fitur/nelayan/menu_catatan.dart';
 import '../fitur/pengelola/halaman_pengelola.dart';
+import '../fitur/perawatan/halaman_form_perawatan.dart';
+import '../fitur/perawatan/halaman_perawatan.dart';
+import '../fitur/perbekalan/halaman_item_perbekalan.dart';
+import '../fitur/perbekalan/halaman_pembelian.dart';
+import '../fitur/perbekalan/halaman_perbekalan.dart';
 import 'peran.dart';
 
 const String ruteMasuk = '/masuk';
@@ -51,8 +59,10 @@ final ruterProvider = Provider<GoRouter>((ref) {
             judul: judul,
             tabAktif: urutan,
             onPilihTab: (i) => context.go('/nelayan/${tabNelayan[i].$1}'),
+            isi: tab == 'catatan' ? MenuCatatan(onBuka: context.push) : null,
           ),
         ),
+      ..._ruteCatatan(),
       for (final (urutan, (tab, judul)) in tabPengelola.indexed)
         if (tab != 'kapal')
           GoRoute(
@@ -96,6 +106,109 @@ final ruterProvider = Provider<GoRouter>((ref) {
   ref.onDispose(ruter.dispose);
   return ruter;
 });
+
+/// Layar di bawah menu Catatan. Semuanya dibuka dengan `push`, sehingga tombol
+/// kembali di layar dan di HP sama-sama menuju halaman asalnya.
+List<RouteBase> _ruteCatatan() {
+  const catatan = '/nelayan/catatan';
+  const perbekalan = '/nelayan/perbekalan';
+  const perawatan = '/nelayan/perawatan';
+  const biaya = '/nelayan/biaya';
+
+  // `asal` hanya dipakai bila alamatnya dibuka langsung, tanpa `push`.
+  void kembali(BuildContext context, String asal) =>
+      context.canPop() ? context.pop() : context.go(asal);
+
+  Widget formPembelian(BuildContext context, String? id) => HalamanPembelian(
+    id: id,
+    onKembali: () => kembali(context, perbekalan),
+    onTambahItem: () => context.push('$perbekalan/tambah'),
+  );
+
+  // Di tiap daftar, "tambah" ditulis sebelum `:id` supaya tidak dibaca id.
+  return [
+    GoRoute(
+      path: perbekalan,
+      builder: (context, _) => HalamanPerbekalan(
+        onKembali: () => kembali(context, catatan),
+        onTambahItem: () => context.push('$perbekalan/tambah'),
+        onUbahItem: (id) => context.push('$perbekalan/$id'),
+        onCatatPembelian: () => context.push('/nelayan/pembelian/tambah'),
+        onBukaPembelian: (id) => context.push('/nelayan/pembelian/$id'),
+      ),
+      routes: [
+        GoRoute(
+          path: 'tambah',
+          builder: (context, _) => HalamanItemPerbekalan(
+            onKembali: () => kembali(context, perbekalan),
+          ),
+        ),
+        GoRoute(
+          path: ':id',
+          builder: (context, state) => HalamanItemPerbekalan(
+            id: state.pathParameters['id'],
+            onKembali: () => kembali(context, perbekalan),
+          ),
+        ),
+      ],
+    ),
+    GoRoute(
+      path: '/nelayan/pembelian/tambah',
+      builder: (context, _) => formPembelian(context, null),
+    ),
+    GoRoute(
+      path: '/nelayan/pembelian/:id',
+      builder: (context, state) =>
+          formPembelian(context, state.pathParameters['id']),
+    ),
+    GoRoute(
+      path: perawatan,
+      builder: (context, _) => HalamanPerawatan(
+        onKembali: () => kembali(context, catatan),
+        onCatat: () => context.push('$perawatan/tambah'),
+        onBuka: (id) => context.push('$perawatan/$id'),
+      ),
+      routes: [
+        GoRoute(
+          path: 'tambah',
+          builder: (context, _) => HalamanFormPerawatan(
+            onKembali: () => kembali(context, perawatan),
+          ),
+        ),
+        GoRoute(
+          path: ':id',
+          builder: (context, state) => HalamanFormPerawatan(
+            id: state.pathParameters['id'],
+            onKembali: () => kembali(context, perawatan),
+          ),
+        ),
+      ],
+    ),
+    GoRoute(
+      path: biaya,
+      builder: (context, _) => HalamanBiaya(
+        onKembali: () => kembali(context, catatan),
+        onCatat: () => context.push('$biaya/tambah'),
+        onBuka: (id) => context.push('$biaya/$id'),
+        onBukaPembelian: (id) => context.push('/nelayan/pembelian/$id'),
+      ),
+      routes: [
+        GoRoute(
+          path: 'tambah',
+          builder: (context, _) =>
+              HalamanFormBiaya(onKembali: () => kembali(context, biaya)),
+        ),
+        GoRoute(
+          path: ':id',
+          builder: (context, state) => HalamanFormBiaya(
+            id: state.pathParameters['id'],
+            onKembali: () => kembali(context, biaya),
+          ),
+        ),
+      ],
+    ),
+  ];
+}
 
 /// Menentukan alamat tujuan pengalihan, atau `null` bila alamat boleh dibuka.
 ///

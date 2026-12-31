@@ -8,6 +8,7 @@ import '../perbekalan/perbekalan.dart'
     show ikonPerbekalan, stokRendah, tulisJumlah;
 import 'kartu_laba_rugi.dart';
 import 'pantauan.dart';
+import 'riwayat_estimasi.dart';
 
 enum TabPantauan {
   checklist('Checklist'),
@@ -48,7 +49,7 @@ class IsiTabPantauan extends StatelessWidget {
     TabPantauan.perawatan => _Perawatan(detail, sekarang: sekarang),
     TabPantauan.biaya => _Biaya(detail),
     TabPantauan.labaRugi => _LabaRugi(detail.pelayaran),
-    TabPantauan.riwayatEstimasi => _RiwayatEstimasi(detail.pelayaran.id),
+    TabPantauan.riwayatEstimasi => RiwayatEstimasi(detail.pelayaran.id),
   };
 }
 
@@ -418,49 +419,6 @@ class _LabaRugi extends ConsumerWidget {
       dibatalkan: pelayaran.status == StatusPelayaran.dibatalkan,
     );
   }
-}
-
-class _RiwayatEstimasi extends ConsumerWidget {
-  const _RiwayatEstimasi(this.idPelayaran);
-
-  final String idPelayaran;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final provider = riwayatEstimasiProvider(idPelayaran);
-    final hasil = ref.watch(provider);
-    final riwayat = hasil.value;
-    if (riwayat == null) {
-      return KeadaanBelumDimuat(
-        hasil,
-        jumlah: 2,
-        onCobaLagi: () => ref.invalidate(provider),
-      );
-    }
-    if (riwayat.isEmpty) {
-      return const KeadaanKosong(judul: 'Belum ada riwayat estimasi');
-    }
-    return Kartu(
-      child: GarisWaktu(
-        butir: [
-          // Dari server urut yang terlama.
-          for (final satu in riwayat.reversed)
-            (
-              judul: switch (satu.lama) {
-                final lama? => '${_tanggal(lama)} → ${_tanggal(satu.baru)}',
-                null => 'Estimasi awal: ${_tanggal(satu.baru)}',
-              },
-              isi:
-                  satu.alasan ??
-                  (satu.lama == null ? 'Dicatat saat pelayaran dibuka.' : null),
-              keterangan: '${_tanggal(satu.waktu)} · ${satu.pelaku}',
-            ),
-        ],
-      ),
-    );
-  }
-
-  static String _tanggal(DateTime waktu) => formatTanggal(waktu.toLocal());
 }
 
 /// Judul bagian dengan daftar di bawahnya.

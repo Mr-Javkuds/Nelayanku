@@ -1,0 +1,7 @@
+- Tanggal: 2026-12-31
+- Anggota: Yusuf
+- Agent: Addin 2
+- Jenis: feat
+- ID: SRS-F11, SRS-F16, SYS-DATA-3
+- Perubahan: Catat, ubah, hapus, dan baca biaya operasional dari database lokal beserta antrean sinkron dalam satu transaksi; layar biaya tidak lagi memakai data tiruan
+- Uji: Lulus (Zamil)

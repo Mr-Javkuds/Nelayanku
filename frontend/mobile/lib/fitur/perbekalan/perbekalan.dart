@@ -2,8 +2,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+import '../../app/sesi_provider.dart';
+import '../../data/database_provider.dart';
+import '../../data/layanan_perbekalan_lokal.dart';
 import '../catatan/catatan.dart';
-import 'layanan_perbekalan_tiruan.dart';
 
 export '../catatan/catatan.dart';
 
@@ -90,9 +92,12 @@ abstract interface class LayananPerbekalan {
   Future<void> hapusPembelian(String idLokal);
 }
 
-/// Masih data tiruan. Ganti di sini setelah penyimpanan lokalnya tersedia.
+/// Disimpan di database lokal akun yang sedang masuk.
 final layananPerbekalanProvider = Provider<LayananPerbekalan>(
-  (ref) => LayananPerbekalanTiruan(),
+  (ref) => LayananPerbekalanLokal(
+    ref.watch(databaseLokalProvider),
+    ref.watch(sesiProvider)!.namaLengkap,
+  ),
 );
 
 final isiPerbekalanProvider = FutureProvider.autoDispose<IsiPerbekalan>(
