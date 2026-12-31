@@ -123,7 +123,7 @@ void main() {
   testWidgets('tambah item dan hapus dengan konfirmasi', (tester) async {
     await buka(tester);
 
-    await tekan(tester, find.text('Tambah item'));
+    await tekan(tester, find.text('+ Tambah item'));
     await tekan(tester, find.text('Tambah'));
     expect(find.text('Nama item wajib diisi.'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Senter');
@@ -145,7 +145,7 @@ void main() {
 
     expect(find.text('Kotak P3K'), findsOneWidget);
     expect(find.text('Dikecualikan'), findsNothing);
-    expect(find.text('Tambah item'), findsNothing);
+    expect(find.text('+ Tambah item'), findsNothing);
     expect(find.byTooltip('Hapus Kotak P3K'), findsNothing);
   });
 }
