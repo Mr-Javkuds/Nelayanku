@@ -39,7 +39,8 @@ void main() {
   });
 
   test('estimasi pulang tidak boleh sebelum rencana berangkat', () {
-    final awalHari = DateTime(2027, 1, 5).toUtc();
+    // 5 Jan 2027 pukul 00.00 di Jakarta.
+    final awalHari = DateTime.utc(2027, 1, 4, 17);
     expect(buka(awalHari), isNull);
     expect(
       buka(awalHari.subtract(const Duration(seconds: 1)))?.kode,

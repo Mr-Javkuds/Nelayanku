@@ -34,13 +34,14 @@ Penolakan? periksaBukaPelayaran({
       'Masih ada pelayaran aktif. Tutup atau batalkan dulu.',
     );
   }
-  // Rencana berangkat hanya tanggal: ambil tahun, bulan, harinya saja, lalu
-  // bandingkan dengan pukul 00.00 waktu HP pada tanggal itu.
-  final awalHari = DateTime(
+  // Menurut kontrak, tanggal tanpa jam dibaca sebagai waktu Asia/Jakarta
+  // (UTC+7). Jadi pukul 00.00 di Jakarta sama dengan pukul 17.00 UTC hari
+  // sebelumnya, apa pun zona waktu HP.
+  final awalHari = DateTime.utc(
     rencanaBerangkat.year,
     rencanaBerangkat.month,
     rencanaBerangkat.day,
-  );
+  ).subtract(const Duration(hours: 7));
   if (estimasiPulang.isBefore(awalHari)) {
     return const Penolakan(
       'ISIAN_TIDAK_SAH',
