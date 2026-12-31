@@ -13,7 +13,10 @@ class LayananSesiPalsu implements LayananSesi {
   /// Nama Admin yang sesinya masih berlaku saat web dibuka.
   String? sesiTersimpan;
 
-  /// Isi untuk menggagalkan semua permintaan.
+  /// Isi untuk menggagalkan pemeriksaan sesi saat web dibuka.
+  Exception? galatPulihkan;
+
+  /// Isi untuk menggagalkan login atau logout.
   Exception? galat;
 
   /// Isi untuk menahan jawaban sampai diselesaikan tes.
@@ -34,7 +37,8 @@ class LayananSesiPalsu implements LayananSesi {
 
   @override
   Future<String?> pulihkan() async {
-    await _jawab();
+    final galat = galatPulihkan;
+    if (galat != null) throw galat;
     return sesiTersimpan;
   }
 

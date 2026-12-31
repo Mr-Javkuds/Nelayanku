@@ -20,15 +20,30 @@ class LayananSesiServer implements LayananSesi {
     required String kataSandi,
   }) => _terjemahkan(() async {
     await _klien.login(namaPengguna: namaPengguna, kataSandi: kataSandi);
-    final akun = await _klien.ambilAkunSaya();
-    if (akun.peran != Peran.admin) {
-      throw const GalatLayanan(
-        kode: 'PLATFORM_TIDAK_SESUAI',
-        pesan: 'Gunakan aplikasi yang sesuai untuk peran Anda.',
-      );
+    try {
+      final akun = await _klien.ambilAkunSaya();
+      if (akun.peran != Peran.admin) {
+        throw const GalatLayanan(
+          kode: 'PLATFORM_TIDAK_SESUAI',
+          pesan: 'Gunakan aplikasi yang sesuai untuk peran Anda.',
+        );
+      }
+      return akun.namaLengkap;
+    } on Exception {
+      await _tutupSesi();
+      rethrow;
     }
-    return akun.namaLengkap;
   });
+
+  /// Menutup sesi yang telanjur dibuka saat login tidak bisa diselesaikan,
+  /// supaya muat ulang halaman tidak langsung masuk.
+  Future<void> _tutupSesi() async {
+    try {
+      await _klien.logout();
+    } on Exception {
+      // Diabaikan. Yang perlu diketahui pengguna adalah galat loginnya.
+    }
+  }
 
   @override
   Future<String?> pulihkan() => _terjemahkan(() async {

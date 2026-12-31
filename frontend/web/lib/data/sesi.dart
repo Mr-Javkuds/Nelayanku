@@ -39,15 +39,11 @@ class SesiNotifier extends Notifier<String?> {
   @override
   String? build() => null;
 
-  /// Dipanggil sekali saat web dibuka, supaya muat ulang halaman tidak
-  /// meminta login lagi.
+  /// Dipanggil saat web dibuka, supaya muat ulang halaman tidak meminta login
+  /// lagi. Gangguan server dilempar, karena belum tentu sesinya habis.
   Future<void> pulihkan() async {
-    try {
-      final nama = await ref.read(layananSesiProvider).pulihkan();
-      if (ref.mounted) state = nama;
-    } on Exception {
-      // Halaman masuk tetap tampil. Gangguannya diberitahukan saat login.
-    }
+    final nama = await kirim(ref.read(layananSesiProvider).pulihkan);
+    if (ref.mounted) state = nama;
   }
 
   Future<void> masuk({

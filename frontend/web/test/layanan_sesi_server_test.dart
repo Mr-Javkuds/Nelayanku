@@ -152,6 +152,16 @@ void main() {
       );
     });
 
+    test('gagal setelah login berhasil: sesinya ditutup lagi', () async {
+      const pesan = 'Terjadi gangguan. Coba lagi nanti.';
+      jawaban[_saya] = _galat(500, 'GALAT_SERVER', pesan);
+      // Logout ikut gagal, tetapi yang diteruskan tetap galat pertama.
+      jawaban.remove(_logout);
+
+      await expectLater(masuk(), galat('GALAT_SERVER', pesan));
+      expect(terkirim.last.url.path, '/api/v1/auth/logout');
+    });
+
     test('akun selain Admin ditolak', () async {
       jawaban[_saya] = _akunSaya(peran: 'PENGELOLA');
 

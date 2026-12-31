@@ -63,14 +63,24 @@ void main() {
       expect(find.byType(HalamanMasuk), findsOneWidget);
     });
 
-    testWidgets('server terganggu: halaman masuk', (tester) async {
+    testWidgets('server terganggu: bisa dicoba lagi', (tester) async {
       layanan
         ..sesiTersimpan = 'Admin Sistem'
-        ..galat = GalatLayanan.gangguan;
+        ..galatPulihkan = GalatLayanan.gangguan;
       await bukaLangsung(tester, ruteAkun);
+      expect(find.text(GalatLayanan.gangguan.pesan), findsOneWidget);
+      expect(find.byType(HalamanMasuk), findsNothing);
 
-      expect(find.byType(HalamanMasuk), findsOneWidget);
+      // Masih terganggu.
+      await tester.tap(find.text('Coba lagi'));
+      await tester.pumpAndSettle();
+      expect(find.text(GalatLayanan.gangguan.pesan), findsOneWidget);
       expect(tester.takeException(), isNull);
+
+      layanan.galatPulihkan = null;
+      await tester.tap(find.text('Coba lagi'));
+      await tester.pumpAndSettle();
+      expect(find.byType(HalamanDaftarAkun), findsOneWidget);
     });
   });
 
