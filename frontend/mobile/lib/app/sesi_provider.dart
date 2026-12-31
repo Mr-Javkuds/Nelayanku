@@ -1,7 +1,7 @@
 import 'package:api_client/api_client.dart' as api;
 import 'package:flutter/services.dart' show appFlavor;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/foundation.dart' show kReleaseMode;
+import 'package:flutter/foundation.dart' show kDebugMode;
 
 import '../data/sesi.dart';
 import 'alamat_server.dart';
@@ -12,7 +12,7 @@ import 'peran.dart';
 final klienLoginProvider = Provider<api.KlienLogin>(
   (ref) => pilihKlienLogin(
     appFlavor,
-    kReleaseMode,
+    kDebugMode,
     const String.fromEnvironment('ALAMAT_SERVER'),
     () => api.KlienLogin(
       alamatServer: bacaAlamatServer().toString(),

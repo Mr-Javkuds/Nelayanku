@@ -86,9 +86,9 @@ void main() {
       );
     }
 
-    expect(pilihKlienLogin('dev', false, '', server), isA<KlienLoginDummy>());
+    expect(pilihKlienLogin('dev', true, '', server), isA<KlienLoginDummy>());
     expect(pilihKlienLogin(null, false, '', server), isA<api.KlienLogin>());
-    expect(pilihKlienLogin('dev', true, '', server), isA<api.KlienLogin>());
+    expect(pilihKlienLogin('dev', false, '', server), isA<api.KlienLogin>());
     expect(
       pilihKlienLogin('dev', false, 'https://server.example', server),
       isA<api.KlienLogin>(),

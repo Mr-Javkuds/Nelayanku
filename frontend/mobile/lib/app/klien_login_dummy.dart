@@ -90,10 +90,10 @@ class KlienLoginDummy implements api.KlienLogin {
 /// Memilih dummy hanya untuk dev; flavor lain tetap membuat klien server.
 api.KlienLogin pilihKlienLogin(
   String? flavor,
-  bool release,
+  bool debug,
   String alamatServer,
   api.KlienLogin Function() klienServer,
-) => flavor == 'dev' && !release && alamatServer.isEmpty
+) => flavor == 'dev' && debug && alamatServer.isEmpty
     ? const KlienLoginDummy()
     : klienServer();
 
