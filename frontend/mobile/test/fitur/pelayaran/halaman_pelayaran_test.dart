@@ -1,62 +1,39 @@
 import 'package:domain/domain.dart';
-import 'package:drift/drift.dart' show driftRuntimeOptions;
-import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nelayanku/app/peran.dart';
-import 'package:nelayanku/app/sesi_provider.dart';
 import 'package:nelayanku/data/database_lokal.dart';
 import 'package:nelayanku/data/database_provider.dart';
-import 'package:nelayanku/data/sesi.dart';
 import 'package:nelayanku/fitur/pelayaran/halaman_buka_pelayaran.dart';
 import 'package:nelayanku/fitur/pelayaran/halaman_pelayaran.dart';
 import 'package:ui_kit/ui_kit.dart';
 
-Sesi _sesi(String nomor) => Sesi(
-  token: 'token',
-  peran: Peran.nelayan,
-  idPengguna: 'pengguna-$nomor',
-  namaLengkap: 'Sutrisno',
-  idKapal: 'kapal-$nomor',
-  kedaluwarsa: DateTime.utc(2028),
-);
-
-class _SesiPalsu extends SesiNotifier {
-  @override
-  Sesi? build() => _sesi('1');
-
-  void ganti(Sesi sesi) => state = sesi;
-}
+import 'bantuan_pelayaran.dart';
 
 final _tombolBuka = find.byType(FloatingActionButton);
 final _tombolSimpan = find.widgetWithText(Tombol, 'Buka pelayaran');
-const _gangguan = 'Terjadi gangguan. Coba lagi nanti.';
 
 void main() {
   late DatabaseLokal db;
-
-  setUp(() {
-    // Tes ganti akun membuka dua database, masing-masing di memori sendiri.
-    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-  });
 
   Future<Penolakan?> buka() => db.bukaPelayaran(
     rencanaBerangkat: DateTime(2027, 1, 5),
     estimasiPulang: DateTime(2027, 6, 30, 12).toUtc(),
     waktuPerubahan: DateTime.utc(2027),
-    sesi: _sesi('1'),
+    sesi: buatSesi('1'),
   );
 
-  Future<void> ubah(StatusPelayaran ke, {DateTime? waktu}) async =>
-      db.ubahStatusPelayaran(
-        idLokalPelayaran: (await db.select(db.pelayaran).get()).last.idLokal,
-        statusBaru: ke,
-        waktuPerubahan: DateTime.utc(2027),
-        sesi: _sesi('1'),
-        waktu: waktu,
-        alasan: 'cuaca buruk',
-      );
+  Future<void> ubah(StatusPelayaran ke, {DateTime? waktu}) async {
+    await siapkanChecklist(db);
+    await db.ubahStatusPelayaran(
+      idLokalPelayaran: (await db.select(db.pelayaran).get()).last.idLokal,
+      statusBaru: ke,
+      waktuPerubahan: DateTime.utc(2027),
+      sesi: buatSesi('1'),
+      waktu: waktu,
+      alasan: 'cuaca buruk',
+    );
+  }
 
   /// Menghapus tabelnya supaya baca dan simpan benar-benar gagal.
   Future<void> rusakkan() => db.customStatement('DROP TABLE pelayaran');
@@ -66,49 +43,26 @@ void main() {
     WidgetTester tester, {
     Future<void> Function()? isi,
   }) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(390, 844);
-    addTearDown(tester.view.reset);
-    final wadah = ProviderContainer(
-      overrides: [
-        sesiProvider.overrideWith(_SesiPalsu.new),
-        pembukaDatabaseProvider.overrideWithValue(
-          (_) => NativeDatabase.memory(),
-        ),
-      ],
-    );
+    final wadah = buatWadah();
     db = wadah.read(databaseLokalProvider);
     await isi?.call();
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: wadah,
-        child: MaterialApp(
-          theme: temaTerang(),
-          home: Builder(
-            builder: (context) => HalamanPelayaran(
-              onPilihTab: (_) {},
-              onBukaPelayaran: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (context) => HalamanBukaPelayaran(
-                    onKembali: () => Navigator.pop(context),
-                  ),
-                ),
-              ),
+    await bukaLayar(
+      tester,
+      wadah,
+      Builder(
+        builder: (context) => HalamanPelayaran(
+          onPilihTab: (_) {},
+          onBukaPelayaran: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (context) =>
+                  HalamanBukaPelayaran(onKembali: () => Navigator.pop(context)),
             ),
           ),
         ),
       ),
     );
-    await tester.pumpAndSettle();
     return wadah;
-  }
-
-  /// Menutup layar dan database, supaya tidak ada timer drift yang tersisa.
-  Future<void> tutup(WidgetTester tester, ProviderContainer wadah) async {
-    await tester.pumpWidget(const SizedBox());
-    wadah.dispose();
-    await tester.pump(const Duration(seconds: 1));
   }
 
   /// Mengisi kedua tanggal langsung lewat kolomnya, tanpa membuka kalender.
@@ -130,7 +84,7 @@ void main() {
     final wadah = await tampilkan(tester);
     expect(find.text('Belum ada pelayaran'), findsOneWidget);
     expect(_tombolBuka, findsOneWidget);
-    await tutup(tester, wadah);
+    await tutupLayar(tester, wadah);
   });
 
   testWidgets('daftar terisi, tombol hilang saat ada yang aktif', (
@@ -159,7 +113,7 @@ void main() {
       findsOneWidget,
     );
     expect(_tombolBuka, findsNothing);
-    await tutup(tester, wadah);
+    await tutupLayar(tester, wadah);
   });
 
   testWidgets('tombol tersembunyi saat Berlayar', (tester) async {
@@ -173,14 +127,14 @@ void main() {
     expect(find.text('Berlayar'), findsOneWidget);
     expect(find.text('hanya-baca'), findsNothing);
     expect(_tombolBuka, findsNothing);
-    await tutup(tester, wadah);
+    await tutupLayar(tester, wadah);
   });
 
   testWidgets('database gagal dibaca langsung menampilkan coba lagi', (
     tester,
   ) async {
     final wadah = await tampilkan(tester, isi: rusakkan);
-    expect(find.text(_gangguan), findsOneWidget);
+    expect(find.text(gangguan), findsOneWidget);
     expect(find.byType(KeadaanMemuat), findsNothing);
     expect(_tombolBuka, findsNothing);
 
@@ -188,7 +142,7 @@ void main() {
     await tester.tap(find.text('Coba lagi'));
     await tester.pumpAndSettle();
     expect(find.text('Belum ada pelayaran'), findsOneWidget);
-    await tutup(tester, wadah);
+    await tutupLayar(tester, wadah);
   });
 
   testWidgets('simpan berhasil walau tombol ditekan dua kali', (tester) async {
@@ -206,7 +160,7 @@ void main() {
     expect(baris.tglRencanaBerangkat, '2027-01-05');
     expect(baris.estimasiPulang, DateTime(2027, 6, 30, 12).toUtc());
     expect(baris.catatan, 'Bawa es tambahan');
-    await tutup(tester, wadah);
+    await tutupLayar(tester, wadah);
   });
 
   testWidgets('estimasi sehari dengan rencana dan catatan berisi spasi', (
@@ -220,7 +174,7 @@ void main() {
     final baris = await db.select(db.pelayaran).getSingle();
     expect(baris.estimasiPulang, DateTime(2027, 1, 5, 12).toUtc());
     expect(baris.catatan, isNull);
-    await tutup(tester, wadah);
+    await tutupLayar(tester, wadah);
   });
 
   testWidgets('galat database saat simpan tidak menghapus isian', (
@@ -231,12 +185,12 @@ void main() {
     await rusakkan();
     await tester.tap(_tombolSimpan);
     await tester.pumpAndSettle();
-    expect(find.text(_gangguan), findsOneWidget);
+    expect(find.text(gangguan), findsOneWidget);
     expect(find.text('5 Jan 2027'), findsOneWidget);
     expect(find.text('30 Jun 2027, 12.00'), findsOneWidget);
     expect(find.text('Bawa es tambahan'), findsOneWidget);
     expect(tester.widget<Tombol>(_tombolSimpan).memuat, isFalse);
-    await tutup(tester, wadah);
+    await tutupLayar(tester, wadah);
   });
 
   testWidgets('tanggal kosong atau salah ditolak di isiannya', (tester) async {
@@ -260,7 +214,7 @@ void main() {
     expect(find.text('3 Jan 2027, 12.00'), findsOneWidget);
     expect(find.text('Bawa es tambahan'), findsOneWidget);
     expect(await db.select(db.pelayaran).get(), isEmpty);
-    await tutup(tester, wadah);
+    await tutupLayar(tester, wadah);
   });
 
   testWidgets('pelayaran aktif ganda ditolak dengan dialog', (tester) async {
@@ -278,17 +232,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('30 Jun 2027, 12.00'), findsOneWidget);
     expect(find.text('Bawa es tambahan'), findsOneWidget);
-    await tutup(tester, wadah);
+    await tutupLayar(tester, wadah);
   });
 
   testWidgets('data akun lama tidak tampil setelah ganti akun', (tester) async {
     final wadah = await tampilkan(tester, isi: buka);
     expect(find.text('Persiapan'), findsOneWidget);
-    (wadah.read(sesiProvider.notifier) as _SesiPalsu).ganti(_sesi('2'));
+    gantiAkun(wadah, '2');
     await tester.pump();
     expect(find.text('Persiapan'), findsNothing);
     await tester.pumpAndSettle();
     expect(find.text('Belum ada pelayaran'), findsOneWidget);
-    await tutup(tester, wadah);
+    await tutupLayar(tester, wadah);
   });
 }
