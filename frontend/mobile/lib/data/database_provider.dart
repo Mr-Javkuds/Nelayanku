@@ -22,7 +22,7 @@ final databaseLokalProvider = Provider<DatabaseLokal>((ref) {
   return db;
 });
 
-/// Jumlah operasi yang menunggu sinkron milik akun yang sedang masuk (SRS-F16).
+/// Jumlah data yang menunggu sinkron milik akun yang sedang masuk (SRS-F16).
 final jumlahMenungguProvider = StreamProvider.autoDispose<int>(
   (ref) => ref.watch(databaseLokalProvider).pantauJumlahMenunggu(),
 );

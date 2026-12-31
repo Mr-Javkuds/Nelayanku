@@ -59,13 +59,17 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> tambah(String id) => wadah
+  Future<void> tambah(
+    String id, {
+    String? idData,
+    OperasiSinkron operasi = OperasiSinkron.buat,
+  }) => wadah
       .read(databaseLokalProvider)
       .tambahAntreanSinkron(
         idOperasi: id,
         entitas: EntitasSinkron.biaya,
-        operasi: OperasiSinkron.buat,
-        idLokal: id,
+        operasi: operasi,
+        idLokal: idData ?? id,
         waktuPerubahan: DateTime.utc(2027),
       );
 
@@ -79,6 +83,10 @@ void main() {
     await tambah('op-2');
     await tester.pumpAndSettle();
     expect(find.text('2 menunggu'), findsOneWidget);
+    // Jarak ke tepi layar hanya dari BarAtas, tidak ditambah lagi.
+    final tepiKanan = tester.getTopRight(find.byType(BarAtas)).dx;
+    final lencana = tester.getTopRight(find.byType(LencanaSinkron)).dx;
+    expect(tepiKanan - lencana, 16);
 
     await wadah.read(databaseLokalProvider).terapkanHasilSync(const [
       HasilSinkronOperasi.diterima('op-1'),
@@ -91,6 +99,17 @@ void main() {
     ]);
     await tester.pumpAndSettle();
     expect(find.byType(LencanaSinkron), findsNothing);
+  });
+
+  testWidgets('data yang dicatat lalu diubah saat offline dihitung satu', (
+    tester,
+  ) async {
+    await buka(tester, 'akun-a');
+    await tambah('op-1', idData: 'biaya-1');
+    await tambah('op-2', idData: 'biaya-1', operasi: OperasiSinkron.ubah);
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 menunggu'), findsOneWidget);
   });
 
   testWidgets('akun lain tidak melihat jumlah akun sebelumnya', (tester) async {
