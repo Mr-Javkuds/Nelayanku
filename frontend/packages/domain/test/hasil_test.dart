@@ -123,6 +123,22 @@ void main() {
     );
   });
 
+  test('hari berangkat dari waktu UTC dibaca menurut waktu setempat', () {
+    // Dua jam di hari yang sama: di zona selain UTC, salah satunya jatuh di
+    // hari lain bila dibaca sebagai UTC.
+    for (final jam in [0, 23]) {
+      final berangkat = DateTime(2027, 6, 3, jam, 10).toUtc();
+      Penolakan? periksa(int hari) => periksaTanggalHasil(
+        tanggal: DateTime(2027, 6, hari),
+        waktuBerangkat: berangkat,
+        sekarang: DateTime(2027, 6, 10),
+        dikonfirmasi: false,
+      );
+      expect(periksa(2)?.kode, 'TANGGAL_PERLU_KONFIRMASI');
+      expect(periksa(3), isNull);
+    }
+  });
+
   test('nama ikan wajib, dibatasi, dan unik tanpa beda kapital', () {
     expect(periksaNamaJenisIkan(' ', [])?.kode, 'ISIAN_TIDAK_SAH');
     expect(

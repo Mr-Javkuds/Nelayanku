@@ -74,7 +74,11 @@ Penolakan? periksaNamaJenisIkan(String nama, Iterable<String> namaAda) {
   return null;
 }
 
-DateTime _tanggal(DateTime w) => DateTime(w.year, w.month, w.day);
+/// Hari menurut waktu setempat, karena waktu berangkat disimpan dalam UTC.
+DateTime _tanggal(DateTime w) {
+  final lokal = w.toLocal();
+  return DateTime(lokal.year, lokal.month, lokal.day);
+}
 
 String _kg(int x100) {
   final kg = x100 / 100;
