@@ -45,7 +45,7 @@ class KlienLoginDummy implements api.KlienLogin {
       throw api.GalatServer(
         status: 401,
         kode: 'KREDENSIAL_SALAH',
-        pesan: 'Nama pengguna atau kata sandi salah.',
+        pesan: 'Nama pengguna atau kata sandi salah',
       );
     }
     return api.JawabanLogin(
@@ -63,7 +63,7 @@ class KlienLoginDummy implements api.KlienLogin {
     if (akun == null) {
       throw api.GalatServer(
         status: 401,
-        kode: 'SESI_TIDAK_VALID',
+        kode: 'SESI_HABIS',
         pesan: 'Sesi tidak valid atau sudah berakhir.',
       );
     }
@@ -90,8 +90,12 @@ class KlienLoginDummy implements api.KlienLogin {
 /// Memilih dummy hanya untuk dev; flavor lain tetap membuat klien server.
 api.KlienLogin pilihKlienLogin(
   String? flavor,
+  bool release,
+  String alamatServer,
   api.KlienLogin Function() klienServer,
-) => flavor == 'dev' ? const KlienLoginDummy() : klienServer();
+) => flavor == 'dev' && !release && alamatServer.isEmpty
+    ? const KlienLoginDummy()
+    : klienServer();
 
 class _AkunDummy {
   const _AkunDummy({

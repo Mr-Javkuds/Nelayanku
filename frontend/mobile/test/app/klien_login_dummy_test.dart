@@ -48,7 +48,12 @@ void main() {
       throwsA(
         isA<api.GalatServer>()
             .having((error) => error.status, 'status', 401)
-            .having((error) => error.kode, 'kode', 'KREDENSIAL_SALAH'),
+            .having((error) => error.kode, 'kode', 'KREDENSIAL_SALAH')
+            .having(
+              (error) => error.pesan,
+              'pesan',
+              'Nama pengguna atau kata sandi salah',
+            ),
       ),
     );
   });
@@ -71,7 +76,7 @@ void main() {
     );
   });
 
-  test('hanya flavor dev memilih klien dummy', () {
+  test('hanya dev debug tanpa alamat memilih klien dummy', () {
     var dibuat = 0;
     api.KlienLogin server() {
       dibuat++;
@@ -81,10 +86,23 @@ void main() {
       );
     }
 
-    expect(pilihKlienLogin('dev', server), isA<KlienLoginDummy>());
-    expect(pilihKlienLogin('prod', server), isA<api.KlienLogin>());
-    expect(pilihKlienLogin('staging', server), isA<api.KlienLogin>());
-    expect(pilihKlienLogin('demo', server), isA<api.KlienLogin>());
-    expect(dibuat, 3);
+    expect(pilihKlienLogin('dev', false, '', server), isA<KlienLoginDummy>());
+    expect(pilihKlienLogin(null, false, '', server), isA<api.KlienLogin>());
+    expect(pilihKlienLogin('dev', true, '', server), isA<api.KlienLogin>());
+    expect(
+      pilihKlienLogin('dev', false, 'https://server.example', server),
+      isA<api.KlienLogin>(),
+    );
+    expect(pilihKlienLogin('prod', false, '', server), isA<api.KlienLogin>());
+    expect(dibuat, 4);
+  });
+
+  test('pesan kredensial salah tidak memuat sandi', () async {
+    try {
+      await klien.login(namaPengguna: 'nelayan.dummy', kataSandi: 'rahasia');
+      fail('Login seharusnya gagal');
+    } on api.GalatServer catch (error) {
+      expect(error.pesan, isNot(contains('rahasia')));
+    }
   });
 }
