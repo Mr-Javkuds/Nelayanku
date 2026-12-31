@@ -1,0 +1,7 @@
+- Tanggal: 2026-12-31
+- Anggota: Yusuf
+- Agent: Addin 2
+- Jenis: feat
+- ID: SRS-F11, SYS-DATA-3
+- Perubahan: Data laba/rugi membaca pelayaran dan penjualan dari database lokal, hanya untuk kapal di sesi; layar laba/rugi tidak lagi memakai data tiruan
+- Uji: Belum
