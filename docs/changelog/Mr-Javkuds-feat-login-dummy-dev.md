@@ -4,4 +4,4 @@
 - Jenis: feat
 - ID: F01, SRD 11.1, SEC-3
 - Perubahan: Login aplikasi pada flavor dev menyediakan tiga akun contoh lokal; flavor lain tetap menggunakan server
-- Uji: Belum
+- Uji: Lulus (Zamil): analyze, 288 tes mobile, build APK debug flavor dev; belum dicoba di HP
