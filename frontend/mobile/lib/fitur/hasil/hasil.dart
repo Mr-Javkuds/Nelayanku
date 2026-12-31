@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/sesi_provider.dart';
+import '../../data/database_provider.dart';
+import '../../data/layanan_hasil_lokal.dart';
 import '../catatan/catatan.dart';
-import 'layanan_hasil_tiruan.dart';
 
 export '../catatan/catatan.dart';
 
@@ -95,9 +97,12 @@ abstract interface class LayananHasil {
   Future<void> hapusPenjualan(String idLokal);
 }
 
-/// Masih data tiruan. Ganti di sini setelah `LayananHasilLokal` tersedia.
+/// Disimpan di database lokal akun yang sedang masuk.
 final layananHasilProvider = Provider<LayananHasil>(
-  (ref) => LayananHasilTiruan(),
+  (ref) => LayananHasilLokal(
+    ref.watch(databaseLokalProvider),
+    ref.watch(sesiProvider)!,
+  ),
 );
 
 final isiHasilProvider = FutureProvider.autoDispose<IsiHasil>(
