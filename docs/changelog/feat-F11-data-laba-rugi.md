@@ -3,5 +3,5 @@
 - Agent: Addin 2
 - Jenis: feat
 - ID: SRS-F11, SYS-DATA-3
-- Perubahan: Data laba/rugi membaca pelayaran dan penjualan dari database lokal, hanya untuk kapal di sesi; layar laba/rugi tidak lagi memakai data tiruan
+- Perubahan: Data laba/rugi membaca pelayaran dan penjualan dari database lokal, hanya untuk kapal di sesi; layar laba/rugi dibuka lewat rute /nelayan/laba-rugi/:id dan tidak menampilkan angka lama saat memuat
 - Uji: Belum

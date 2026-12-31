@@ -9,13 +9,9 @@ import 'package:nelayanku/data/sesi.dart';
 import 'package:nelayanku/fitur/biaya/biaya.dart';
 import 'package:nelayanku/fitur/laba_rugi/laba_rugi.dart';
 import 'package:nelayanku/fitur/perawatan/perawatan.dart';
-import 'package:nelayanku/fitur/perbekalan/layanan_perbekalan_tiruan.dart';
 import 'package:nelayanku/fitur/perbekalan/perbekalan.dart';
 
-import '../fitur/perbekalan/bantuan_perbekalan.dart';
-
-/// Sama dengan pelayaran pada pembelian contoh.
-final idPelayaran = LayananPerbekalanTiruan.pelayaranContoh.idLokal;
+const idPelayaran = 'p1';
 
 class _SesiNelayan extends SesiNotifier {
   @override
@@ -68,8 +64,6 @@ void main() {
       overrides: [
         databaseLokalProvider.overrideWithValue(db),
         sesiProvider.overrideWith(_SesiNelayan.new),
-        // Database perbekalan belum ada, jadi pembeliannya dari pengganti.
-        layananPerbekalanProvider.overrideWithValue(LayananPerbekalanPalsu()),
       ],
     );
   });
@@ -132,6 +126,26 @@ void main() {
       pelayaran: tautan,
     ));
 
+    final perbekalan = wadah.read(layananPerbekalanProvider);
+    await perbekalan.tambahItem((
+      nama: 'Es balok',
+      kategori: 'Es',
+      satuan: 'balok',
+      minimumX100: 0,
+    ), stokAwalX100: 0);
+    await perbekalan.catatPembelian((
+      idItem: (await perbekalan.muat()).item.single.idLokal,
+      pemasok: null,
+      kuantitasX100: 10000,
+      hargaSatuan: 7500,
+      tanggal: DateTime(2027, 1, 8),
+      pelayaran: tautan,
+    ));
+    // Ditutup setelah dicatat, karena pelayaran tertutup menolak catatan baru.
+    await db
+        .update(db.pelayaran)
+        .write(const PelayaranCompanion(status: Value('Selesai')));
+
     // Didengarkan supaya provider autoDispose tidak dibuang saat ditunggu.
     wadah.listen(labaRugiProvider(idPelayaran), (_, _) {});
     final hasil = await wadah.read(labaRugiProvider(idPelayaran).future);
@@ -142,5 +156,6 @@ void main() {
     expect(k.biayaOperasional, 1250000);
     expect(k.biayaPerawatan, 200000);
     expect((k.labaRugi, k.perluDicek), (9550000, false));
+    expect((hasil.status, k.isFinal), (StatusPelayaran.selesai, true));
   });
 }
