@@ -7210,6 +7210,494 @@ class PerawatanCompanion extends UpdateCompanion<DataPerawatan> {
   }
 }
 
+class $ChecklistTable extends Checklist
+    with TableInfo<$ChecklistTable, DataChecklist> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ChecklistTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idLokalMeta = const VerificationMeta(
+    'idLokal',
+  );
+  @override
+  late final GeneratedColumn<String> idLokal = GeneratedColumn<String>(
+    'id_lokal',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _idLokalPelayaranMeta = const VerificationMeta(
+    'idLokalPelayaran',
+  );
+  @override
+  late final GeneratedColumn<String> idLokalPelayaran = GeneratedColumn<String>(
+    'id_lokal_pelayaran',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _namaItemMeta = const VerificationMeta(
+    'namaItem',
+  );
+  @override
+  late final GeneratedColumn<String> namaItem = GeneratedColumn<String>(
+    'nama_item',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kategoriMeta = const VerificationMeta(
+    'kategori',
+  );
+  @override
+  late final GeneratedColumn<String> kategori = GeneratedColumn<String>(
+    'kategori',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _alasanPengecualianMeta =
+      const VerificationMeta('alasanPengecualian');
+  @override
+  late final GeneratedColumn<String> alasanPengecualian =
+      GeneratedColumn<String>(
+        'alasan_pengecualian',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, String> dihapusPada =
+      GeneratedColumn<String>(
+        'dihapus_pada',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($ChecklistTable.$converterdihapusPadan);
+  @override
+  List<GeneratedColumn> get $columns => [
+    idLokal,
+    idLokalPelayaran,
+    namaItem,
+    kategori,
+    status,
+    alasanPengecualian,
+    dihapusPada,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'checklist';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DataChecklist> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id_lokal')) {
+      context.handle(
+        _idLokalMeta,
+        idLokal.isAcceptableOrUnknown(data['id_lokal']!, _idLokalMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_idLokalMeta);
+    }
+    if (data.containsKey('id_lokal_pelayaran')) {
+      context.handle(
+        _idLokalPelayaranMeta,
+        idLokalPelayaran.isAcceptableOrUnknown(
+          data['id_lokal_pelayaran']!,
+          _idLokalPelayaranMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_idLokalPelayaranMeta);
+    }
+    if (data.containsKey('nama_item')) {
+      context.handle(
+        _namaItemMeta,
+        namaItem.isAcceptableOrUnknown(data['nama_item']!, _namaItemMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_namaItemMeta);
+    }
+    if (data.containsKey('kategori')) {
+      context.handle(
+        _kategoriMeta,
+        kategori.isAcceptableOrUnknown(data['kategori']!, _kategoriMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kategoriMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('alasan_pengecualian')) {
+      context.handle(
+        _alasanPengecualianMeta,
+        alasanPengecualian.isAcceptableOrUnknown(
+          data['alasan_pengecualian']!,
+          _alasanPengecualianMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {idLokal};
+  @override
+  DataChecklist map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DataChecklist(
+      idLokal: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id_lokal'],
+      )!,
+      idLokalPelayaran: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id_lokal_pelayaran'],
+      )!,
+      namaItem: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nama_item'],
+      )!,
+      kategori: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kategori'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      alasanPengecualian: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}alasan_pengecualian'],
+      ),
+      dihapusPada: $ChecklistTable.$converterdihapusPadan.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}dihapus_pada'],
+        ),
+      ),
+    );
+  }
+
+  @override
+  $ChecklistTable createAlias(String alias) {
+    return $ChecklistTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, String> $converterdihapusPada =
+      const KonverterWaktuUtc();
+  static TypeConverter<DateTime?, String?> $converterdihapusPadan =
+      NullAwareTypeConverter.wrap($converterdihapusPada);
+}
+
+class DataChecklist extends DataClass implements Insertable<DataChecklist> {
+  final String idLokal;
+  final String idLokalPelayaran;
+  final String namaItem;
+  final String kategori;
+  final String status;
+  final String? alasanPengecualian;
+  final DateTime? dihapusPada;
+  const DataChecklist({
+    required this.idLokal,
+    required this.idLokalPelayaran,
+    required this.namaItem,
+    required this.kategori,
+    required this.status,
+    this.alasanPengecualian,
+    this.dihapusPada,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id_lokal'] = Variable<String>(idLokal);
+    map['id_lokal_pelayaran'] = Variable<String>(idLokalPelayaran);
+    map['nama_item'] = Variable<String>(namaItem);
+    map['kategori'] = Variable<String>(kategori);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || alasanPengecualian != null) {
+      map['alasan_pengecualian'] = Variable<String>(alasanPengecualian);
+    }
+    if (!nullToAbsent || dihapusPada != null) {
+      map['dihapus_pada'] = Variable<String>(
+        $ChecklistTable.$converterdihapusPadan.toSql(dihapusPada),
+      );
+    }
+    return map;
+  }
+
+  ChecklistCompanion toCompanion(bool nullToAbsent) {
+    return ChecklistCompanion(
+      idLokal: Value(idLokal),
+      idLokalPelayaran: Value(idLokalPelayaran),
+      namaItem: Value(namaItem),
+      kategori: Value(kategori),
+      status: Value(status),
+      alasanPengecualian: alasanPengecualian == null && nullToAbsent
+          ? const Value.absent()
+          : Value(alasanPengecualian),
+      dihapusPada: dihapusPada == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dihapusPada),
+    );
+  }
+
+  factory DataChecklist.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DataChecklist(
+      idLokal: serializer.fromJson<String>(json['idLokal']),
+      idLokalPelayaran: serializer.fromJson<String>(json['idLokalPelayaran']),
+      namaItem: serializer.fromJson<String>(json['namaItem']),
+      kategori: serializer.fromJson<String>(json['kategori']),
+      status: serializer.fromJson<String>(json['status']),
+      alasanPengecualian: serializer.fromJson<String?>(
+        json['alasanPengecualian'],
+      ),
+      dihapusPada: serializer.fromJson<DateTime?>(json['dihapusPada']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'idLokal': serializer.toJson<String>(idLokal),
+      'idLokalPelayaran': serializer.toJson<String>(idLokalPelayaran),
+      'namaItem': serializer.toJson<String>(namaItem),
+      'kategori': serializer.toJson<String>(kategori),
+      'status': serializer.toJson<String>(status),
+      'alasanPengecualian': serializer.toJson<String?>(alasanPengecualian),
+      'dihapusPada': serializer.toJson<DateTime?>(dihapusPada),
+    };
+  }
+
+  DataChecklist copyWith({
+    String? idLokal,
+    String? idLokalPelayaran,
+    String? namaItem,
+    String? kategori,
+    String? status,
+    Value<String?> alasanPengecualian = const Value.absent(),
+    Value<DateTime?> dihapusPada = const Value.absent(),
+  }) => DataChecklist(
+    idLokal: idLokal ?? this.idLokal,
+    idLokalPelayaran: idLokalPelayaran ?? this.idLokalPelayaran,
+    namaItem: namaItem ?? this.namaItem,
+    kategori: kategori ?? this.kategori,
+    status: status ?? this.status,
+    alasanPengecualian: alasanPengecualian.present
+        ? alasanPengecualian.value
+        : this.alasanPengecualian,
+    dihapusPada: dihapusPada.present ? dihapusPada.value : this.dihapusPada,
+  );
+  DataChecklist copyWithCompanion(ChecklistCompanion data) {
+    return DataChecklist(
+      idLokal: data.idLokal.present ? data.idLokal.value : this.idLokal,
+      idLokalPelayaran: data.idLokalPelayaran.present
+          ? data.idLokalPelayaran.value
+          : this.idLokalPelayaran,
+      namaItem: data.namaItem.present ? data.namaItem.value : this.namaItem,
+      kategori: data.kategori.present ? data.kategori.value : this.kategori,
+      status: data.status.present ? data.status.value : this.status,
+      alasanPengecualian: data.alasanPengecualian.present
+          ? data.alasanPengecualian.value
+          : this.alasanPengecualian,
+      dihapusPada: data.dihapusPada.present
+          ? data.dihapusPada.value
+          : this.dihapusPada,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DataChecklist(')
+          ..write('idLokal: $idLokal, ')
+          ..write('idLokalPelayaran: $idLokalPelayaran, ')
+          ..write('namaItem: $namaItem, ')
+          ..write('kategori: $kategori, ')
+          ..write('status: $status, ')
+          ..write('alasanPengecualian: $alasanPengecualian, ')
+          ..write('dihapusPada: $dihapusPada')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    idLokal,
+    idLokalPelayaran,
+    namaItem,
+    kategori,
+    status,
+    alasanPengecualian,
+    dihapusPada,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DataChecklist &&
+          other.idLokal == this.idLokal &&
+          other.idLokalPelayaran == this.idLokalPelayaran &&
+          other.namaItem == this.namaItem &&
+          other.kategori == this.kategori &&
+          other.status == this.status &&
+          other.alasanPengecualian == this.alasanPengecualian &&
+          other.dihapusPada == this.dihapusPada);
+}
+
+class ChecklistCompanion extends UpdateCompanion<DataChecklist> {
+  final Value<String> idLokal;
+  final Value<String> idLokalPelayaran;
+  final Value<String> namaItem;
+  final Value<String> kategori;
+  final Value<String> status;
+  final Value<String?> alasanPengecualian;
+  final Value<DateTime?> dihapusPada;
+  final Value<int> rowid;
+  const ChecklistCompanion({
+    this.idLokal = const Value.absent(),
+    this.idLokalPelayaran = const Value.absent(),
+    this.namaItem = const Value.absent(),
+    this.kategori = const Value.absent(),
+    this.status = const Value.absent(),
+    this.alasanPengecualian = const Value.absent(),
+    this.dihapusPada = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ChecklistCompanion.insert({
+    required String idLokal,
+    required String idLokalPelayaran,
+    required String namaItem,
+    required String kategori,
+    required String status,
+    this.alasanPengecualian = const Value.absent(),
+    this.dihapusPada = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : idLokal = Value(idLokal),
+       idLokalPelayaran = Value(idLokalPelayaran),
+       namaItem = Value(namaItem),
+       kategori = Value(kategori),
+       status = Value(status);
+  static Insertable<DataChecklist> custom({
+    Expression<String>? idLokal,
+    Expression<String>? idLokalPelayaran,
+    Expression<String>? namaItem,
+    Expression<String>? kategori,
+    Expression<String>? status,
+    Expression<String>? alasanPengecualian,
+    Expression<String>? dihapusPada,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (idLokal != null) 'id_lokal': idLokal,
+      if (idLokalPelayaran != null) 'id_lokal_pelayaran': idLokalPelayaran,
+      if (namaItem != null) 'nama_item': namaItem,
+      if (kategori != null) 'kategori': kategori,
+      if (status != null) 'status': status,
+      if (alasanPengecualian != null) 'alasan_pengecualian': alasanPengecualian,
+      if (dihapusPada != null) 'dihapus_pada': dihapusPada,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ChecklistCompanion copyWith({
+    Value<String>? idLokal,
+    Value<String>? idLokalPelayaran,
+    Value<String>? namaItem,
+    Value<String>? kategori,
+    Value<String>? status,
+    Value<String?>? alasanPengecualian,
+    Value<DateTime?>? dihapusPada,
+    Value<int>? rowid,
+  }) {
+    return ChecklistCompanion(
+      idLokal: idLokal ?? this.idLokal,
+      idLokalPelayaran: idLokalPelayaran ?? this.idLokalPelayaran,
+      namaItem: namaItem ?? this.namaItem,
+      kategori: kategori ?? this.kategori,
+      status: status ?? this.status,
+      alasanPengecualian: alasanPengecualian ?? this.alasanPengecualian,
+      dihapusPada: dihapusPada ?? this.dihapusPada,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (idLokal.present) {
+      map['id_lokal'] = Variable<String>(idLokal.value);
+    }
+    if (idLokalPelayaran.present) {
+      map['id_lokal_pelayaran'] = Variable<String>(idLokalPelayaran.value);
+    }
+    if (namaItem.present) {
+      map['nama_item'] = Variable<String>(namaItem.value);
+    }
+    if (kategori.present) {
+      map['kategori'] = Variable<String>(kategori.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (alasanPengecualian.present) {
+      map['alasan_pengecualian'] = Variable<String>(alasanPengecualian.value);
+    }
+    if (dihapusPada.present) {
+      map['dihapus_pada'] = Variable<String>(
+        $ChecklistTable.$converterdihapusPadan.toSql(dihapusPada.value),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ChecklistCompanion(')
+          ..write('idLokal: $idLokal, ')
+          ..write('idLokalPelayaran: $idLokalPelayaran, ')
+          ..write('namaItem: $namaItem, ')
+          ..write('kategori: $kategori, ')
+          ..write('status: $status, ')
+          ..write('alasanPengecualian: $alasanPengecualian, ')
+          ..write('dihapusPada: $dihapusPada, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$DatabaseLokal extends GeneratedDatabase {
   _$DatabaseLokal(QueryExecutor e) : super(e);
   $DatabaseLokalManager get managers => $DatabaseLokalManager(this);
@@ -7224,6 +7712,7 @@ abstract class _$DatabaseLokal extends GeneratedDatabase {
   late final $PerbekalanTable perbekalan = $PerbekalanTable(this);
   late final $BiayaTable biaya = $BiayaTable(this);
   late final $PerawatanTable perawatan = $PerawatanTable(this);
+  late final $ChecklistTable checklist = $ChecklistTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -7240,6 +7729,7 @@ abstract class _$DatabaseLokal extends GeneratedDatabase {
     perbekalan,
     biaya,
     perawatan,
+    checklist,
   ];
 }
 
@@ -10761,6 +11251,259 @@ typedef $$PerawatanTableProcessedTableManager =
       DataPerawatan,
       PrefetchHooks Function()
     >;
+typedef $$ChecklistTableCreateCompanionBuilder = ChecklistCompanion Function({
+  required String idLokal,
+  required String idLokalPelayaran,
+  required String namaItem,
+  required String kategori,
+  required String status,
+  Value<String?> alasanPengecualian,
+  Value<DateTime?> dihapusPada,
+  Value<int> rowid,
+});
+typedef $$ChecklistTableUpdateCompanionBuilder = ChecklistCompanion Function({
+  Value<String> idLokal,
+  Value<String> idLokalPelayaran,
+  Value<String> namaItem,
+  Value<String> kategori,
+  Value<String> status,
+  Value<String?> alasanPengecualian,
+  Value<DateTime?> dihapusPada,
+  Value<int> rowid,
+});
+
+class $$ChecklistTableFilterComposer
+    extends Composer<_$DatabaseLokal, $ChecklistTable> {
+  $$ChecklistTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get idLokal => $composableBuilder(
+    column: $table.idLokal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get idLokalPelayaran => $composableBuilder(
+    column: $table.idLokalPelayaran,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get namaItem => $composableBuilder(
+    column: $table.namaItem,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kategori => $composableBuilder(
+    column: $table.kategori,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get alasanPengecualian => $composableBuilder(
+    column: $table.alasanPengecualian,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime?, DateTime, String> get dihapusPada =>
+      $composableBuilder(
+        column: $table.dihapusPada,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+}
+
+class $$ChecklistTableOrderingComposer
+    extends Composer<_$DatabaseLokal, $ChecklistTable> {
+  $$ChecklistTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get idLokal => $composableBuilder(
+    column: $table.idLokal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get idLokalPelayaran => $composableBuilder(
+    column: $table.idLokalPelayaran,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get namaItem => $composableBuilder(
+    column: $table.namaItem,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kategori => $composableBuilder(
+    column: $table.kategori,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get alasanPengecualian => $composableBuilder(
+    column: $table.alasanPengecualian,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dihapusPada => $composableBuilder(
+    column: $table.dihapusPada,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ChecklistTableAnnotationComposer
+    extends Composer<_$DatabaseLokal, $ChecklistTable> {
+  $$ChecklistTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get idLokal =>
+      $composableBuilder(column: $table.idLokal, builder: (column) => column);
+
+  GeneratedColumn<String> get idLokalPelayaran => $composableBuilder(
+    column: $table.idLokalPelayaran,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get namaItem =>
+      $composableBuilder(column: $table.namaItem, builder: (column) => column);
+
+  GeneratedColumn<String> get kategori =>
+      $composableBuilder(column: $table.kategori, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get alasanPengecualian => $composableBuilder(
+    column: $table.alasanPengecualian,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<DateTime?, String> get dihapusPada =>
+      $composableBuilder(
+        column: $table.dihapusPada,
+        builder: (column) => column,
+      );
+}
+
+class $$ChecklistTableTableManager
+    extends
+        RootTableManager<
+          _$DatabaseLokal,
+          $ChecklistTable,
+          DataChecklist,
+          $$ChecklistTableFilterComposer,
+          $$ChecklistTableOrderingComposer,
+          $$ChecklistTableAnnotationComposer,
+          $$ChecklistTableCreateCompanionBuilder,
+          $$ChecklistTableUpdateCompanionBuilder,
+          (
+            DataChecklist,
+            BaseReferences<_$DatabaseLokal, $ChecklistTable, DataChecklist>,
+          ),
+          DataChecklist,
+          PrefetchHooks Function()
+        > {
+  $$ChecklistTableTableManager(_$DatabaseLokal db, $ChecklistTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ChecklistTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ChecklistTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ChecklistTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> idLokal = const Value.absent(),
+                Value<String> idLokalPelayaran = const Value.absent(),
+                Value<String> namaItem = const Value.absent(),
+                Value<String> kategori = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> alasanPengecualian = const Value.absent(),
+                Value<DateTime?> dihapusPada = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ChecklistCompanion(
+                idLokal: idLokal,
+                idLokalPelayaran: idLokalPelayaran,
+                namaItem: namaItem,
+                kategori: kategori,
+                status: status,
+                alasanPengecualian: alasanPengecualian,
+                dihapusPada: dihapusPada,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String idLokal,
+                required String idLokalPelayaran,
+                required String namaItem,
+                required String kategori,
+                required String status,
+                Value<String?> alasanPengecualian = const Value.absent(),
+                Value<DateTime?> dihapusPada = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ChecklistCompanion.insert(
+                idLokal: idLokal,
+                idLokalPelayaran: idLokalPelayaran,
+                namaItem: namaItem,
+                kategori: kategori,
+                status: status,
+                alasanPengecualian: alasanPengecualian,
+                dihapusPada: dihapusPada,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ChecklistTable, DataChecklist>(table),
+                  BaseReferences<
+                    _$DatabaseLokal,
+                    $ChecklistTable,
+                    DataChecklist
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ChecklistTableProcessedTableManager =
+    ProcessedTableManager<
+      _$DatabaseLokal,
+      $ChecklistTable,
+      DataChecklist,
+      $$ChecklistTableFilterComposer,
+      $$ChecklistTableOrderingComposer,
+      $$ChecklistTableAnnotationComposer,
+      $$ChecklistTableCreateCompanionBuilder,
+      $$ChecklistTableUpdateCompanionBuilder,
+      (
+        DataChecklist,
+        BaseReferences<_$DatabaseLokal, $ChecklistTable, DataChecklist>,
+      ),
+      DataChecklist,
+      PrefetchHooks Function()
+    >;
 
 class $DatabaseLokalManager {
   final _$DatabaseLokal _db;
@@ -10787,4 +11530,6 @@ class $DatabaseLokalManager {
       $$BiayaTableTableManager(_db, _db.biaya);
   $$PerawatanTableTableManager get perawatan =>
       $$PerawatanTableTableManager(_db, _db.perawatan);
+  $$ChecklistTableTableManager get checklist =>
+      $$ChecklistTableTableManager(_db, _db.checklist);
 }

@@ -87,3 +87,34 @@ class Riwayat extends Table {
     "CHECK (sumber IN ('online', 'offline'))",
   ];
 }
+
+/// Nilai `StatusChecklist` sesuai `contracts/openapi.yaml`.
+abstract final class NilaiStatusChecklist {
+  static const siap = 'Siap';
+  static const belumSiap = 'Belum siap';
+  static const dikecualikan = 'Dikecualikan';
+}
+
+/// Tabel lokal checklist mengikuti skema `IsianChecklist` di
+/// `contracts/openapi.yaml`.
+@DataClassName('DataChecklist')
+class Checklist extends Table {
+  TextColumn get idLokal => text()();
+  TextColumn get idLokalPelayaran => text()();
+  TextColumn get namaItem => text()();
+  TextColumn get kategori => text()();
+  TextColumn get status => text()();
+  TextColumn get alasanPengecualian => text().nullable()();
+  TextColumn get dihapusPada =>
+      text().nullable().map(const KonverterWaktuUtc())();
+
+  @override
+  Set<Column> get primaryKey => {idLokal};
+
+  @override
+  List<String> get customConstraints => [
+    "CHECK (kategori IN ('BBM', 'Es/Freezer', 'Makanan', 'Alat tangkap', "
+        "'Keselamatan', 'Obat', 'Suku cadang', 'Perawatan kapal', 'Lainnya'))",
+    "CHECK (status IN ('Siap', 'Belum siap', 'Dikecualikan'))",
+  ];
+}
