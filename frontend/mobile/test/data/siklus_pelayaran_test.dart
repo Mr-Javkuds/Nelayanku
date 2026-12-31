@@ -42,11 +42,9 @@ void main() {
     StatusPelayaran ke, {
     DateTime? waktu,
     String? alasan,
-    int belumSiap = 0,
   }) async => db.ubahStatusPelayaran(
     idLokalPelayaran: (await db.select(db.pelayaran).get()).last.idLokal,
     statusBaru: ke,
-    itemBelumSiap: belumSiap,
     waktuPerubahan: waktuUbah,
     sesi: sesi,
     waktu: waktu,
@@ -107,14 +105,6 @@ void main() {
     final awal = berangkat.subtract(const Duration(minutes: 1));
     final hasil = await ubah(selesai, waktu: awal);
     expect(hasil?.pesan, startsWith('Waktu tidak boleh lebih awal dari'));
-  });
-
-  test('berlayar ditolak bila checklist belum siap (D04)', () async {
-    await buka();
-    await pastikanDitolak(
-      () => ubah(berlayar, waktu: berangkat, belumSiap: 3),
-      '3 item belum siap. Tandai siap atau kecualikan dengan alasan.',
-    );
   });
 
   test('uji 5: siklus penuh mencatat riwayat dan antrean', () async {
@@ -230,7 +220,6 @@ void main() {
       db.ubahStatusPelayaran(
         idLokalPelayaran: id,
         statusBaru: berlayar,
-        itemBelumSiap: 0,
         waktu: berangkat,
         waktuPerubahan: waktuUbah,
         sesi: sesiLain,

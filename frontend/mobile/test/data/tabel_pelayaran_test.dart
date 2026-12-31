@@ -36,7 +36,6 @@ void main() {
     }) => db.ubahStatusPelayaran(
       idLokalPelayaran: id,
       statusBaru: status,
-      itemBelumSiap: 0,
       waktu: waktu ?? t0,
       waktuPerubahan: t0,
       sesi: sesi('kapal-1'),

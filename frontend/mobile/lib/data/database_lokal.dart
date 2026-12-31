@@ -84,6 +84,7 @@ typedef PelayaranDanRiwayat = ({
     Perbekalan,
     Biaya,
     Perawatan,
+    Checklist,
   ],
 )
 class DatabaseLokal extends _$DatabaseLokal {
@@ -93,10 +94,14 @@ class DatabaseLokal extends _$DatabaseLokal {
   DatabaseLokal.memori() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    // Versi 2 hanya menambah tabel checklist; data lama tidak disentuh.
+    onUpgrade: (m, dari, ke) async {
+      if (dari < 2) await m.createTable(checklist);
+    },
     onCreate: (m) async {
       await m.createAll();
       await customStatement(
@@ -319,17 +324,15 @@ class DatabaseLokal extends _$DatabaseLokal {
   /// Mulai berlayar, tutup, atau batalkan (SRS-F03, D02, D04, N06).
   ///
   /// [waktu] adalah waktu berangkat untuk Berlayar dan waktu pulang aktual
-  /// untuk Selesai. [itemBelumSiap] ikut menghitung item Dikecualikan tanpa
-  /// alasan. Hasilnya sama seperti [bukaPelayaran].
+  /// untuk Selesai. Kesiapan dihitung dari checklist: item Dikecualikan tanpa
+  /// alasan dianggap belum siap. Hasilnya sama seperti [bukaPelayaran].
   Future<Penolakan?> ubahStatusPelayaran({
     required String idLokalPelayaran,
     required StatusPelayaran statusBaru,
-    required int itemBelumSiap,
     required DateTime waktuPerubahan,
     required Sesi sesi,
     DateTime? waktu,
     String? alasan,
-    bool? denganPengecualian,
   }) => _transaksiAman(() async {
     final lama = await _ambilPelayaran(idLokalPelayaran);
     if (lama.idKapal != sesi.idKapal) {
@@ -344,6 +347,19 @@ class DatabaseLokal extends _$DatabaseLokal {
       millisecond: 0,
       microsecond: 0,
     );
+    final item =
+        await (select(checklist)..where(
+              (t) =>
+                  t.idLokalPelayaran.equals(idLokalPelayaran) &
+                  t.dihapusPada.isNull(),
+            ))
+            .get();
+    bool dikecualikan(DataChecklist i) =>
+        i.status == NilaiStatusChecklist.dikecualikan &&
+        (i.alasanPengecualian ?? '').trim().isNotEmpty;
+    final itemBelumSiap = item
+        .where((i) => i.status != NilaiStatusChecklist.siap && !dikecualikan(i))
+        .length;
     final penolakan = periksaUbahStatus(
       dari: StatusPelayaran.values.firstWhere((s) => s.teks == lama.status),
       ke: statusBaru,
@@ -365,7 +381,10 @@ class DatabaseLokal extends _$DatabaseLokal {
             ? Value(waktuMenit)
             : const Value.absent(),
         alasanBatal: Value(alasanBatal),
-        denganPengecualian: Value.absentIfNull(denganPengecualian),
+        // Ditetapkan sekali, saat mulai berlayar.
+        denganPengecualian: berlayar
+            ? Value(item.any(dikecualikan))
+            : const Value.absent(),
       ),
     );
     await _catatStatus(
