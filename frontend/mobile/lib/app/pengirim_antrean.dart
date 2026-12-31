@@ -116,13 +116,19 @@ class PengirimAntrean extends Notifier<KeadaanPengirim> {
 
   /// Dipanggil semua pemicu dan tombol "Sinkron sekarang". Tidak melakukan
   /// apa pun bila proses lain masih berjalan.
-  Future<void> sinkronkan() async {
+  ///
+  /// [ulangTurunan] hanya diisi oleh tombol. Bila pewaktu ikut memakainya,
+  /// turunan yang terus ditolak akan dikirim tanpa henti.
+  Future<void> sinkronkan({bool ulangTurunan = false}) async {
     final sesi = ref.read(sesiProvider);
     if (_berjalan || sesi?.peran != Peran.nelayan || state.perluLogin) return;
 
     _berjalan = true;
     state = state.salin(mengirim: true);
     try {
+      if (ulangTurunan) {
+        await ref.read(databaseLokalProvider).antreUlangTurunanTertahan();
+      }
       await _kirimSampaiKosong(sesi!);
     } on api.GalatApi catch (galat) {
       // Data tetap menunggu dan dicoba lagi dengan id_operasi yang sama.

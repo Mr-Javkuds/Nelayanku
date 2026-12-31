@@ -28,6 +28,7 @@ class _SesiTes extends SesiNotifier {
         namaLengkap: 'Sutrisno',
         kedaluwarsa: DateTime.utc(2027, 1, 30),
       );
+  void keluarTes() => state = null;
 }
 
 /// Server tiruan: mencatat kiriman dan menjawab lewat [jawab].
@@ -40,6 +41,9 @@ class _KlienTiruan extends KlienSinkronDummy {
 
   /// Diisi untuk menolak operasi tertentu: id_operasi ke kode.
   final ditolak = <String, String>{};
+
+  /// Diisi untuk menolak semua operasi dengan kode ini.
+  String? tolakSemua;
 
   /// Dijalankan setelah kiriman dicatat; boleh menunggu atau melempar galat.
   Future<void> Function()? gangguan;
@@ -59,10 +63,10 @@ class _KlienTiruan extends KlienSinkronDummy {
       for (final o in operasi)
         api.HasilOperasi(
           idOperasi: o['id_operasi'] as String,
-          hasil: ditolak.containsKey(o['id_operasi'])
-              ? api.StatusOperasi.ditolak
-              : api.StatusOperasi.diterima,
-          kode: ditolak[o['id_operasi']],
+          hasil: (tolakSemua ?? ditolak[o['id_operasi']]) == null
+              ? api.StatusOperasi.diterima
+              : api.StatusOperasi.ditolak,
+          kode: tolakSemua ?? ditolak[o['id_operasi']],
           pesan: null,
           dataServer: null,
         ),
@@ -89,8 +93,9 @@ void main() {
   _SesiTes sesi() => wadah.read(sesiProvider.notifier) as _SesiTes;
   DatabaseLokal db() => wadah.read(databaseLokalProvider);
   KeadaanPengirim keadaan() => wadah.read(pengirimAntreanProvider);
-  Future<void> sinkronkan() =>
-      wadah.read(pengirimAntreanProvider.notifier).sinkronkan();
+  Future<void> sinkronkan({bool ulangTurunan = false}) => wadah
+      .read(pengirimAntreanProvider.notifier)
+      .sinkronkan(ulangTurunan: ulangTurunan);
 
   void bukaAplikasi() {
     wadah = ProviderContainer(
@@ -220,6 +225,49 @@ void main() {
     expect(await sisa(), 1);
   });
 
+  testWidgets('turunan yang terus dijawab INDUK_DITOLAK hanya dikirim ulang '
+      'lewat tombol, sekali tiap ditekan', (tester) async {
+    klien.tolakSemua = 'INDUK_DITOLAK';
+    sesi().masukSebagai('a');
+    await tambah('op-1');
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(minutes: 2));
+    expect(klien.kiriman, hasLength(1));
+
+    await sinkronkan(ulangTurunan: true);
+    await tester.pump(const Duration(minutes: 2));
+    expect(klien.kiriman, hasLength(2));
+    // Id baru, karena server menjawab id lama dengan penolakan lama.
+    expect(klien.idKiriman(1), isNot(contains('op-1')));
+
+    klien.tolakSemua = null;
+    await sinkronkan(ulangTurunan: true);
+    expect(klien.kiriman, hasLength(3));
+    final baris = await db().select(db().antreanSinkron).get();
+    expect(baris.single.status, StatusSinkron.diterima);
+    wadah.dispose();
+  });
+
+  test(
+    'tombol tidak mengirim turunan selama induknya belum diperbaiki',
+    () async {
+      klien.ditolak.addAll({
+        'op-1': 'STOK_TIDAK_CUKUP',
+        'op-2': 'INDUK_DITOLAK',
+      });
+      klien.terjangkau = false;
+      sesi().masukSebagai('a');
+      await tambah('op-1');
+      await tambah('op-2');
+      await tunggu();
+      klien.terjangkau = true;
+      await sinkronkan();
+      await sinkronkan(ulangTurunan: true);
+
+      expect(klien.kiriman, hasLength(1));
+    },
+  );
+
   test('401 menjeda pengiriman sampai login ulang, data tetap ada', () async {
     klien.gangguan = () async => throw _galatServer(401);
     sesi().masukSebagai('a');
@@ -325,6 +373,27 @@ void main() {
     await sinkronkan();
     expect(klien.token, ['token-a', 'token-b']);
   });
+
+  test(
+    'keluar di tengah kirim: jawaban dibuang, tidak ada kiriman lagi',
+    () async {
+      final jeda = Completer<void>();
+      klien.gangguan = () => jeda.future;
+      sesi().masukSebagai('a');
+      await tambah('op-1');
+      await tunggu();
+      expect(keadaan().mengirim, isTrue);
+
+      sesi().keluarTes();
+      jeda.complete();
+      await tunggu();
+      await sinkronkan();
+
+      expect(klien.kiriman, hasLength(1));
+      expect(keadaan().mengirim, isFalse);
+      expect(keadaan().terakhirSinkron, isNull);
+    },
+  );
 
   test('waktu sinkron terakhir tetap ada setelah aplikasi ditutup', () async {
     sesi().masukSebagai('a');

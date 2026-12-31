@@ -1,0 +1,7 @@
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: fix
+- ID: SRS-F16, API-7
+- Perubahan: Data turunan yang tertahan karena jawaban `INDUK_DITOLAK` lama kini bisa dikirim ulang dengan `id_operasi` baru lewat tombol "Sinkron sekarang", selama tidak ada data lain yang masih harus diperbaiki. Pewaktu 30 detik tidak melakukannya, supaya tidak berulang tanpa henti. Tes keluar di tengah pengiriman dikembalikan
+- Uji: Belum
