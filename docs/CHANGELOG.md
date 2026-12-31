@@ -25,6 +25,7 @@ Catatan perubahan yang dikerjakan tiap agent. Entri terbaru di atas.
 
 | Tanggal | Agent | Jenis | Perubahan | ID | Cabang | Uji |
 |---|---|---|---|---|---|---|
+| 2026-12-31 | Gana | fix | Baca sesi lokal tidak lagi mereset penyimpanan saat gagal baca sementara (resetOnError dimatikan agar sesi Nelayan offline aman), dan aplikasi tetap terbuka di halaman masuk bila penghapusan sesi Pengelola kedaluwarsa gagal | SRS-F01, SEC-7 | feat/F01-simpan-sesi | Belum |
 | 2026-12-31 | Gana | feat | Pemasangan `flutter_secure_storage`, provider sesi untuk masuk, pemulihan sesi sebelum aplikasi tampil, dan keluar | SRS-F01, SEC-7, SYS-AUTH-5, SYS-AUTH-6 | feat/F01-simpan-sesi | Lulus tes, analisis, dan build APK debug (Zamil) |
 | 2026-12-31 | Addin 2 | test | Tes penyimpanan sesi login: simpan, baca, hapus, dan penanganan data sesi yang rusak | SRS-F01, SEC-7 | feat/F01-simpan-sesi | Lulus tes, analisis, dan build APK debug (Zamil) |
 | 2026-12-31 | Addin | feat | Penyimpanan sesi pengguna di penyimpanan terenkripsi perangkat; sesi yang rusak atau tidak lengkap dihapus dan dianggap belum masuk (SEC-7) | F01 | feat/F01-simpan-sesi | Lulus tes, analisis, dan build APK debug (Zamil) |
