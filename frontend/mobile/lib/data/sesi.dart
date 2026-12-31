@@ -16,10 +16,10 @@ class Sesi {
   });
 
   factory Sesi.dariJson(Map<String, dynamic> json) => Sesi(
-    token: _teksWajib(json, 'token'),
+    token: json['token'] as String,
     peran: Peran.values.byName(json['peran'] as String),
-    idPengguna: _teksWajib(json, 'id_pengguna'),
-    namaLengkap: _teksWajib(json, 'nama_lengkap'),
+    idPengguna: json['id_pengguna'] as String,
+    namaLengkap: json['nama_lengkap'] as String,
     idKapal: json['id_kapal'] as String?,
     kedaluwarsa: DateTime.parse(json['kedaluwarsa'] as String).toUtc(),
   );
@@ -47,12 +47,6 @@ class Sesi {
   String toString() =>
       'Sesi(peran: ${peran.name}, idPengguna: $idPengguna, '
       'idKapal: $idKapal, kedaluwarsa: $kedaluwarsa)';
-
-  static String _teksWajib(Map<String, dynamic> json, String kunci) {
-    final nilai = json[kunci];
-    if (nilai is String && nilai.trim().isNotEmpty) return nilai;
-    throw FormatException('Data sesi tidak valid: $kunci');
-  }
 }
 
 /// Menyimpan sesi di penyimpanan terenkripsi perangkat (SEC-7).
@@ -67,17 +61,19 @@ class PenyimpananSesi {
 
   /// Mengembalikan `null` bila sesi tidak ada atau tidak bisa dibaca.
   Future<Sesi?> baca() async {
+    final String? isi;
     try {
-      final isi = await _penyimpanan.read(key: kunciSesi);
-      if (isi == null) return null;
+      isi = await _penyimpanan.read(key: kunciSesi);
+    } catch (_) {
+      return null;
+    }
+    if (isi == null) return null;
+    try {
       return Sesi.dariJson(jsonDecode(isi) as Map<String, dynamic>);
     } catch (_) {
-      // Tanpa tipe agar Exception dan Error sama-sama tertangkap.
       try {
         await hapus();
-      } catch (_) {
-        // Gagal menghapus tidak boleh menghalangi pengguna masuk ulang.
-      }
+      } catch (_) {}
       return null;
     }
   }

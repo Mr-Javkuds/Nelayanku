@@ -62,4 +62,38 @@ void main() {
       expect(await mentah.read(key: PenyimpananSesi.kunciSesi), isNull);
     }
   });
+
+  test('gagal baca mengembalikan null tanpa menghapus sesi', () async {
+    final tiruan = _PenyimpananGagalBaca();
+    expect(await PenyimpananSesi(tiruan).baca(), isNull);
+    expect(tiruan.terhapus, isFalse);
+  });
+}
+
+class _PenyimpananGagalBaca extends FlutterSecureStorage {
+  bool terhapus = false;
+
+  @override
+  Future<String?> read({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) => Future.error(Exception('gagal baca'));
+
+  @override
+  Future<void> delete({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {
+    terhapus = true;
+  }
 }

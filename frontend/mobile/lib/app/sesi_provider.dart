@@ -33,13 +33,7 @@ class SesiNotifier extends Notifier<Sesi?> {
       namaPengguna: namaPengguna,
       kataSandi: kataSandi,
     );
-    final token = login.token;
-    if (token == null || token.trim().isEmpty) {
-      throw const api.GalatKomunikasi(
-        jenis: api.JenisGalatKomunikasi.jawabanTidakSah,
-        pesan: 'Jawaban server tidak dapat dibaca.',
-      );
-    }
+    final token = login.token!;
     try {
       final akun = await klien.ambilAkunSaya(token: token);
       final peran = _peranMobile(akun.peran);
