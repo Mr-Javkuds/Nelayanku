@@ -73,6 +73,26 @@ void main() {
     expect(tester.getSize(find.byType(TabKapsul)).height, 48);
   });
 
+  testWidgets('tab kapsul bisa membagi rata lebar layar', (tester) async {
+    await pasang(
+      tester,
+      TabKapsul(
+        label: const ['Stok', 'Pembelian'],
+        aktif: 0,
+        penuh: true,
+        onPilih: (_) {},
+      ),
+    );
+
+    final tab = find.descendant(
+      of: find.byType(TabKapsul),
+      matching: find.byType(InkWell),
+    );
+    // Lebar layar 390, dikurangi tepi 32 dan jarak antartab 8, dibagi dua.
+    expect(tester.getSize(tab.first), const Size(175, 48));
+    expect(tester.getSize(tab.last), const Size(175, 48));
+  });
+
   testWidgets('pilihan berjajar mengirim nilainya', (tester) async {
     String? dipilih;
     const opsi = [
