@@ -35,3 +35,13 @@
 - ID: SRS-F11
 - Perubahan: Laba/rugi pelayaran Dibatalkan dihitung final, sama seperti Selesai, di layar Nelayan dan tab Pengelola
 - Uji: Lulus (Alin)
+
+---
+
+- Tanggal: 2026-12-31
+- Anggota: Alin
+- Agent: Agent Alin
+- Jenis: fix
+- ID: SRS-F11
+- Perubahan: Impor `domain` di layar laba/rugi dibatasi supaya tidak bentrok dengan `StatusPelayaran` baru di #42
+- Uji: Lulus (Alin)

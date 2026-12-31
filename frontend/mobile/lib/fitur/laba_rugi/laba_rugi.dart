@@ -1,4 +1,5 @@
-import 'package:domain/domain.dart';
+import 'package:domain/domain.dart'
+    show Keuangan, PenjualanDihitung, hitungKeuangan;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../biaya/biaya.dart';
