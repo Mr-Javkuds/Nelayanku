@@ -14,9 +14,9 @@ class LencanaAntrean extends ConsumerWidget {
     // Hanya AsyncData yang ditampilkan. Saat memuat atau gagal, Riverpod masih
     // menyimpan nilai lama, yang bisa jadi milik akun sebelumnya.
     return switch (ref.watch(jumlahMenungguProvider)) {
-      AsyncData(:final value) when value > 0 => Padding(
-        padding: const EdgeInsets.only(right: Jarak.tepiLayar),
-        child: LencanaSinkron(KeadaanSinkron.menunggu, menunggu: value),
+      AsyncData(:final value) when value > 0 => LencanaSinkron(
+        KeadaanSinkron.menunggu,
+        menunggu: value,
       ),
       _ => const SizedBox.shrink(),
     };

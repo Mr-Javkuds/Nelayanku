@@ -1,7 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/database_provider.dart';
+import '../../data/layanan_perawatan_lokal.dart';
 import '../catatan/catatan.dart';
-import 'layanan_perawatan_tiruan.dart';
 
 export '../catatan/catatan.dart';
 
@@ -65,9 +66,9 @@ abstract interface class LayananPerawatan {
   Future<void> hapus(String idLokal);
 }
 
-/// Masih data tiruan. Ganti di sini setelah penyimpanan lokalnya tersedia.
+/// Disimpan di database lokal akun yang sedang masuk.
 final layananPerawatanProvider = Provider<LayananPerawatan>(
-  (ref) => LayananPerawatanTiruan(),
+  (ref) => LayananPerawatanLokal(ref.watch(databaseLokalProvider)),
 );
 
 final isiPerawatanProvider = FutureProvider.autoDispose<IsiPerawatan>(

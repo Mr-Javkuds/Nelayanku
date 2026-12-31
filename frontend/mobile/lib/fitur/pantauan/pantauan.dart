@@ -1,3 +1,4 @@
+import 'package:domain/domain.dart' show Keuangan;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ui_kit/ui_kit.dart';
 
@@ -6,6 +7,8 @@ import '../kapal/kapal.dart' show KapalSaya;
 import '../perawatan/perawatan.dart';
 import '../perbekalan/perbekalan.dart';
 import 'layanan_pantauan_tiruan.dart';
+
+export 'package:domain/domain.dart' show Keuangan;
 
 export '../biaya/biaya.dart' show CatatanBiaya, KategoriBiaya;
 export '../catatan/catatan.dart';
@@ -140,25 +143,6 @@ abstract interface class LayananPantauan {
   /// Dari yang terlama.
   Future<List<PerubahanEstimasi>> riwayatEstimasi(String idPelayaran);
 }
-
-/// Mengikuti usulan skema `Keuangan`. Semua angka dalam rupiah.
-typedef Keuangan = ({
-  int pendapatan,
-  int biayaOperasional,
-  int biayaPerawatan,
-
-  /// Negatif berarti rugi.
-  int labaRugi,
-
-  /// Tidak mengurangi [labaRugi] (D06).
-  int biayaUmum,
-
-  /// `false` ditampilkan sebagai "sementara".
-  bool isFinal,
-
-  /// Ada penjualan yang totalnya tidak sama dengan jumlah kali harga.
-  bool perluDicek,
-});
 
 /// MENUNGGU INTEGRASI: data yang kontraknya masih usulan di PR #27 dan belum
 /// ada di `develop` (API-6, API-16).
