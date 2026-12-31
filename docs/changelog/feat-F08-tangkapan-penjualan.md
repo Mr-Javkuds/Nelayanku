@@ -35,3 +35,13 @@
 - ID: SRS-F08, SRS-F09, SRS-F16, NEL-11
 - Perubahan: Layar Tangkapan dan Penjualan menyimpan ke database di HP, jadi catatan barunya langsung tampil di detail pelayaran dan rekap tutup. Ditambah tes alur dari buka pelayaran sampai tutup
 - Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: fix
+- ID: SRS-F08, SRS-F09
+- Perubahan: Pesan untuk selain Nelayan kapal ini disamakan dengan kontrak, yaitu "Hak akses tidak mencukupi."
+- Uji: Belum

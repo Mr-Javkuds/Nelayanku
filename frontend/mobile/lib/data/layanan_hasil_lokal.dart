@@ -309,7 +309,7 @@ class LayananHasilLokal implements LayananHasil {
 
   void _pastikanNelayan() {
     if (_sesi.peran != Peran.nelayan || _sesi.idKapal == null) {
-      throw const GalatCatatan('Hanya Nelayan kapal ini yang dapat mencatat.');
+      throw const GalatCatatan('Hak akses tidak mencukupi.');
     }
   }
 

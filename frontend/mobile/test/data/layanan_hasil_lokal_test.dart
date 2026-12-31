@@ -339,10 +339,7 @@ void main() {
         () => lain.hapusTangkapan(id),
         () => lain.catatPenjualan(jual(tongkol, 1), tanggalDikonfirmasi: true),
       ]) {
-        await pastikanDitolak(
-          aksi,
-          'Hanya Nelayan kapal ini yang dapat mencatat.',
-        );
+        await pastikanDitolak(aksi, 'Hak akses tidak mencukupi.');
       }
     }
   });
