@@ -1,0 +1,184 @@
+import 'package:domain/domain.dart';
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:nelayanku/app/peran.dart';
+import 'package:nelayanku/app/sesi_provider.dart';
+import 'package:nelayanku/data/database_lokal.dart';
+import 'package:nelayanku/data/database_provider.dart';
+import 'package:nelayanku/data/sesi.dart';
+import 'package:nelayanku/fitur/biaya/biaya.dart';
+import 'package:nelayanku/fitur/catatan/kerangka_catatan.dart';
+import 'package:nelayanku/fitur/laba_rugi/laba_rugi.dart'
+    show layananLabaRugiProvider;
+import 'package:nelayanku/fitur/laba_rugi/layanan_laba_rugi_tiruan.dart';
+import 'package:nelayanku/fitur/pelayaran/halaman_tutup_pelayaran.dart';
+import 'package:nelayanku/fitur/perawatan/perawatan.dart';
+import 'package:nelayanku/fitur/perbekalan/perbekalan.dart';
+import 'package:ui_kit/ui_kit.dart';
+
+import '../laba_rugi/bantuan_laba_rugi.dart';
+import '../perbekalan/bantuan_perbekalan.dart' show LayananPerbekalanPalsu;
+
+class _SesiPalsu extends SesiNotifier {
+  @override
+  Sesi? build() => Sesi(
+    token: 'token',
+    peran: Peran.nelayan,
+    idPengguna: 'pengguna-1',
+    namaLengkap: 'Sutrisno',
+    idKapal: 'kapal-1',
+    kedaluwarsa: DateTime.utc(2028),
+  );
+}
+
+final _tombol = find.widgetWithText(Tombol, 'Tutup pelayaran');
+
+void main() {
+  late DatabaseLokal db;
+  late ProviderContainer wadah;
+  late int selesai;
+
+  Future<void> tampilkan(WidgetTester tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 1400);
+    addTearDown(tester.view.reset);
+    selesai = 0;
+    wadah = ProviderContainer(
+      overrides: [
+        sesiProvider.overrideWith(_SesiPalsu.new),
+        pembukaDatabaseProvider.overrideWithValue(
+          (_) => NativeDatabase.memory(),
+        ),
+        layananLabaRugiProvider.overrideWithValue(
+          LayananLabaRugiTiruan(
+            jeda: Duration.zero,
+            rilis: false,
+            isi: {'p1': buatPenjualan()},
+          ),
+        ),
+        layananBiayaProvider.overrideWithValue(LayananBiayaPalsu()),
+        layananPerawatanProvider.overrideWithValue(LayananPerawatanPalsu()),
+        layananPerbekalanProvider.overrideWithValue(LayananPerbekalanPalsu()),
+      ],
+    );
+    db = wadah.read(databaseLokalProvider);
+    await db
+        .into(db.pelayaran)
+        .insert(
+          PelayaranCompanion.insert(
+            idLokal: 'p1',
+            idKapal: 'kapal-1',
+            status: 'Berlayar',
+            tglRencanaBerangkat: '2026-01-05',
+            waktuBerangkat: Value(DateTime(2026, 1, 5, 5).toUtc()),
+            estimasiPulang: DateTime(2026, 6, 30).toUtc(),
+          ),
+        );
+    await db
+        .into(db.tangkapan)
+        .insert(
+          TangkapanCompanion.insert(
+            idLokal: 't1',
+            idLokalPelayaran: 'p1',
+            idLokalJenis: 'j1',
+            namaIkan: 'Tongkol',
+            tanggal: '2026-01-06',
+            beratX100: 120000,
+          ),
+        );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: wadah,
+        child: MaterialApp(
+          theme: temaTerang(),
+          home: HalamanTutupPelayaran(
+            idLokal: 'p1',
+            onKembali: () {},
+            onSelesai: () => selesai++,
+          ),
+        ),
+      ),
+    );
+    await tungguMuat(tester);
+  }
+
+  /// Menutup layar dan database, supaya tidak ada timer drift yang tersisa.
+  Future<void> tutup(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox());
+    wadah.dispose();
+    await tester.pump(const Duration(seconds: 1));
+  }
+
+  Future<void> pilihWaktu(WidgetTester tester, DateTime waktu) async {
+    tester.widget<IsianTanggal>(find.byType(IsianTanggal)).onPilih(waktu);
+    await tester.pump();
+  }
+
+  Future<void> tekanTutup(WidgetTester tester) async {
+    await tester.tap(_tombol.last);
+    await tester.pumpAndSettle();
+  }
+
+  Future<String> status() async =>
+      (await db.select(db.pelayaran).getSingle()).status;
+
+  testWidgets('rekap menampilkan stok sisa dan keuangan', (tester) async {
+    await tampilkan(tester);
+    expect(find.text('Tongkol'), findsOneWidget);
+    expect(find.text('1.200 kg'), findsOneWidget);
+    expect(find.text('Pendapatan penjualan'), findsOneWidget);
+    expect(find.text('Biaya operasional'), findsOneWidget);
+    expect(find.text('Biaya perawatan'), findsOneWidget);
+    await tutup(tester);
+  });
+
+  testWidgets('waktu kosong ditolak', (tester) async {
+    await tampilkan(tester);
+    await tekanTutup(tester);
+    expect(find.text('Waktu pulang aktual wajib diisi.'), findsOneWidget);
+    expect(find.byType(DialogKonfirmasi), findsNothing);
+    await tutup(tester);
+  });
+
+  testWidgets('waktu sebelum berangkat ditolak', (tester) async {
+    await tampilkan(tester);
+    await pilihWaktu(tester, DateTime(2026, 1, 4));
+    await tekanTutup(tester);
+    expect(
+      find.text('Waktu tidak boleh lebih awal dari 5 Jan 2026, 05.00.'),
+      findsOneWidget,
+    );
+    expect(await status(), 'Berlayar');
+    await tutup(tester);
+  });
+
+  testWidgets('berhasil menjadi Selesai', (tester) async {
+    await tampilkan(tester);
+    await pilihWaktu(tester, DateTime(2026, 2, 1, 8));
+    await tekanTutup(tester);
+    await tekanTutup(tester);
+    expect(await status(), StatusPelayaran.selesai.teks);
+    expect(selesai, 1);
+    await tutup(tester);
+  });
+
+  testWidgets('gagal simpan tidak menghapus isian', (tester) async {
+    await tampilkan(tester);
+    await pilihWaktu(tester, DateTime(2026, 2, 1, 8));
+    // Tanpa tabel antrean, penyimpanan gagal di tengah transaksi.
+    await db.customStatement('DROP TABLE antrean_sinkron');
+    await tekanTutup(tester);
+    await tekanTutup(tester);
+    expect(find.byType(PesanGalat), findsOneWidget);
+    expect(await status(), 'Berlayar');
+    expect(selesai, 0);
+    expect(
+      tester.widget<IsianTanggal>(find.byType(IsianTanggal)).nilai,
+      DateTime(2026, 2, 1, 8),
+    );
+    await tutup(tester);
+  });
+}

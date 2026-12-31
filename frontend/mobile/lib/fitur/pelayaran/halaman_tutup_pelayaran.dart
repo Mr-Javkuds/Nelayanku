@@ -1,0 +1,227 @@
+import 'package:domain/domain.dart'
+    show Penolakan, StatusPelayaran, periksaUbahStatus;
+import 'package:drift/drift.dart' show BooleanExpressionOperators;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ui_kit/ui_kit.dart';
+
+import '../../app/sesi_provider.dart';
+import '../../data/database_provider.dart';
+import '../../data/stok_ikan_lokal.dart';
+import '../catatan/kerangka_catatan.dart';
+import '../laba_rugi/laba_rugi.dart' show labaRugiProvider;
+import '../laba_rugi/rekap_keuangan.dart';
+import '../pantauan/pantauan.dart' show tulisBerat;
+
+/// Pelayaran milik kapal di sesi beserta stok sisanya.
+final _pelayaranProvider = FutureProvider.autoDispose.family((
+  ref,
+  String idLokal,
+) async {
+  final idKapal = ref.watch(sesiProvider.select((s) => s?.idKapal)) ?? '';
+  final db = ref.watch(databaseLokalProvider);
+  final pelayaran =
+      await (db.select(db.pelayaran)..where(
+            (t) => t.idLokal.equals(idLokal) & t.idKapal.equals(idKapal),
+          ))
+          .getSingleOrNull();
+  final stok = await bacaStokIkan(db, idKapal, idLokal);
+  return (pelayaran: pelayaran, stok: stok);
+}, retry: (_, _) => null);
+
+/// Menutup pelayaran yang sedang Berlayar (NEL-07).
+class HalamanTutupPelayaran extends ConsumerStatefulWidget {
+  const HalamanTutupPelayaran({
+    super.key,
+    required this.idLokal,
+    required this.onKembali,
+    required this.onSelesai,
+  });
+
+  /// `id_lokal` pelayaran.
+  final String idLokal;
+  final VoidCallback onKembali;
+
+  /// Dipanggil setelah pelayaran tersimpan sebagai Selesai.
+  final VoidCallback onSelesai;
+
+  @override
+  ConsumerState<HalamanTutupPelayaran> createState() =>
+      _HalamanTutupPelayaranState();
+}
+
+class _HalamanTutupPelayaranState extends ConsumerState<HalamanTutupPelayaran> {
+  DateTime? _waktu;
+  String? _galatWaktu;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasil = ref.watch(_pelayaranProvider(widget.idLokal));
+    final data = switch (hasil) {
+      AsyncData(:final value) => value,
+      _ => null,
+    };
+    final pelayaran = data?.pelayaran;
+    final hasilRekap = ref.watch(labaRugiProvider(widget.idLokal));
+    final rekap = hasilRekap.hasError ? null : hasilRekap.value;
+    final berlayar = pelayaran?.status == StatusPelayaran.berlayar.teks;
+    final waktuBerangkat = pelayaran?.waktuBerangkat;
+
+    return KerangkaFormulir(
+      judul: 'Tutup pelayaran',
+      onKembali: widget.onKembali,
+      aksi: berlayar && rekap != null
+          ? Tombol(
+              label: 'Tutup pelayaran',
+              onTekan: () => _tutup(pelayaran!.kode, waktuBerangkat),
+            )
+          : null,
+      child: pelayaran == null
+          ? KeadaanBelumDimuat(
+              hasil,
+              onCobaLagi: () =>
+                  ref.invalidate(_pelayaranProvider(widget.idLokal)),
+            )
+          : !berlayar
+          ? const BannerPesan(
+              'Hanya pelayaran yang sedang Berlayar yang dapat ditutup.',
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: Jarak.lg,
+              children: [
+                IsianTanggal(
+                  label: 'Waktu pulang aktual',
+                  wajib: true,
+                  denganJam: true,
+                  nilai: _waktu,
+                  // Pemilih tanggal wajib punya batas, jadi dibuat longgar.
+                  palingAwal: DateTime(2000),
+                  palingAkhir: DateTime(2100, 12, 31),
+                  galat: _galatWaktu,
+                  onPilih: (waktu) => setState(() {
+                    _waktu = waktu;
+                    _galatWaktu = null;
+                  }),
+                ),
+                Text('Rekap pelayaran', style: Huruf.headlineMd),
+                if (data!.stok.isNotEmpty)
+                  KartuRekap(
+                    judul: 'Stok sisa ikan',
+                    baris: [
+                      for (final ikan in data.stok)
+                        (
+                          label: ikan.namaIkan,
+                          nilai: tulisBerat(ikan.stokX100),
+                        ),
+                    ],
+                  ),
+                if (rekap == null)
+                  KeadaanBelumDimuat(
+                    hasilRekap,
+                    jumlah: 1,
+                    onCobaLagi: () =>
+                        ref.invalidate(labaRugiProvider(widget.idLokal)),
+                  )
+                else ...[
+                  if (rekap.keuangan.perluDicek) const PeringatanDicek(),
+                  RekapKeuangan(rekap.keuangan, denganHasil: true),
+                ],
+                const Keterangan(
+                  'Setelah ditutup, data pelayaran tidak dapat diubah.',
+                ),
+              ],
+            ),
+    );
+  }
+
+  Future<void> _tutup(String? kode, DateTime? waktuBerangkat) async {
+    // Diperiksa sebelum dialog supaya isian yang salah langsung ditandai.
+    final salah = periksaUbahStatus(
+      dari: StatusPelayaran.berlayar,
+      ke: StatusPelayaran.selesai,
+      itemBelumSiap: 0,
+      waktuBerangkat: waktuBerangkat,
+      waktuPulang: _waktu?.toUtc(),
+    );
+    if (salah != null) {
+      setState(() => _galatWaktu = salah.pesan);
+      return;
+    }
+
+    final jawaban = await showDialog<({Penolakan? ditolak})>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => _DialogTutup(
+        idLokal: widget.idLokal,
+        judul: 'Tutup ${kode ?? 'pelayaran ini'}?',
+        waktu: _waktu!,
+      ),
+    );
+    if (jawaban == null || !mounted) return;
+    final ditolak = jawaban.ditolak;
+    if (ditolak != null) {
+      setState(() => _galatWaktu = ditolak.pesan);
+      return;
+    }
+    tampilkanPesanSingkat(context, 'Tersimpan di HP · menunggu sinkron');
+    widget.onSelesai();
+  }
+}
+
+/// Konfirmasi yang langsung menyimpan status Selesai.
+class _DialogTutup extends ConsumerStatefulWidget {
+  const _DialogTutup({
+    required this.idLokal,
+    required this.judul,
+    required this.waktu,
+  });
+
+  final String idLokal;
+  final String judul;
+  final DateTime waktu;
+
+  @override
+  ConsumerState<_DialogTutup> createState() => _DialogTutupState();
+}
+
+class _DialogTutupState extends ConsumerState<_DialogTutup>
+    with PenyimpanCatatan {
+  Future<void> _simpan() async {
+    Penolakan? ditolak;
+    // simpanCatatan mengabaikan ketukan kedua dan menampilkan gangguan.
+    final selesai = await simpanCatatan((wadah) async {
+      ditolak = await wadah
+          .read(databaseLokalProvider)
+          .ubahStatusPelayaran(
+            idLokalPelayaran: widget.idLokal,
+            statusBaru: StatusPelayaran.selesai,
+            waktu: widget.waktu,
+            waktuPerubahan: DateTime.now().toUtc(),
+            sesi: wadah.read(sesiProvider)!,
+          );
+      if (ditolak == null) {
+        wadah.invalidate(labaRugiProvider(widget.idLokal));
+      }
+    });
+    if (!selesai || !mounted || !masihTerbuka) return;
+    Navigator.pop(context, (ditolak: ditolak));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final galat = galatUmum;
+
+    return PopScope(
+      canPop: !menyimpan,
+      child: DialogKonfirmasi(
+        judul: widget.judul,
+        isi: 'Setelah ditutup, data pelayaran tidak dapat diubah.',
+        labelSetuju: 'Tutup pelayaran',
+        onSetuju: menyimpan ? null : _simpan,
+        onBatal: menyimpan ? null : () => Navigator.pop(context),
+        tambahan: galat == null ? null : PesanGalat(galat),
+      ),
+    );
+  }
+}

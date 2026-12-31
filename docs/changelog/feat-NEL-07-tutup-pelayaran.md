@@ -1,0 +1,7 @@
+- Tanggal: 2026-12-31
+- Anggota: Yusuf
+- Agent: Addin 2
+- Jenis: feat
+- ID: SRS-F03, SRS-F11, D02
+- Perubahan: Layar tutup pelayaran (waktu pulang aktual, rekap stok sisa dan laba/rugi, konfirmasi); belum disambungkan ke rute
+- Uji: Belum
