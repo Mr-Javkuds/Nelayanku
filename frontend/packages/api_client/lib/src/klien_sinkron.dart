@@ -23,12 +23,20 @@ class KlienSinkron {
   final Duration batasWaktu;
   final PengirimApi _pengirim;
 
-  /// Benar hanya bila server menjawab 200 (API-19). Selain itu server dianggap
-  /// tidak terjangkau, bukan galat. Alamatnya tanpa `/api/v1` dan tanpa token.
+  /// Benar hanya bila server menjawab 200 dengan `status: ok` (API-19), supaya
+  /// halaman login WiFi tidak dianggap server. Selain itu server dianggap tidak
+  /// terjangkau, bukan galat. Alamatnya tanpa `/api/v1` dan tanpa token.
   Future<bool> cekServer() async {
     try {
-      await _pengirim.kirim('GET', '/health', statusSukses: 200);
-      return true;
+      final response = await _pengirim.kirim(
+        'GET',
+        '/health',
+        statusSukses: 200,
+      );
+      return _pengirim.bacaJson<bool>(
+        response,
+        (json) => json['status'] == 'ok',
+      );
     } on GalatApi {
       return false;
     }
@@ -37,6 +45,8 @@ class KlienSinkron {
   /// Mengirim perubahan dari HP Nelayan (API-7), maksimal 100 operasi.
   ///
   /// Operasi yang ditolak aturan bisnis bukan galat; lihat [HasilOperasi.hasil].
+  /// Hasil harus sama jumlah dan urutannya dengan [operasi]; bila tidak,
+  /// `bacaJson` mengubah [FormatException] menjadi [GalatKomunikasi].
   Future<List<HasilOperasi>> kirimPerubahan(
     List<Map<String, dynamic>> operasi, {
     String? token,
@@ -48,12 +58,18 @@ class KlienSinkron {
       headerTambahan: _pengirim.headerSesi('POST', token: token),
       isiJson: {'operasi': operasi},
     );
-    return _pengirim.bacaJson(
-      response,
-      (json) => [
+    return _pengirim.bacaJson(response, (json) {
+      final hasil = [
         for (final h in json['hasil'] as List)
           HasilOperasi.dariJson(h as Map<String, dynamic>),
-      ],
-    );
+      ];
+      if (hasil.length != operasi.length) throw const FormatException();
+      for (var i = 0; i < hasil.length; i++) {
+        if (hasil[i].idOperasi != operasi[i]['id_operasi']) {
+          throw const FormatException();
+        }
+      }
+      return hasil;
+    });
   }
 }

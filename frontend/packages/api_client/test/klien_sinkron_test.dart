@@ -18,6 +18,10 @@ const _operasi = <Map<String, dynamic>>[
     'data': {'lokasi_perairan': _isiRahasia, 'berat_x100': 40000},
   },
 ];
+final _duaOperasi = [
+  ..._operasi,
+  {..._operasi.first, 'id_operasi': 'op-2', 'id_lokal': 'lokal-2'},
+];
 const _diterima = <String, dynamic>{
   'id_operasi': 'op-1',
   'hasil': 'diterima',
@@ -50,6 +54,9 @@ KlienSinkron _klien(Future<http.Response> Function() jawab) => KlienSinkron(
 
 KlienSinkron _menjawab(int status, Object isi) =>
     _klien(() async => http.Response(jsonEncode(isi), status));
+
+KlienSinkron _halamanWifi() =>
+    _klien(() async => http.Response('<html>Login WiFi</html>', 200));
 
 KlienSinkron _putus() =>
     _klien(() async => throw http.ClientException('putus $_token'));
@@ -85,18 +92,27 @@ void main() {
       expect(await _putus().cekServer(), isFalse);
       expect(await _diam().cekServer(), isFalse);
     });
+
+    test(
+      '200 tanpa status ok, misalnya halaman login WiFi: tidak terjangkau',
+      () async {
+        expect(await _halamanWifi().cekServer(), isFalse);
+        expect(await _menjawab(200, {}).cekServer(), isFalse);
+        expect(await _menjawab(200, {'status': 'mati'}).cekServer(), isFalse);
+      },
+    );
   });
 
   group('kirimPerubahan', () {
     test('mengirim operasi apa adanya dan membaca hasilnya', () async {
       final hasil = await _menjawab(200, {
         'hasil': [_diterima, _ditolak],
-      }).kirimPerubahan(_operasi, token: _token);
+      }).kirimPerubahan(_duaOperasi, token: _token);
 
       expect(_terkirim.method, 'POST');
       expect(_terkirim.url.path, '/api/v1/sync');
       expect(_terkirim.headers['Authorization'], 'Bearer $_token');
-      expect(jsonDecode(_terkirim.body), {'operasi': _operasi});
+      expect(jsonDecode(_terkirim.body), {'operasi': _duaOperasi});
 
       final [terima, tolak] = hasil;
       expect(terima.idOperasi, 'op-1');
@@ -153,6 +169,33 @@ void main() {
           _galatKomunikasi(JenisGalatKomunikasi.jawabanTidakSah),
         );
       }
+    });
+
+    final hasilTidakCocok = <String, List<Map<String, dynamic>>>{
+      'kosong': [],
+      'kurang satu': [_diterima],
+      'id asing': [
+        _diterima,
+        {..._ditolak, 'id_operasi': 'op-asing'},
+      ],
+      'urutan tertukar': [_ditolak, _diterima],
+    };
+    for (final MapEntry(key: nama, value: hasil) in hasilTidakCocok.entries) {
+      test('hasil $nama ditolak', () async {
+        await expectLater(
+          _menjawab(200, {
+            'hasil': hasil,
+          }).kirimPerubahan(_duaOperasi, token: _token),
+          _galatKomunikasi(JenisGalatKomunikasi.jawabanTidakSah),
+        );
+      });
+    }
+
+    test('200 berupa HTML ditolak', () async {
+      await expectLater(
+        _halamanWifi().kirimPerubahan(_operasi, token: _token),
+        _galatKomunikasi(JenisGalatKomunikasi.jawabanTidakSah),
+      );
     });
 
     test('tanpa token ditolak sebelum dikirim', () async {
