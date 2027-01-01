@@ -34,7 +34,7 @@
 - Jenis: fix
 - ID: SRS-F12, D05, NEL-02
 - Perubahan: Hitung `selisihHari` pada `bacaBerandaNelayan` dari tanggal lokal (`.toLocal()`) agar konsisten dengan tanggal yang tampil di layar, beserta tes lintas tengah malam UTC vs lokal
-- Uji: Belum
+- Uji: Lulus (Zamil) - flutter analyze bersih, dart format 0 berkas berubah, mobile 609 test lulus, domain 29 test lulus (commit 3e8d604). Tes baru memakai nilai harapan yang dihitung dari timezone mesin saat dijalankan (tidak hardcode WIB), jadi tidak bergantung jam/zona waktu CI. Zadine 1: batas pergantian hari lokal sesuai (beranda_nelayan_lokal.dart:92-96) - selisihHari tidak lagi meleset 1 hari antara jam 00.00-07.00 WIB.
 
 ---
 
@@ -44,4 +44,4 @@
 - Jenis: fix
 - ID: SRS-F12, D05, NEL-02
 - Perubahan: Perbaiki banner estimasi terlewat pada hari yang sama menjadi "sudah terlewat hari ini" (bukan "terlewat 0 hari") dan sembunyikan baris "Berangkat" saat `waktuBerangkat` kosong alih-alih menampilkan `estimasiPulang`
-- Uji: Belum
+- Uji: Lulus (Zamil) - flutter analyze bersih, dart format 0 berkas berubah, mobile 609 test lulus, domain 29 test lulus (commit 3e8d604). Zadine 1: banner "sudah terlewat hari ini" sesuai (isi_beranda_nelayan.dart:84-92, catatan kecil: kartu pelayaran masih menulis "(hari ini)" berdampingan, tidak keliru); baris Berangkat disembunyikan saat waktuBerangkat null sesuai (isi_beranda_nelayan.dart:125-135). Tidak ada celah tersisa pada kedua perbaikan ini.
