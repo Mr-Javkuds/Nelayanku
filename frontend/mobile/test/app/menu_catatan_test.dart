@@ -2,14 +2,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nelayanku/app/aplikasi.dart';
+import 'package:nelayanku/app/koneksi_provider.dart';
 import 'package:nelayanku/app/peran.dart';
 import 'package:nelayanku/app/rute.dart';
 import 'package:nelayanku/data/database_provider.dart';
 import 'package:nelayanku/fitur/biaya/biaya.dart';
+import 'package:nelayanku/fitur/kapal/kapal.dart' show layananKapalProvider;
+import 'package:nelayanku/fitur/kapal/layanan_kapal_tiruan.dart';
 import 'package:nelayanku/fitur/laba_rugi/laba_rugi.dart'
     show layananLabaRugiProvider;
 import 'package:nelayanku/fitur/laba_rugi/layanan_laba_rugi_tiruan.dart';
 import 'package:nelayanku/fitur/nelayan/menu_catatan.dart';
+import 'package:nelayanku/fitur/pantauan/layanan_pantauan_tiruan.dart';
+import 'package:nelayanku/fitur/pantauan/pantauan.dart'
+    show layananPantauanProvider, layananPantauanUsulanProvider;
 import 'package:nelayanku/fitur/perawatan/perawatan.dart';
 import 'package:nelayanku/fitur/perbekalan/perbekalan.dart';
 import 'package:ui_kit/ui_kit.dart';
@@ -26,6 +32,16 @@ void main() {
     addTearDown(tester.view.reset);
     final wadah = ProviderContainer(
       overrides: [
+        cekKoneksiProvider.overrideWithValue(() async => true),
+        layananKapalProvider.overrideWithValue(
+          LayananKapalTiruan(jeda: Duration.zero),
+        ),
+        layananPantauanProvider.overrideWithValue(
+          LayananPantauanTiruan(jeda: Duration.zero),
+        ),
+        layananPantauanUsulanProvider.overrideWithValue(
+          LayananPantauanUsulanTiruan(jeda: Duration.zero),
+        ),
         layananPerbekalanProvider.overrideWithValue(LayananPerbekalanPalsu()),
         layananPerawatanProvider.overrideWithValue(LayananPerawatanPalsu()),
         layananBiayaProvider.overrideWithValue(LayananBiayaPalsu()),

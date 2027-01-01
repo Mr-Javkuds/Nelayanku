@@ -1,9 +1,23 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nelayanku/app/peran.dart';
+import 'package:nelayanku/app/sesi_provider.dart';
+import 'package:nelayanku/data/sesi.dart';
 import 'package:nelayanku/fitur/kapal/kapal.dart';
 import 'package:nelayanku/fitur/kapal/layanan_kapal_tiruan.dart';
 import 'package:ui_kit/ui_kit.dart';
+
+class _SesiPengelola extends SesiNotifier {
+  @override
+  Sesi? build() => Sesi(
+    token: 'token',
+    peran: Peran.pengelola,
+    idPengguna: 'u1',
+    namaLengkap: 'Budi Hartono',
+    kedaluwarsa: DateTime.utc(2028),
+  );
+}
 
 const idJaya = '5b1d7a52-0c1e-4c55-8a3c-2f6b9d0e1001';
 const idAbadi = '5b1d7a52-0c1e-4c55-8a3c-2f6b9d0e1002';
@@ -65,7 +79,10 @@ Future<void> bukaLayar(
 
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [layananKapalProvider.overrideWithValue(layanan)],
+      overrides: [
+        sesiProvider.overrideWith(_SesiPengelola.new),
+        layananKapalProvider.overrideWithValue(layanan),
+      ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: temaTerang(),

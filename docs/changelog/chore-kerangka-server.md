@@ -1,0 +1,7 @@
+- Tanggal: 2026-12-31
+- Anggota: Radit
+- Agent: Agent Radit
+- Jenis: chore
+- ID: API-19, API-20, SEC-2, SEC-7, SRD 9, SRD 11.2
+- Perubahan: Kerangka server Go: perintah `serve`, konfigurasi dari variabel lingkungan, koneksi PostgreSQL, log JSON, bentuk galat, middleware sesi dan peran, `/health`, `/ready` (baru memeriksa basis data), dan PostgreSQL lokal lewat `infra/compose.dev.yaml`. Versi Go di CI dikunci ke 1.27.5 supaya sama dengan `go.mod`
+- Uji: Belum
