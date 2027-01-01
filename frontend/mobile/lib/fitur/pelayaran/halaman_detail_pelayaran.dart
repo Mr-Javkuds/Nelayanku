@@ -8,6 +8,7 @@ import '../../data/database_lokal.dart';
 import '../../data/tabel_pelayaran.dart';
 import '../catatan/kerangka_catatan.dart';
 import '../checklist/checklist.dart';
+import '../persinggahan/persinggahan.dart';
 import 'dialog_batalkan_pelayaran.dart';
 import 'dialog_mulai_berlayar.dart';
 import 'halaman_pelayaran.dart' show bacaStatus;
@@ -21,6 +22,7 @@ class HalamanDetailPelayaran extends ConsumerWidget {
     required this.onKembali,
     required this.onBukaChecklist,
     required this.onBukaHasil,
+    this.onBukaPersinggahan,
     this.onPerbaruiEstimasi,
     this.onTutup,
   });
@@ -34,6 +36,9 @@ class HalamanDetailPelayaran extends ConsumerWidget {
 
   /// Membuka layar tangkapan dan penjualan (NEL-11).
   final VoidCallback onBukaHasil;
+
+  /// Membuka layar persinggahan (NEL-13).
+  final VoidCallback? onBukaPersinggahan;
 
   /// Bila kosong, tombolnya mati dan bertuliskan "Belum tersedia". Begitu juga
   /// [onTutup].
@@ -80,6 +85,7 @@ class HalamanDetailPelayaran extends ConsumerWidget {
                   _TabDetail(
                     idLokal,
                     onBukaChecklist: onBukaChecklist,
+                    onBukaPersinggahan: onBukaPersinggahan,
                     onBukaHasil:
                         bacaStatus(pelayaran) == StatusPelayaran.berlayar
                         ? onBukaHasil
@@ -174,16 +180,19 @@ class HalamanDetailPelayaran extends ConsumerWidget {
   }
 }
 
-/// Enam tab detail. Baru Checklist serta Tangkapan & Penjualan yang ada isinya.
+/// Enam tab detail. Checklist, Persinggahan, serta Tangkapan & Penjualan
+/// sudah ada isinya.
 class _TabDetail extends StatefulWidget {
   const _TabDetail(
     this.idLokal, {
     required this.onBukaChecklist,
+    required this.onBukaPersinggahan,
     required this.onBukaHasil,
   });
 
   final String idLokal;
   final VoidCallback onBukaChecklist;
+  final VoidCallback? onBukaPersinggahan;
 
   /// Kosong bila tidak sedang Berlayar.
   final VoidCallback? onBukaHasil;
@@ -222,6 +231,14 @@ class _TabDetailState extends State<_TabDetail> {
             gaya: GayaTombol.kedua,
             onTekan: widget.onBukaChecklist,
           ),
+        ] else if (_aktif == 1) ...[
+          DaftarPersinggahan(widget.idLokal),
+          if (widget.onBukaPersinggahan != null)
+            Tombol(
+              label: 'Buka persinggahan',
+              gaya: GayaTombol.kedua,
+              onTekan: widget.onBukaPersinggahan,
+            ),
         ] else if (_aktif == 2) ...[
           DaftarHasil(widget.idLokal),
           if (widget.onBukaHasil != null)

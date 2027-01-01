@@ -149,6 +149,7 @@ void main() {
   Future<void> jual(LayananHasilLokal layanan, String idJenis) =>
       layanan.catatPenjualan((
         idJenis: idJenis,
+        idPersinggahan: null,
         tanggal: DateTime(2026, 12, 21),
         lokasi: 'Ambon',
         jumlahX100: 40000,

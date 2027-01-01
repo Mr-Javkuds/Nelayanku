@@ -36,6 +36,7 @@ class _FormPenjualanState extends ConsumerState<FormPenjualan>
   );
   late final _pembeli = TextEditingController(text: _lama?.pembeli);
   late String? _idJenis = _lama?.idJenis;
+  late String? _idPersinggahan = _lama?.idPersinggahan;
   late DateTime _tanggal = _lama?.tanggal ?? DateTime.now();
   String? _galatJenis;
   String? _galatLokasi;
@@ -120,6 +121,7 @@ class _FormPenjualanState extends ConsumerState<FormPenjualan>
     final pembeli = _pembeli.text.trim();
     final IsianPenjualan isian = (
       idJenis: idJenis,
+      idPersinggahan: _idPersinggahan,
       tanggal: DateUtils.dateOnly(_tanggal),
       lokasi: lokasi,
       jumlahX100: jumlah,
@@ -153,6 +155,7 @@ class _FormPenjualanState extends ConsumerState<FormPenjualan>
   @override
   Widget build(BuildContext context) {
     final lama = widget.lama;
+    final isi = ref.watch(isiHasilProvider).value!;
     final galat = galatUmum;
     final stokKurang = _stokKurang;
     final total = _total;
@@ -162,7 +165,7 @@ class _FormPenjualanState extends ConsumerState<FormPenjualan>
       spacing: Jarak.lg,
       children: [
         JenisDanStok(
-          isi: ref.watch(isiHasilProvider).value!,
+          isi: isi,
           idJenis: _idJenis,
           tanpaPenjualan: lama?.idLokal,
           galat: _galatJenis,
@@ -183,6 +186,20 @@ class _FormPenjualanState extends ConsumerState<FormPenjualan>
           aktif: !menyimpan,
           onPilih: (tanggal) => setState(() => _tanggal = tanggal),
         ),
+        if (isi.persinggahan.isNotEmpty)
+          IsianPilihan<String>(
+            label: 'Persinggahan',
+            nilai: _idPersinggahan ?? '',
+            pilihan: {
+              '': 'Tanpa persinggahan',
+              for (final satu in isi.persinggahan) satu.idLokal: satu.lokasi,
+            },
+            petunjuk: 'Pilih persinggahan',
+            aktif: !menyimpan,
+            onPilih: (id) => setState(() {
+              _idPersinggahan = id.isEmpty ? null : id;
+            }),
+          ),
         IsianTeks(
           label: 'Lokasi/pelabuhan',
           wajib: true,

@@ -39,6 +39,16 @@ class LayananHasilLokal implements LayananHasil {
     final penjualan = pelayaran == null
         ? <DataPenjualan>[]
         : await _muatPenjualan(pelayaran.idLokal);
+    final singgah = pelayaran == null
+        ? <DataPersinggahan>[]
+        : await (_db.select(_db.persinggahan)
+                ..where(
+                  (t) =>
+                      t.idLokalPelayaran.equals(pelayaran.idLokal) &
+                      t.dihapusPada.isNull(),
+                )
+                ..orderBy([(t) => OrderingTerm.asc(t.tglTiba)]))
+              .get();
 
     return (
       waktuBerangkat: pelayaran?.waktuBerangkat,
@@ -70,6 +80,7 @@ class LayananHasilLokal implements LayananHasil {
             namaIkan: satu.namaIkan,
             isian: (
               idJenis: satu.idLokalJenis,
+              idPersinggahan: satu.idLokalPersinggahan,
               tanggal: DateTime.parse(satu.tanggal),
               lokasi: satu.lokasi,
               jumlahX100: satu.jumlahX100,
@@ -77,6 +88,9 @@ class LayananHasilLokal implements LayananHasil {
               pembeli: satu.pembeli,
             ),
           ),
+      ],
+      persinggahan: [
+        for (final satu in singgah) (idLokal: satu.idLokal, lokasi: satu.lokasi),
       ],
     );
   }
@@ -288,13 +302,27 @@ class LayananHasilLokal implements LayananHasil {
       ),
     );
 
+    final idPersinggahan = _kosongkan(isian.idPersinggahan);
+    if (idPersinggahan != null) {
+      final ada =
+          await (_db.select(_db.persinggahan)
+                ..where(
+                  (t) =>
+                      t.idLokal.equals(idPersinggahan) &
+                      t.idLokalPelayaran.equals(pelayaran.idLokal) &
+                      t.dihapusPada.isNull(),
+                )
+                ..limit(1))
+              .getSingleOrNull();
+      if (ada == null) throw const GalatCatatan('Data tidak ditemukan.');
+    }
+
     final idLokal = idLama ?? const Uuid().v4();
     final baris = PenjualanCompanion.insert(
       idLokal: idLokal,
       idLokalPelayaran: pelayaran.idLokal,
       idLokalJenis: jenis.idLokal,
-      // Persinggahan belum ada di isian, jadi tautan lamanya dibawa terus.
-      idLokalPersinggahan: Value(lama?.idLokalPersinggahan),
+      idLokalPersinggahan: Value(idPersinggahan),
       tanggal: _tulisTanggal(isian.tanggal),
       lokasi: lokasi,
       jumlahX100: isian.jumlahX100,
@@ -323,7 +351,7 @@ class LayananHasilLokal implements LayananHasil {
       {
         'id_lokal_pelayaran': pelayaran.idLokal,
         'id_lokal_jenis': jenis.idLokal,
-        'id_lokal_persinggahan': lama?.idLokalPersinggahan,
+        'id_lokal_persinggahan': idPersinggahan,
         'tanggal': baris.tanggal.value,
         'lokasi': lokasi,
         'jumlah_x100': isian.jumlahX100,
