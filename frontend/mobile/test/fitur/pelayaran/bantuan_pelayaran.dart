@@ -3,6 +3,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nelayanku/app/klien_kapal_dummy.dart';
 import 'package:nelayanku/app/klien_sinkron_dummy.dart';
 import 'package:nelayanku/app/pengirim_antrean.dart';
 import 'package:nelayanku/app/peran.dart';
@@ -10,6 +11,7 @@ import 'package:nelayanku/app/sesi_provider.dart';
 import 'package:nelayanku/data/database_lokal.dart';
 import 'package:nelayanku/data/database_provider.dart';
 import 'package:nelayanku/data/sesi.dart';
+import 'package:nelayanku/fitur/profil_kapal/profil_kapal.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 const gangguan = 'Terjadi gangguan. Coba lagi nanti.';
@@ -52,6 +54,8 @@ ProviderContainer buatWadah({KlienSinkronDummy klien = const _KlienOffline()}) {
       sesiProvider.overrideWith(_SesiPalsu.new),
       pembukaDatabaseProvider.overrideWithValue((_) => NativeDatabase.memory()),
       klienSinkronProvider.overrideWithValue(klien),
+      // Menolak token sesi tes, jadi profil kapal dibaca dari database lokal.
+      klienKapalProvider.overrideWithValue(const KlienKapalDummy()),
     ],
   );
 }

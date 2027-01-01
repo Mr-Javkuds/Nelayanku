@@ -23,12 +23,14 @@ import '../fitur/perawatan/halaman_perawatan.dart';
 import '../fitur/perbekalan/halaman_item_perbekalan.dart';
 import '../fitur/perbekalan/halaman_pembelian.dart';
 import '../fitur/perbekalan/halaman_perbekalan.dart';
+import '../fitur/profil_kapal/halaman_profil_kapal.dart';
 import '../fitur/sinkronisasi/halaman_status_sinkronisasi.dart';
 import 'lencana_antrean.dart';
 import 'peran.dart';
 
 const String ruteMasuk = '/masuk';
 const String _ruteHasil = '/nelayan/tangkapan';
+const String _ruteProfilKapal = '/nelayan/profil-kapal';
 const String _ruteKapal = '/pengelola/kapal';
 
 /// Alamat dan judul halaman tiap tab. Urutannya sama dengan `TujuanMenu`.
@@ -74,6 +76,9 @@ final ruterProvider = Provider<GoRouter>((ref) {
               tabAktif: urutan,
               onPilihTab: (i) => _bukaTabNelayan(context, i),
               isi: tab == 'catatan' ? MenuCatatan(onBuka: context.push) : null,
+              onProfilKapal: tab == 'beranda'
+                  ? () => context.push(_ruteProfilKapal)
+                  : null,
             ),
           ),
       _rutePelayaran(),
@@ -84,6 +89,12 @@ final ruterProvider = Provider<GoRouter>((ref) {
           // Hanya ada bila dibuka dari detail pelayaran.
           onKembali: context.canPop() ? context.pop : null,
           onJenisBaru: tampilkanJenisIkanBaru,
+        ),
+      ),
+      GoRoute(
+        path: _ruteProfilKapal,
+        builder: (context, _) => HalamanProfilKapalNelayan(
+          onKembali: () => _kembali(context, '/nelayan/beranda'),
         ),
       ),
       GoRoute(

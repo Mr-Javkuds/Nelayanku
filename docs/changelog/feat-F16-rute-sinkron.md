@@ -15,3 +15,13 @@
 - ID: NEL-16, SRS-F08, SRS-F16
 - Perubahan: Menggabungkan `feat/NEL-16-status-sinkronisasi` terbaru (data ditolak diperbaiki saat catatan diubah). Tes memastikan tangkapan yang ditolak server lalu diubah langsung siap kirim dengan isi baru. Kode aplikasi tidak berubah
 - Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: feat
+- ID: NEL-03, SRS-F02
+- Perubahan: Ikon menu di bilah atas Beranda Nelayan membuka Profil Kapal. Cabang ini juga menggabungkan `feat/NEL-03-profil-kapal`. Belum ada: isi menu Pengingat, Akun, dan Tentang
+- Uji: Belum
