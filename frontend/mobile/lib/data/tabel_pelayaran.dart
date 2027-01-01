@@ -2,14 +2,6 @@ import 'package:drift/drift.dart';
 
 import 'tabel_antrean_sinkron.dart';
 
-/// Nilai `StatusPelayaran` sesuai `contracts/openapi.yaml`.
-abstract final class StatusPelayaran {
-  static const persiapan = 'Persiapan';
-  static const berlayar = 'Berlayar';
-  static const selesai = 'Selesai';
-  static const dibatalkan = 'Dibatalkan';
-}
-
 /// Nilai `JenisRiwayat` sesuai `contracts/openapi.yaml`.
 abstract final class JenisRiwayat {
   static const status = 'STATUS';
