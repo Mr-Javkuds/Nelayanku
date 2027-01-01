@@ -85,3 +85,13 @@
 - ID: SRS-F06, API-3, NEL-05, NEL-08
 - Perubahan: Penolakan mulai berlayar saat checklist kosong memakai kode CHECKLIST_BELUM_SIAP agar sama dengan server; dialog mulai berlayar ditutup dan layar detail menampilkan pesan checklist kosong beserta tawaran buka checklist
 - Uji: Lulus (Zamil)
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: chore
+- ID: SRS-F03, SRS-F12, NEL-04, NEL-05, NEL-08
+- Perubahan: Bentrok dengan origin/develop (PR 56, rute beranda Pengelola) dibereskan: blok impor di menu_catatan_test.dart disatukan dengan tangan, rute.dart tergabung otomatis tanpa bentrok. Rute /pengelola/beranda, /pengelola/akun, dan rute pelayaran (daftar, buka, detail, checklist) tetap jalan
+- Uji: Lulus (Zamil). `flutter analyze` bersih; `flutter test` lulus semua (mobile 381 tes, domain 20 tes); `flutter test test/app/rute_beranda_pengelola_test.dart test/app/rute_pelayaran_test.dart` lulus (rute beranda Pengelola dan rute pelayaran sama-sama jalan); `flutter build apk --debug` berhasil.
