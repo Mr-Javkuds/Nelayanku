@@ -55,3 +55,13 @@
 - ID: SRS-F03, SRS-F06
 - Perubahan: Checklist digabung dengan database pelayaran terbaru, termasuk aturan waktu berangkat dan pulang yang tidak boleh lebih dari waktu sekarang
 - Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Addin 2
+- Jenis: refactor
+- ID: SRS-F06, D04
+- Perubahan: Aturan "Mulai berlayar ditolak bila checklist kosong" dipindah ke periksaUbahStatus di domain; database hanya mengirim jumlah item. Pesan dan perilaku tidak berubah
+- Uji: Belum

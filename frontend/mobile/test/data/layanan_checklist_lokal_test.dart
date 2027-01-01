@@ -165,11 +165,16 @@ void main() {
     await layanan.tambah('p1', isian(status: 'Siap'));
     final id = (await daftar()).single.idLokal;
     await layanan.hapus(id);
+    final riwayatAwal = await db.select(db.riwayat).get();
+    final antreanAwal = await db.select(db.antreanSinkron).get();
     expect(
       (await berlayar())?.pesan,
       'Checklist masih kosong. Tambahkan minimal 1 item.',
     );
     expect((await db.select(db.pelayaran).getSingle()).status, 'Persiapan');
+    // Ditolak: riwayat dan antrean tidak berubah.
+    expect(await db.select(db.riwayat).get(), riwayatAwal);
+    expect(await db.select(db.antreanSinkron).get(), antreanAwal);
 
     await layanan.tambah('p1', isian(status: 'Siap'));
     expect(await berlayar(), isNull);
