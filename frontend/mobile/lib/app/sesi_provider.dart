@@ -24,6 +24,27 @@ final klienLoginProvider = Provider<api.KlienLogin>(
 /// Sesi pengguna yang sedang aktif. `null` berarti belum masuk.
 final sesiProvider = NotifierProvider<SesiNotifier, Sesi?>(SesiNotifier.new);
 
+/// `idPengguna` milik sesi Pengelola aktif, atau `null` bila belum masuk atau
+/// bukan Pengelola (SEC-2).
+final idPengelolaAktifProvider = Provider<String?>(
+  (ref) => ref.watch(
+    sesiProvider.select(
+      (s) => s != null && s.peran == Peran.pengelola && s.idPengguna.isNotEmpty
+          ? s.idPengguna
+          : null,
+    ),
+  ),
+);
+
+/// Memastikan sesi aktif adalah Pengelola dan mengembalikan `idPengguna`.
+String butuhSesiPengelola(Ref ref) {
+  final id = ref.watch(idPengelolaAktifProvider);
+  if (id == null) {
+    throw StateError('Sesi pengelola tidak aktif.');
+  }
+  return id;
+}
+
 class SesiNotifier extends Notifier<Sesi?> {
   static const _penyimpanan = PenyimpananSesi();
 

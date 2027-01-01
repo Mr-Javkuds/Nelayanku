@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import '../../app/peran.dart' show Peran;
+import '../../app/sesi_provider.dart'
+    show butuhSesiPengelola, idPengelolaAktifProvider;
 import '../biaya/biaya.dart';
 import '../kapal/kapal.dart' show KapalSaya;
 import '../perawatan/perawatan.dart';
@@ -166,29 +168,38 @@ abstract interface class LayananPantauanUsulan {
 }
 
 /// Masih data tiruan. Ganti di sini setelah klien API pelayaran tersedia.
-final layananPantauanProvider = Provider<LayananPantauan>(
-  (ref) => LayananPantauanTiruan(),
-);
+final layananPantauanProvider = Provider<LayananPantauan>((ref) {
+  butuhSesiPengelola(ref);
+  return LayananPantauanTiruan();
+});
 
 /// Masih data tiruan. Ganti di sini setelah kontrak di PR #27 masuk `develop`
 /// dan klien API-nya tersedia.
-final layananPantauanUsulanProvider = Provider<LayananPantauanUsulan>(
-  (ref) => LayananPantauanUsulanTiruan(),
-);
+final layananPantauanUsulanProvider = Provider<LayananPantauanUsulan>((ref) {
+  butuhSesiPengelola(ref);
+  return LayananPantauanUsulanTiruan();
+});
 
 /// Waktu sekarang, dapat diganti di tes.
 final sekarangProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
-/// Id kapal yang dipilih Pengelola. Kosong berarti belum memilih.
+/// Id kapal yang dipilih Pengelola. Kosong berarti belum memilih, dan selalu
+/// dibersihkan saat sesi Pengelola keluar atau berganti akun.
 final idKapalPilihanProvider = NotifierProvider<IdKapalPilihan, String?>(
   IdKapalPilihan.new,
 );
 
 class IdKapalPilihan extends Notifier<String?> {
   @override
-  String? build() => null;
+  String? build() {
+    ref.watch(idPengelolaAktifProvider);
+    return null;
+  }
 
-  void pilih(String id) => state = id;
+  void pilih(String id) {
+    if (ref.read(idPengelolaAktifProvider) == null) return;
+    state = id;
+  }
 }
 
 /// Kapal dengan [id], atau kapal pertama bila belum memilih atau kapalnya sudah

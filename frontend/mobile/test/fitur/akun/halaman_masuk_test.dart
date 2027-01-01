@@ -10,8 +10,14 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nelayanku/app/aplikasi.dart';
+import 'package:nelayanku/app/koneksi_provider.dart';
 import 'package:nelayanku/app/rute.dart';
 import 'package:nelayanku/app/sesi_provider.dart';
+import 'package:nelayanku/fitur/kapal/kapal.dart' show layananKapalProvider;
+import 'package:nelayanku/fitur/kapal/layanan_kapal_tiruan.dart';
+import 'package:nelayanku/fitur/pantauan/layanan_pantauan_tiruan.dart';
+import 'package:nelayanku/fitur/pantauan/pantauan.dart'
+    show layananPantauanProvider, layananPantauanUsulanProvider;
 import 'package:ui_kit/ui_kit.dart';
 
 http.Response _json(Object isi, [int status = 200]) =>
@@ -37,7 +43,19 @@ void main() {
       httpClient: MockClient(server),
     );
     final wadah = ProviderContainer(
-      overrides: [klienLoginProvider.overrideWithValue(klien)],
+      overrides: [
+        klienLoginProvider.overrideWithValue(klien),
+        cekKoneksiProvider.overrideWithValue(() async => true),
+        layananKapalProvider.overrideWithValue(
+          LayananKapalTiruan(jeda: Duration.zero),
+        ),
+        layananPantauanProvider.overrideWithValue(
+          LayananPantauanTiruan(jeda: Duration.zero),
+        ),
+        layananPantauanUsulanProvider.overrideWithValue(
+          LayananPantauanUsulanTiruan(jeda: Duration.zero),
+        ),
+      ],
     );
     addTearDown(wadah.dispose);
     await tester.pumpWidget(

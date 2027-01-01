@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../pantauan/pantauan.dart';
 import 'layanan_estimasi_tiruan.dart';
 
+export '../../app/koneksi_provider.dart' show adaKoneksiProvider;
+
 /// Mengikuti skema `PerbaruiEstimasi` di `contracts/openapi.yaml`. Waktu dalam
 /// UTC.
 typedef IsianEstimasi = ({
@@ -44,10 +46,6 @@ abstract interface class LayananEstimasi {
 final layananEstimasiProvider = Provider<LayananEstimasi>(
   (ref) => LayananEstimasiTiruan(ref.watch(layananPantauanProvider)),
 );
-
-/// MENUNGGU INTEGRASI: sementara selalu dianggap terhubung. Ganti dengan
-/// pemeriksaan server.
-final adaKoneksiProvider = Provider<bool>((ref) => true);
 
 /// Perubahan terbaru dari Nelayan yang disertai alasan.
 PerubahanEstimasi? alasanTerakhirNelayan(List<PerubahanEstimasi> riwayat) {
