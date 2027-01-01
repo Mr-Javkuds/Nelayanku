@@ -219,7 +219,7 @@ void main() {
       sesi: _sesi(),
     );
     expect(kosong?.kode, 'ISIAN_TIDAK_SAH');
-    expect(kosong?.pesan, 'Lokasi wajib diisi (maks. 100 karakter).');
+    expect(kosong?.pesan, 'Lokasi pelabuhan wajib diisi.');
 
     final panjang = await db.catatPersinggahan(
       idLokalPelayaran: 'p-1',
@@ -229,6 +229,7 @@ void main() {
       sesi: _sesi(),
     );
     expect(panjang?.kode, 'ISIAN_TIDAK_SAH');
+    expect(panjang?.pesan, 'Lokasi pelabuhan maksimal 100 karakter.');
 
     final tepat = await db.catatPersinggahan(
       idLokal: 's-100',
@@ -374,5 +375,61 @@ void main() {
     );
     expect(await db.select(db.persinggahan).get(), hasLength(1));
     expect(await db.select(db.penjualan).get(), hasLength(1));
+  });
+
+  test('buangDataDitolak hanya cocokkan id_lokal_persinggahan JSON', () async {
+    await isiPelayaran(status: 'Berlayar');
+    await catat(id: 's-1');
+    final opSinggah = (await db.ambilAntreanMenunggu()).single.idOperasi;
+    await isiPenjualan(id: 'pj-catatan', idPersinggahan: null);
+    await db.tambahAntreanSinkron(
+      idOperasi: 'op-lain',
+      entitas: EntitasSinkron.penjualan,
+      operasi: OperasiSinkron.buat,
+      idLokal: 'pj-catatan',
+      waktuPerubahan: _kini,
+      data: '{"id_lokal_persinggahan":null,"pembeli":"dari s-1"}',
+    );
+    await db.terapkanHasilSync([HasilSinkronOperasi.ditolak(opSinggah)]);
+    await (db.update(db.pelayaran)..where((t) => t.idLokal.equals('p-1')))
+        .write(const PelayaranCompanion(status: Value('Selesai')));
+
+    expect(await db.buangDataDitolak(opSinggah, sesi: _sesi()), isTrue);
+    expect(await db.select(db.persinggahan).get(), isEmpty);
+    expect(await db.select(db.penjualan).get(), hasLength(1));
+  });
+
+  test('batalkanHapus penjualan ditolak bila persinggahan sudah dihapus', () async {
+    await isiPelayaran();
+    await db.into(db.jenisIkan).insert(
+      JenisIkanCompanion.insert(idLokal: 'j-1', namaIkan: 'Tongkol'),
+    );
+    await catat(id: 's-1');
+    await (db.update(db.persinggahan)..where((t) => t.idLokal.equals('s-1')))
+        .write(PersinggahanCompanion(dihapusPada: Value(_kini)));
+    await isiPenjualan(id: 'pj-1', idPersinggahan: 's-1', dihapusPada: _kini);
+    await db.tambahAntreanSinkron(
+      idOperasi: 'op-hapus-jual',
+      entitas: EntitasSinkron.penjualan,
+      operasi: OperasiSinkron.hapus,
+      idLokal: 'pj-1',
+      waktuPerubahan: _kini,
+    );
+    await db.terapkanHasilSync(const [
+      HasilSinkronOperasi.ditolak('op-hapus-jual'),
+    ]);
+
+    await expectLater(
+      db.batalkanHapus('op-hapus-jual', sesi: _sesi()),
+      throwsA(
+        isA<GalatCatatan>().having(
+          (e) => e.pesan,
+          'pesan',
+          'Pelabuhan Juwana sudah dihapus. '
+              'Batalkan hapus persinggahan itu lebih dulu.',
+        ),
+      ),
+    );
+    expect((await db.select(db.penjualan).getSingle()).dihapusPada, _kini);
   });
 }

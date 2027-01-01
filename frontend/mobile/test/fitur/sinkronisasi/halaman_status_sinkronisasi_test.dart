@@ -186,6 +186,15 @@ void main() {
   testWidgets('tombol hanya ada di "hapus" dan pelayaran yang ditolak', (
     tester,
   ) async {
+    await db.into(db.pelayaran).insert(
+      PelayaranCompanion.insert(
+        idLokal: 'p-1',
+        idKapal: 'k1',
+        status: 'Persiapan',
+        tglRencanaBerangkat: '2027-01-05',
+        estimasiPulang: DateTime.utc(2027, 1, 20),
+      ),
+    );
     await tambah('p-1', EntitasSinkron.pelayaran, kode: 'PELAYARAN_AKTIF_ADA');
     await tambah('j-1', EntitasSinkron.penjualan, kode: 'STOK_TIDAK_CUKUP');
     await db.tambahAntreanSinkron(

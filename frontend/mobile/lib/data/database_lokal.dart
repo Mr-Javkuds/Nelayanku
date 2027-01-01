@@ -564,6 +564,18 @@ class DatabaseLokal extends _$DatabaseLokal {
         penjualan,
       )..where((t) => t.idLokal.equals(hapus.idLokal))).getSingle();
       await _pastikanJenisIkanAktif(jual.idLokalJenis);
+      if (jual.idLokalPersinggahan != null) {
+        final singgah =
+            await (select(persinggahan)
+                  ..where((t) => t.idLokal.equals(jual.idLokalPersinggahan!)))
+                .getSingleOrNull();
+        if (singgah == null || singgah.dihapusPada != null) {
+          final nama = singgah?.lokasi ?? 'Persinggahan';
+          throw GalatCatatan(
+            '$nama sudah dihapus. Batalkan hapus persinggahan itu lebih dulu.',
+          );
+        }
+      }
       await _tolakStokIkanMinus(
         jual.idLokalPelayaran,
         'Hapus atau kurangi penjualan lain lebih dulu.',
@@ -678,7 +690,17 @@ class DatabaseLokal extends _$DatabaseLokal {
     final idPelayaran = (await _idPelayaran(ditolak))!;
     // Isi turunan memuat `id_lokal` induknya. Server tidak mungkin sudah
     // menerimanya, karena induknya ditolak.
-    final dibuang =
+    bool cocokPersinggahan(String? data, String id) {
+      if (data == null) return false;
+      try {
+        final peta = jsonDecode(data);
+        return peta is Map && peta['id_lokal_persinggahan'] == id;
+      } on FormatException {
+        return false;
+      }
+    }
+
+    final calon =
         await (select(antreanSinkron)..where(
               (t) =>
                   t.operasi.equalsValue(OperasiSinkron.buat) &
@@ -687,6 +709,15 @@ class DatabaseLokal extends _$DatabaseLokal {
                       t.data.contains(ditolak.idLokal)),
             ))
             .get();
+    final dibuang = ditolak.entitas != EntitasSinkron.persinggahan
+        ? calon
+        : [
+            for (final b in calon)
+              if (b.idLokal == ditolak.idLokal ||
+                  (b.entitas == EntitasSinkron.penjualan &&
+                      cocokPersinggahan(b.data, ditolak.idLokal)))
+                b,
+          ];
     if (ditolak.entitas == EntitasSinkron.persinggahan) {
       final idDibuang = {for (final b in dibuang) b.idLokal};
       final pemakai =
@@ -1235,10 +1266,13 @@ class DatabaseLokal extends _$DatabaseLokal {
     if (cek.galat != null) return cek.galat;
 
     final lokasiBersih = lokasi.trim();
-    if (lokasiBersih.isEmpty || lokasiBersih.length > 100) {
+    if (lokasiBersih.isEmpty) {
+      return const Penolakan('ISIAN_TIDAK_SAH', 'Lokasi pelabuhan wajib diisi.');
+    }
+    if (lokasiBersih.length > 100) {
       return const Penolakan(
         'ISIAN_TIDAK_SAH',
-        'Lokasi wajib diisi (maks. 100 karakter).',
+        'Lokasi pelabuhan maksimal 100 karakter.',
       );
     }
     final tiba = DateTime(tglTiba.year, tglTiba.month, tglTiba.day);

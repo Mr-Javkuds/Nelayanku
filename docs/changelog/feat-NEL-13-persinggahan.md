@@ -25,3 +25,13 @@
 - ID: SRS-F05, D02, SYS-DATA-2, NEL-13
 - Perubahan: Layar persinggahan digabung dan disambungkan ke `DatabaseLokal` (`catatPersinggahan`, `ubahPersinggahan`, `hapusPersinggahan` beserta `konfirmasiTanggal`), rute `/nelayan/pelayaran/:id/persinggahan`, menu Catatan, tab Persinggahan di detail pelayaran, pilihan persinggahan di form penjualan, dan tombol ubah data ditolak dari layar Sinkron.
 - Uji: Lulus (Zamil) dengan catatan. Rute, menu Catatan, tab Persinggahan di detail pelayaran, dan pilihan persinggahan di form penjualan tersambung, diuji lewat `persinggahan_sambungan_test.dart` dan `rute_ubah_ditolak_test.dart` (bagian dari 583 tes mobile yang lulus). Temuan Zadine 1 (tinggi, perlu tindak lanjut): tombol ubah data ditolak untuk persinggahan di layar Sinkron (NEL-16) hanya membuka daftar persinggahan, tidak membawa id butir yang ditolak, dan tidak memanggil `perbaikiOperasiDitolak` setelah disimpan ulang, sehingga butir lama tetap tertinggal di "Perlu diperbaiki" walau sudah diperbaiki (`rute.dart:209-212`, `database_lokal.dart:1262-1275`).
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: fix
+- ID: SRS-F05, D02, SYS-DATA-2, SYS-AUTH-3, NEL-13
+- Perubahan: Menggabungkan perbaikan antrean ditolak per kapal (`fix/antrean-ditolak-kapal`: `batalkanHapus`, `buangDataDitolak`, dan `ambilAntreanDitolak` memeriksa kapal sesi). `batalkanHapus` penjualan kini menolak bila persinggahan acuannya sudah dihapus. `buangDataDitolak` untuk persinggahan kini mencocokkan field JSON `id_lokal_persinggahan` pada entitas penjualan, bukan `String.contains`. Teks galat lokasi diselaraskan dengan UI (`"Lokasi pelabuhan wajib diisi."` dan `"Lokasi pelabuhan maksimal 100 karakter."`).
+- Uji: Belum
