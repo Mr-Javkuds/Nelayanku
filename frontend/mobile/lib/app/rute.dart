@@ -1,7 +1,11 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/database_lokal.dart' show ItemAntreanSinkron;
+import '../data/tabel_antrean_sinkron.dart';
 import '../fitur/akun/halaman_masuk.dart';
 import '../fitur/biaya/halaman_biaya.dart';
 import '../fitur/biaya/halaman_form_biaya.dart';
@@ -101,6 +105,10 @@ final ruterProvider = Provider<GoRouter>((ref) {
         path: ruteSinkron,
         builder: (context, _) => HalamanStatusSinkronisasi(
           onPilihTab: (i) => _bukaTabNelayan(context, i),
+          onUbah: (item) => switch (ruteUbah(item)) {
+            null => null,
+            final alamat => () => context.push(alamat),
+          },
         ),
       ),
       ..._ruteCatatan(),
@@ -150,6 +158,39 @@ final ruterProvider = Provider<GoRouter>((ref) {
 
 void _bukaTabNelayan(BuildContext context, int i) =>
     context.go('/nelayan/${tabNelayan[i].$1}');
+
+/// Alamat layar untuk memperbaiki data yang ditolak server (NEL-16), atau
+/// `null` bila datanya tidak punya layar ubah.
+String? ruteUbah(ItemAntreanSinkron item) {
+  final bisaDiubah =
+      item.operasi == OperasiSinkron.buat ||
+      item.operasi == OperasiSinkron.ubah;
+  if (!bisaDiubah) return null;
+
+  final id = item.idLokal;
+  switch (item.entitas) {
+    case EntitasSinkron.biaya:
+      return '/nelayan/biaya/$id';
+    case EntitasSinkron.pembelian:
+      return '/nelayan/pembelian/$id';
+    case EntitasSinkron.perbekalan:
+      return '/nelayan/perbekalan/$id';
+    case EntitasSinkron.perawatan:
+      return '/nelayan/perawatan/$id';
+    case EntitasSinkron.tangkapan:
+    case EntitasSinkron.penjualan:
+    case EntitasSinkron.jenisIkan:
+      return _ruteHasil;
+    case EntitasSinkron.checklist:
+      // Item checklist dibuka lewat pelayarannya.
+      final data = jsonDecode(item.data!) as Map<String, dynamic>;
+      return '/nelayan/pelayaran/${data['id_lokal_pelayaran']}/checklist';
+    case EntitasSinkron.pelayaran:
+    case EntitasSinkron.estimasi:
+    case EntitasSinkron.persinggahan:
+      return null;
+  }
+}
 
 /// Kembali ke layar sebelumnya. [asal] hanya dipakai bila alamatnya dibuka
 /// langsung, tanpa `push`.

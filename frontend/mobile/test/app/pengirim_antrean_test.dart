@@ -277,7 +277,7 @@ void main() {
   });
 
   test(
-    'tombol tidak mengirim turunan selama induknya belum diperbaiki',
+    'tombol mengirim ulang turunan walau ada data yang belum diperbaiki',
     () async {
       klien.ditolak.addAll({
         'op-1': 'STOK_TIDAK_CUKUP',
@@ -290,9 +290,25 @@ void main() {
       await tunggu();
       klien.terjangkau = true;
       await sinkronkan();
+      klien.tolakSemua = 'INDUK_DITOLAK';
       await sinkronkan(ulangTurunan: true);
 
-      expect(klien.kiriman, hasLength(1));
+      // Hanya turunannya, sekali, lalu tertahan lagi.
+      expect(klien.kiriman, hasLength(2));
+      expect(klien.kiriman.last.single['id_lokal'], 'op-2');
+      await tunggu();
+      await sinkronkan();
+      expect(klien.kiriman, hasLength(2));
+
+      // Induknya ternyata sudah diterima server.
+      klien.tolakSemua = null;
+      await sinkronkan(ulangTurunan: true);
+      expect(klien.kiriman.last.single['id_lokal'], 'op-2');
+      await sinkronkan(ulangTurunan: true);
+      expect(klien.kiriman, hasLength(3));
+      final ditolak = await db().ambilAntreanDitolak();
+      expect(ditolak.single.idOperasi, 'op-1');
+      expect(await sisa(), 0);
     },
   );
 

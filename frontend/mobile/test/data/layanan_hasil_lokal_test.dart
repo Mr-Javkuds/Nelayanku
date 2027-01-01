@@ -448,4 +448,70 @@ void main() {
     expect(isi.jenis, [(idLokal: tongkol, namaIkan: 'Tongkol')]);
     expect(isi.waktuBerangkat, berangkat.toUtc());
   });
+
+  group('isi lama tidak tertinggal di antrean', () {
+    Future<List<ItemAntreanSinkron>> belumTerkirim(String id) =>
+        (db.select(db.antreanSinkron)
+              ..where(
+                (t) =>
+                    t.idLokal.equals(id) &
+                    t.status.equalsValue(StatusSinkron.diterima).not(),
+              )
+              ..orderBy([(t) => OrderingTerm.asc(t.nomorUrut)]))
+            .get();
+    List<Object?> isi(List<ItemAntreanSinkron> antrean, String kolom) => [
+      for (final o in antrean) (jsonDecode(o.data!) as Map)[kolom],
+    ];
+    Future<void> tolak(String idOperasi, String kode) => db.terapkanHasilSync([
+      HasilSinkronOperasi.ditolak(idOperasi, kodePenolakan: kode),
+    ]);
+
+    // "Ubah" yang kedua bisa belum dijawab server, atau ikut ditolak.
+    for (final kodeUbah in [null, 'INDUK_DITOLAK']) {
+      test('penjualan ditolak dua kali, "ubah" lama: $kodeUbah', () async {
+        await catatTangkapan(1000);
+        final id = await catatPenjualan(900);
+        await tolak((await belumTerkirim(id)).single.idOperasi, 'STOK');
+
+        Future<void> ubah(int kg) => layanan.ubahPenjualan(
+          id,
+          jual(tongkol, kg),
+          tanggalDikonfirmasi: false,
+        );
+        await ubah(800);
+        final sebelum = await belumTerkirim(id);
+        await tolak(sebelum.first.idOperasi, 'STOK');
+        if (kodeUbah != null) await tolak(sebelum.last.idOperasi, kodeUbah);
+        await ubah(500);
+
+        final sesudah = await belumTerkirim(id);
+        expect(isi(sesudah, 'jumlah_x100'), [50000, 50000, 50000]);
+        expect(sesudah.map((o) => o.operasi.nilai), ['buat', 'ubah', 'ubah']);
+        // Isi berubah berarti `id_operasi` juga berubah.
+        final idLama = sebelum.map((o) => o.idOperasi);
+        expect(sesudah.where((o) => idLama.contains(o.idOperasi)), isEmpty);
+        final siapKirim = await db.ambilAntreanSiapKirim();
+        expect(siapKirim.where((o) => o.idLokal == id), sesudah);
+      });
+    }
+
+    test(
+      'turunan yang diubah tetap tertahan, lalu terkirim isi baru',
+      () async {
+        final id = await catatTangkapan(1000);
+        final lama = (await belumTerkirim(id)).single.idOperasi;
+        await tolak(lama, 'INDUK_DITOLAK');
+
+        await layanan.ubahTangkapan(id, tangkap(tongkol, 700));
+        expect(isi(await belumTerkirim(id), 'berat_x100'), [70000, 70000]);
+        final tertahan = await db.ambilAntreanSiapKirim();
+        expect(tertahan.where((o) => o.idLokal == id), isEmpty);
+
+        await db.antreUlangTurunanTertahan();
+        final siapKirim = await db.ambilAntreanSiapKirim();
+        expect(siapKirim.where((o) => o.idLokal == id), hasLength(2));
+        expect(siapKirim.map((o) => o.idOperasi), isNot(contains(lama)));
+      },
+    );
+  });
 }
