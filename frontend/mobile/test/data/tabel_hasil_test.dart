@@ -77,8 +77,11 @@ void main() {
     Future<bool> hapusIkan([String id = 'ikn-1']) =>
         db.hapusJenisIkan(idLokal: id, dihapusPada: t);
     Future<String?> hapusSinggah([String id = 'sgh-1']) async =>
-        (await db.hapusPersinggahan(idLokal: id, dihapusPada: t, sesi: _sesi))
-            ?.kode;
+        (await db.hapusPersinggahan(
+          idLokal: id,
+          dihapusPada: t,
+          sesi: _sesi,
+        ))?.kode;
 
     test('simpan dan baca 4 tabel hasil laut', () async {
       await isiDasar();

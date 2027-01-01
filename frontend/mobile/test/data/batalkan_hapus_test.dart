@@ -446,33 +446,39 @@ void main() {
   test(
     'antrean ditolak, batalkanHapus, dan buangDataDitolak dibatasi kapal sesi',
     () async {
-      await db.into(db.pelayaran).insert(
-        PelayaranCompanion.insert(
-          idLokal: 'p-lain',
-          idKapal: 'k2',
-          status: 'Selesai',
-          tglRencanaBerangkat: '2026-12-20',
-          waktuBerangkat: Value(DateTime.utc(2026, 12, 20)),
-          estimasiPulang: DateTime.utc(2027),
-        ),
-      );
-      await db.into(db.persinggahan).insert(
-        PersinggahanCompanion.insert(
-          idLokal: 's-buat',
-          idLokalPelayaran: 'p-lain',
-          lokasi: 'Rembang',
-          tglTiba: '2026-12-21',
-        ),
-      );
-      await db.into(db.persinggahan).insert(
-        PersinggahanCompanion.insert(
-          idLokal: 's-hapus',
-          idLokalPelayaran: 'p-lain',
-          lokasi: 'Pati',
-          tglTiba: '2026-12-21',
-          dihapusPada: Value(DateTime.utc(2026, 12, 22)),
-        ),
-      );
+      await db
+          .into(db.pelayaran)
+          .insert(
+            PelayaranCompanion.insert(
+              idLokal: 'p-lain',
+              idKapal: 'k2',
+              status: 'Selesai',
+              tglRencanaBerangkat: '2026-12-20',
+              waktuBerangkat: Value(DateTime.utc(2026, 12, 20)),
+              estimasiPulang: DateTime.utc(2027),
+            ),
+          );
+      await db
+          .into(db.persinggahan)
+          .insert(
+            PersinggahanCompanion.insert(
+              idLokal: 's-buat',
+              idLokalPelayaran: 'p-lain',
+              lokasi: 'Rembang',
+              tglTiba: '2026-12-21',
+            ),
+          );
+      await db
+          .into(db.persinggahan)
+          .insert(
+            PersinggahanCompanion.insert(
+              idLokal: 's-hapus',
+              idLokalPelayaran: 'p-lain',
+              lokasi: 'Pati',
+              tglTiba: '2026-12-21',
+              dihapusPada: Value(DateTime.utc(2026, 12, 22)),
+            ),
+          );
       await db.tambahAntreanSinkron(
         idOperasi: 'op-buat',
         entitas: EntitasSinkron.persinggahan,

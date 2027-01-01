@@ -16,18 +16,23 @@ void main() {
       final wadah = buatWadah();
       final db = wadah.read(databaseLokalProvider);
       final sekarang = DateTime.now();
-      final berangkat = DateTime(sekarang.year, sekarang.month, sekarang.day)
-          .subtract(const Duration(days: 5));
-      await db.into(db.pelayaran).insert(
-        PelayaranCompanion.insert(
-          idLokal: 'p1',
-          idKapal: 'kapal-1',
-          status: 'Berlayar',
-          tglRencanaBerangkat: berangkat.toIso8601String().substring(0, 10),
-          waktuBerangkat: Value(berangkat.toUtc()),
-          estimasiPulang: berangkat.add(const Duration(days: 30)).toUtc(),
-        ),
-      );
+      final berangkat = DateTime(
+        sekarang.year,
+        sekarang.month,
+        sekarang.day,
+      ).subtract(const Duration(days: 5));
+      await db
+          .into(db.pelayaran)
+          .insert(
+            PelayaranCompanion.insert(
+              idLokal: 'p1',
+              idKapal: 'kapal-1',
+              status: 'Berlayar',
+              tglRencanaBerangkat: berangkat.toIso8601String().substring(0, 10),
+              waktuBerangkat: Value(berangkat.toUtc()),
+              estimasiPulang: berangkat.add(const Duration(days: 30)).toUtc(),
+            ),
+          );
       await bukaLayar(
         tester,
         wadah,
