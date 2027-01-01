@@ -269,17 +269,34 @@ void main() {
       expect(buat.data, '{"berat_x100":500,"lokasi":"Banda"}');
       // Waktu lama: "ubah lokasi" yang sudah menunggu tidak kalah waktu.
       expect(buat.waktuPerubahan, waktuDasar);
-      expect(menunggu.idOperasi, 'menunggu');
+      expect(menunggu.idOperasi, isNot('menunggu'));
+      expect(menunggu.data, '{"lokasi":"Seram"}');
       expect(baru.idOperasi, 'baru');
       expect(baru.waktuPerubahan.isAfter(menunggu.waktuPerubahan), isTrue);
     });
 
-    test('"ubah" tidak mengganti "hapus", pelayaran, dan turunan yang '
-        'ditolak', () async {
+    test('"buat" tanpa jawaban server tidak diganti saat diperbaiki', () async {
+      await tambah('buat', 'a');
+      await tambah('ubah', 'a', operasi: OperasiSinkron.ubah);
+      await db.terapkanHasilSync(const [HasilSinkronOperasi.ditolak('ubah')]);
+
+      await tambah(
+        'baru',
+        'a',
+        operasi: OperasiSinkron.ubah,
+        data: '{"berat_x100":500}',
+      );
+
+      final [buat, ubah, baru] = await db.ambilAntreanSiapKirim();
+      expect([buat.idOperasi, buat.data], ['buat', '{"berat_x100":1000}']);
+      expect(ubah.idOperasi, isNot('ubah'));
+      expect([ubah.data, baru.data], [baru.data, '{"berat_x100":500}']);
+    });
+
+    test('"ubah" tidak mengganti "hapus" dan pelayaran yang ditolak', () async {
       for (final (entitas, operasi, kode) in [
         (EntitasSinkron.biaya, OperasiSinkron.hapus, 'MASIH_DIPAKAI'),
         (EntitasSinkron.pelayaran, OperasiSinkron.buat, 'PELAYARAN_AKTIF_ADA'),
-        (EntitasSinkron.biaya, OperasiSinkron.buat, 'INDUK_DITOLAK'),
       ]) {
         final id = '${entitas.nilai}-$kode';
         Future<int> antre(String idOperasi, OperasiSinkron jenis) =>

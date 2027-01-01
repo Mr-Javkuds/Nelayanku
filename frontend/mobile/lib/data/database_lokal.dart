@@ -156,8 +156,9 @@ class DatabaseLokal extends _$DatabaseLokal {
     );
   });
 
-  /// Mengisi operasi yang ditolak milik satu catatan dengan nilai dari
-  /// [dataBaru], lalu mengantrenya lagi dengan `id_operasi` baru.
+  /// Bila ada operasi yang ditolak milik satu catatan, mengisi semua operasinya
+  /// yang belum terkirim dengan nilai dari [dataBaru] dan `id_operasi` baru.
+  /// Yang ditolak diantre lagi; turunan (`INDUK_DITOLAK`) tetap tertahan.
   ///
   /// Waktunya tetap waktu lama, dan "ubah" yang baru tetap diantre di akhir.
   /// Server memakai perubahan dengan waktu terbaru (API-7). Bila operasi ini
@@ -169,22 +170,49 @@ class DatabaseLokal extends _$DatabaseLokal {
   ) => transaction(() async {
     // `id_operasi` pelayaran dipakai riwayat status, jadi tidak diganti.
     if (entitas == EntitasSinkron.pelayaran) return;
-    for (final lama in await ambilAntreanDitolak()) {
-      if (lama.entitas != entitas || lama.idLokal != idLokal) continue;
+    final belumTerkirim =
+        await (select(antreanSinkron)..where(
+              (t) =>
+                  t.entitas.equalsValue(entitas) &
+                  t.idLokal.equals(idLokal) &
+                  t.status.equalsValue(StatusSinkron.diterima).not(),
+            ))
+            .get();
+    if (!belumTerkirim.any((o) => o.status == StatusSinkron.ditolak)) return;
+
+    for (final lama in belumTerkirim) {
       // "Hapus" tidak punya isi dan tidak boleh menjadi "ubah".
       if (lama.operasi == OperasiSinkron.hapus || lama.data == null) continue;
+      // "Buat" yang menunggu mungkin sudah sampai di server. Dengan id baru,
+      // datanya bisa dibuat dua kali.
+      if (lama.operasi == OperasiSinkron.buat &&
+          lama.status == StatusSinkron.menunggu) {
+        continue;
+      }
 
       final dataLama = jsonDecode(lama.data!) as Map<String, dynamic>;
-      await perbaikiOperasiDitolak(
-        idOperasiLama: lama.idOperasi,
-        idOperasiBaru: const Uuid().v4(),
-        waktuPerubahan: lama.waktuPerubahan,
-        // Hanya kolom yang sudah ada, karena isi "buat" dan "ubah" bisa beda.
-        data: jsonEncode({
-          for (final MapEntry(:key, :value) in dataLama.entries)
-            key: dataBaru.containsKey(key) ? dataBaru[key] : value,
-        }),
-      );
+      final idBaru = const Uuid().v4();
+      // Hanya kolom yang sudah ada, karena isi "buat" dan "ubah" bisa beda.
+      final data = jsonEncode({
+        for (final MapEntry(:key, :value) in dataLama.entries)
+          key: dataBaru.containsKey(key) ? dataBaru[key] : value,
+      });
+      if (lama.status == StatusSinkron.ditolak &&
+          lama.kodePenolakan != _kodeIndukDitolak) {
+        await perbaikiOperasiDitolak(
+          idOperasiLama: lama.idOperasi,
+          idOperasiBaru: idBaru,
+          waktuPerubahan: lama.waktuPerubahan,
+          data: data,
+        );
+      } else {
+        // Dicari lewat nomor urut, karena id turunan bisa baru saja diganti.
+        await (update(
+          antreanSinkron,
+        )..where((t) => t.nomorUrut.equals(lama.nomorUrut))).write(
+          AntreanSinkronCompanion(idOperasi: Value(idBaru), data: Value(data)),
+        );
+      }
     }
   });
 

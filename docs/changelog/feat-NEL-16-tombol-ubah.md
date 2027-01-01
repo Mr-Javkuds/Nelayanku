@@ -25,3 +25,13 @@
 - ID: SRS-F16, API-7
 - Perubahan: Tombol "Sinkron sekarang" tetap mengirim ulang data yang tertahan karena induknya ditolak, walau daftar "Perlu diperbaiki" belum kosong. Pengiriman otomatis tidak mengulangnya, dan yang ditolak lagi kembali tertahan
 - Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: fix
+- ID: NEL-16, SRS-F16, API-7
+- Perubahan: Data yang ditolak berkali-kali lalu diperbaiki tidak lagi mengirim isi lama yang salah dari perubahan sebelumnya. Data yang tertahan karena induknya ditolak juga memakai isi terbaru bila diubah
+- Uji: Belum
