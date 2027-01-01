@@ -4,7 +4,7 @@
 - Jenis: feat
 - ID: SRS-F05, D02, SYS-DATA-2, SYS-DATA-3, NEL-13
 - Perubahan: Tambah `catatPersinggahan`, `ubahPersinggahan`, dan perbaiki `hapusPersinggahan` di `database_lokal.dart` beserta antrean sinkron (validasi peran Nelayan, kepemilikan kapal, status Berlayar, lokasi maks. 100 karakter, urutan dan konfirmasi D02 tanggal, serta penolakan hapus `MASIH_DIPAKAI`). Tambah penjagaan di `buangDataDitolak` agar menolak membuang persinggahan yang masih dipakai penjualan aktif yang tidak ikut dibuang. Cabang digabung dengan `origin/develop` terbaru, termasuk penyesuaian kompilasi `totalItem: 1` di `halaman_tutup_pelayaran.dart` dan `isiSinkronProvider` di 3 berkas tes (`aplikasi_test.dart`, `rute_beranda_pengelola_test.dart`, `lencana_layar_nelayan_test.dart`).
-- Uji: Belum
+- Uji: Lulus (Zamil) dengan catatan. `flutter analyze` bersih, `flutter test` lulus semua (mobile 583 tes, domain 29 tes), termasuk `persinggahan_test.dart` dan `batalkan_hapus_test.dart`. `catatPersinggahan`/`ubahPersinggahan`/`hapusPersinggahan` menolak peran selain Nelayan, kapal lain, pelayaran di luar status Berlayar, lokasi kosong/>100 karakter, dan hapus yang masih dipakai penjualan aktif (`MASIH_DIPAKAI`), sesuai SRS-F05/D02/SYS-DATA-2. Temuan Zadine 1 (tinggi, perlu tindak lanjut): `batalkanHapus` penjualan tidak memeriksa apakah persinggahan acuannya sudah dihapus sehingga bisa menghidupkan referensi ke persinggahan terhapus (`database_lokal.dart:508-561`); `buangDataDitolak` mencocokkan id lewat `String.contains` pada data mentah, berisiko salah cocok dan ikut menghapus permanen penjualan yang belum ditolak server (`database_lokal.dart:655-689`).
 
 ---
 
@@ -14,7 +14,7 @@
 - Jenis: feat
 - ID: SRS-F05, D02, SYS-DATA-2, NEL-13
 - Perubahan: Menambah layar daftar dan form catat/ubah/hapus persinggahan (`HalamanPersinggahan` dan `HalamanFormPersinggahan`) dengan data dan aksi dari luar (parameter/callback). Validasi lokasi wajib maks. 100 karakter, tanggal tiba wajib, tanggal berangkat tidak boleh sebelum tiba, dialog konfirmasi bila tanggal di luar rentang pelayaran, dan tampilkan pesan penolakan hapus bila masih dipakai penjualan.
-- Uji: Belum
+- Uji: Lulus (Zamil) dengan catatan. Tercakup dalam `flutter test` mobile 583 tes (`halaman_persinggahan_test.dart` lulus). Validasi lokasi wajib/maks. 100 karakter, tanggal tiba wajib, tanggal berangkat tidak sebelum tiba, dan dialog konfirmasi tanggal di luar rentang sesuai D02. Catatan Zadine 1 (rendah): teks galat lokasi di layar ini ("Lokasi pelabuhan wajib diisi.") beda kata dengan pesan `database_lokal.dart` ("Lokasi wajib diisi (maks. 100 karakter)."); belum ada keterangan/banner saat daftar ditampilkan hanya-baca karena pelayaran bukan status Berlayar.
 
 ---
 
@@ -24,4 +24,4 @@
 - Jenis: feat
 - ID: SRS-F05, D02, SYS-DATA-2, NEL-13
 - Perubahan: Layar persinggahan digabung dan disambungkan ke `DatabaseLokal` (`catatPersinggahan`, `ubahPersinggahan`, `hapusPersinggahan` beserta `konfirmasiTanggal`), rute `/nelayan/pelayaran/:id/persinggahan`, menu Catatan, tab Persinggahan di detail pelayaran, pilihan persinggahan di form penjualan, dan tombol ubah data ditolak dari layar Sinkron.
-- Uji: Belum
+- Uji: Lulus (Zamil) dengan catatan. Rute, menu Catatan, tab Persinggahan di detail pelayaran, dan pilihan persinggahan di form penjualan tersambung, diuji lewat `persinggahan_sambungan_test.dart` dan `rute_ubah_ditolak_test.dart` (bagian dari 583 tes mobile yang lulus). Temuan Zadine 1 (tinggi, perlu tindak lanjut): tombol ubah data ditolak untuk persinggahan di layar Sinkron (NEL-16) hanya membuka daftar persinggahan, tidak membawa id butir yang ditolak, dan tidak memanggil `perbaikiOperasiDitolak` setelah disimpan ulang, sehingga butir lama tetap tertinggal di "Perlu diperbaiki" walau sudah diperbaiki (`rute.dart:209-212`, `database_lokal.dart:1262-1275`).
