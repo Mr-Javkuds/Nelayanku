@@ -6,8 +6,10 @@ import '../pantauan/riwayat_estimasi.dart';
 
 /// Simpan estimasi pulang baru. Mengembalikan `null` bila berhasil, atau pesan
 /// galat bila ditolak.
-typedef SimpanEstimasi =
-    Future<String?> Function(DateTime estimasiBaru, String alasan);
+typedef SimpanEstimasi = Future<String?> Function(
+  DateTime estimasiBaru,
+  String alasan,
+);
 
 /// Layar Perbarui estimasi pulang untuk Nelayan (NEL-06, SRS-F04, D08).
 /// Aksi simpan diterima dari luar lewat [onSimpan] supaya mudah disambung ke
@@ -78,9 +80,7 @@ class _HalamanPerbaruiEstimasiState extends State<HalamanPerbaruiEstimasi> {
     final galatEstimasi = estimasiBaru == null
         ? 'Estimasi pulang wajib diisi.'
         : null;
-    final galatAlasan = alasan.isEmpty
-        ? 'Alasan perubahan wajib diisi.'
-        : null;
+    final galatAlasan = alasan.isEmpty ? 'Alasan perubahan wajib diisi.' : null;
     setState(() {
       _galatEstimasi = galatEstimasi;
       _galatAlasan = galatAlasan;
@@ -112,10 +112,7 @@ class _HalamanPerbaruiEstimasiState extends State<HalamanPerbaruiEstimasi> {
       judul: 'Perbarui estimasi',
       onKembali: widget.onKembali,
       galat: _galatUmum,
-      aksi: Tombol(
-        label: 'Simpan',
-        onTekan: _menyimpan ? null : _simpan,
-      ),
+      aksi: Tombol(label: 'Simpan', onTekan: _menyimpan ? null : _simpan),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Jarak.lg,

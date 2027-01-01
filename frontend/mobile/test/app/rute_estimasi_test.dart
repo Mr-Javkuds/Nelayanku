@@ -24,18 +24,23 @@ void main() {
     final wadah = buatWadah();
     final db = wadah.read(databaseLokalProvider);
     final sekarang = DateTime.now();
-    final berangkat = DateTime(sekarang.year, sekarang.month, sekarang.day)
-        .subtract(const Duration(days: 5));
-    await db.into(db.pelayaran).insert(
-      PelayaranCompanion.insert(
-        idLokal: 'p1',
-        idKapal: 'kapal-1',
-        status: status,
-        tglRencanaBerangkat: berangkat.toIso8601String().substring(0, 10),
-        waktuBerangkat: Value(berangkat.toUtc()),
-        estimasiPulang: berangkat.add(const Duration(days: 15)).toUtc(),
-      ),
-    );
+    final berangkat = DateTime(
+      sekarang.year,
+      sekarang.month,
+      sekarang.day,
+    ).subtract(const Duration(days: 5));
+    await db
+        .into(db.pelayaran)
+        .insert(
+          PelayaranCompanion.insert(
+            idLokal: 'p1',
+            idKapal: 'kapal-1',
+            status: status,
+            tglRencanaBerangkat: berangkat.toIso8601String().substring(0, 10),
+            waktuBerangkat: Value(berangkat.toUtc()),
+            estimasiPulang: berangkat.add(const Duration(days: 15)).toUtc(),
+          ),
+        );
     await tester.pumpWidget(
       UncontrolledProviderScope(container: wadah, child: const Aplikasi()),
     );
@@ -76,8 +81,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Pelabuhan Ambon');
     final sekarang = DateTime.now();
-    final tiba = DateTime(sekarang.year, sekarang.month, sekarang.day)
-        .subtract(const Duration(days: 2));
+    final tiba = DateTime(
+      sekarang.year,
+      sekarang.month,
+      sekarang.day,
+    ).subtract(const Duration(days: 2));
     tester
         .widgetList<IsianTanggal>(find.byType(IsianTanggal))
         .first
@@ -110,10 +118,7 @@ void main() {
       '/nelayan/pelayaran/p1/estimasi',
       peran: Peran.pengelola,
     );
-    expect(
-      w2.read(ruterProvider).state.uri.path,
-      '/pengelola/beranda',
-    );
+    expect(w2.read(ruterProvider).state.uri.path, '/pengelola/beranda');
     await tutupLayar(tester, w2);
   });
 }

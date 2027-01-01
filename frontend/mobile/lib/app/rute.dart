@@ -468,7 +468,8 @@ class _LayarEstimasi extends ConsumerWidget {
           padding: const EdgeInsets.all(Jarak.tepiLayar),
           child: KeadaanBelumDimuat(
             hasil,
-            onCobaLagi: () => ref.invalidate(pelayaranChecklistProvider(idLokal)),
+            onCobaLagi: () =>
+                ref.invalidate(pelayaranChecklistProvider(idLokal)),
           ),
         ),
       );

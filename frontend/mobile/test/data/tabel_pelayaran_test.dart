@@ -158,53 +158,56 @@ void main() {
       expect(await db.select(db.riwayat).get(), hasLength(3));
     });
 
-    test('ubahEstimasiPelayaran menolak akses, status, dan alasan kosong', () async {
-      await buka();
-      final ply1 = await idTerakhir();
+    test(
+      'ubahEstimasiPelayaran menolak akses, status, dan alasan kosong',
+      () async {
+        await buka();
+        final ply1 = await idTerakhir();
 
-      final saatPersiapan = await ubahEstimasi(ply1);
-      expect(saatPersiapan?.kode, 'PELAYARAN_TIDAK_BERLAYAR');
-      expect(
-        saatPersiapan?.pesan,
-        'Estimasi hanya dapat diubah saat pelayaran Berlayar.',
-      );
+        final saatPersiapan = await ubahEstimasi(ply1);
+        expect(saatPersiapan?.kode, 'PELAYARAN_TIDAK_BERLAYAR');
+        expect(
+          saatPersiapan?.pesan,
+          'Estimasi hanya dapat diubah saat pelayaran Berlayar.',
+        );
 
-      await ubahStatus(ply1, StatusPelayaran.berlayar);
-      for (final s in [
-        sesi('kapal-1', peran: Peran.pengelola),
-        sesi(null),
-      ]) {
-        final ditolak = await ubahEstimasi(ply1, s: s);
-        expect(ditolak?.kode, 'AKSES_DITOLAK');
-        expect(ditolak?.pesan, 'Hak akses tidak mencukupi.');
-      }
+        await ubahStatus(ply1, StatusPelayaran.berlayar);
+        for (final s in [sesi('kapal-1', peran: Peran.pengelola), sesi(null)]) {
+          final ditolak = await ubahEstimasi(ply1, s: s);
+          expect(ditolak?.kode, 'AKSES_DITOLAK');
+          expect(ditolak?.pesan, 'Hak akses tidak mencukupi.');
+        }
 
-      final kapalLain = await ubahEstimasi(ply1, s: sesi('kapal-2'));
-      expect(kapalLain?.kode, 'TIDAK_DITEMUKAN');
-      expect(kapalLain?.pesan, 'Data tidak ditemukan.');
+        final kapalLain = await ubahEstimasi(ply1, s: sesi('kapal-2'));
+        expect(kapalLain?.kode, 'TIDAK_DITEMUKAN');
+        expect(kapalLain?.pesan, 'Data tidak ditemukan.');
 
-      final tanpaAlasan = await ubahEstimasi(ply1, alasan: '   ');
-      expect(tanpaAlasan?.kode, 'ISIAN_TIDAK_SAH');
-      expect(tanpaAlasan?.pesan, 'Alasan perubahan wajib diisi.');
+        final tanpaAlasan = await ubahEstimasi(ply1, alasan: '   ');
+        expect(tanpaAlasan?.kode, 'ISIAN_TIDAK_SAH');
+        expect(tanpaAlasan?.pesan, 'Alasan perubahan wajib diisi.');
 
-      // Estimasi lampau tetap diterima (F04, D08).
-      final lampau = DateTime.utc(2026, 12, 1);
-      expect(await ubahEstimasi(ply1, estimasi: lampau, alasan: ' Koreksi '), isNull);
-      expect(
-        (await db.select(db.pelayaran).getSingle()).estimasiPulang,
-        lampau,
-      );
-      expect((await db.select(db.riwayat).get()).last.alasan, 'Koreksi');
+        // Estimasi lampau tetap diterima (F04, D08).
+        final lampau = DateTime.utc(2026, 12, 1);
+        expect(
+          await ubahEstimasi(ply1, estimasi: lampau, alasan: ' Koreksi '),
+          isNull,
+        );
+        expect(
+          (await db.select(db.pelayaran).getSingle()).estimasiPulang,
+          lampau,
+        );
+        expect((await db.select(db.riwayat).get()).last.alasan, 'Koreksi');
 
-      // Pelayaran ditutup tidak bisa diubah.
-      await ubahStatus(ply1, StatusPelayaran.selesai);
-      final ditutup = await ubahEstimasi(ply1);
-      expect(ditutup?.kode, 'PELAYARAN_SUDAH_DITUTUP');
-      expect(
-        ditutup?.pesan,
-        'Pelayaran sudah Selesai/Dibatalkan dan hanya dapat dibaca.',
-      );
-    });
+        // Pelayaran ditutup tidak bisa diubah.
+        await ubahStatus(ply1, StatusPelayaran.selesai);
+        final ditutup = await ubahEstimasi(ply1);
+        expect(ditutup?.kode, 'PELAYARAN_SUDAH_DITUTUP');
+        expect(
+          ditutup?.pesan,
+          'Pelayaran sudah Selesai/Dibatalkan dan hanya dapat dibaca.',
+        );
+      },
+    );
 
     test('riwayat gagal membatalkan perubahan pelayaran (rollback)', () async {
       await buka();
@@ -236,10 +239,7 @@ void main() {
         "BEGIN SELECT RAISE(ABORT, 'gagal'); END",
       );
       await expectLater(() => ubahEstimasi(ply1), throwsA(anything));
-      expect(
-        (await db.select(db.pelayaran).getSingle()).estimasiPulang,
-        est1,
-      );
+      expect((await db.select(db.pelayaran).getSingle()).estimasiPulang, est1);
       expect(await db.select(db.riwayat).get(), hasLength(2));
       expect(await db.select(db.antreanSinkron).get(), hasLength(10));
     });
