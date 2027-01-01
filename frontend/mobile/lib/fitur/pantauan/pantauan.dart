@@ -16,7 +16,8 @@ export 'package:domain/domain.dart' show Keuangan;
 export '../../app/peran.dart' show Peran;
 export '../biaya/biaya.dart' show CatatanBiaya, KategoriBiaya;
 export '../catatan/catatan.dart';
-export '../kapal/kapal.dart' show KapalSaya, StatusAktif, daftarKapalProvider;
+export '../kapal/kapal.dart'
+    show KapalSaya, StatusAktif, daftarKapalProvider, kapalAkunIni;
 export '../perawatan/perawatan.dart'
     show CatatanPerawatan, JenisPerawatan, StatusPerawatan;
 export '../perbekalan/perbekalan.dart' show ItemPerbekalan;
