@@ -2,9 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+import '../../app/koneksi_provider.dart'
+    show adaKoneksiProvider, statusKoneksiProvider;
 import '../../app/sesi_provider.dart';
 import '../catatan/kerangka_catatan.dart';
-import '../estimasi/estimasi.dart' show adaKoneksiProvider;
 import '../laba_rugi/rekap_keuangan.dart';
 import '../pantauan/kartu_kabar.dart';
 import '../pantauan/kartu_pelayaran.dart';
@@ -14,7 +15,7 @@ import '../pantauan/pilih_kapal.dart';
 import 'beranda_pengelola.dart';
 
 /// Ringkasan pelayaran aktif di kapal yang dipantau Pengelola (PGL-02).
-class HalamanBerandaPengelola extends ConsumerWidget {
+class HalamanBerandaPengelola extends ConsumerStatefulWidget {
   const HalamanBerandaPengelola({
     super.key,
     this.notifikasiDitolak = false,
@@ -46,7 +47,34 @@ class HalamanBerandaPengelola extends ConsumerWidget {
   final VoidCallback onBukaTentang;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HalamanBerandaPengelola> createState() =>
+      _HalamanBerandaPengelolaState();
+}
+
+class _HalamanBerandaPengelolaState
+    extends ConsumerState<HalamanBerandaPengelola>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ref.invalidate(statusKoneksiProvider);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final daftar = ref.watch(daftarKapalProvider);
     // Hanya AsyncData selesai muat, agar data akun lama tidak tampil.
     final semua = switch (daftar) {
@@ -91,8 +119,8 @@ class HalamanBerandaPengelola extends ConsumerWidget {
         ],
       ),
       bottomNavigationBar: MenuPengelola(
-        aktif: _tabBeranda,
-        onPilih: onPilihTab,
+        aktif: HalamanBerandaPengelola._tabBeranda,
+        onPilih: widget.onPilihTab,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
@@ -128,20 +156,22 @@ class HalamanBerandaPengelola extends ConsumerWidget {
                 '(${formatTanggal(kasus.estimasiAcuan.toLocal())}).',
                 nada: NadaBanner.peringatan,
                 aksi: 'Lihat detail',
-                onAksi: () => onBukaKeterlambatan(kasus.id),
+                onAksi: () => widget.onBukaKeterlambatan(kasus.id),
               ),
             if (isi != null && kapalLainTerlambat(isi) > 0)
               BannerPesan(
                 '${kapalLainTerlambat(isi)} kapal lain terlambat',
                 nada: NadaBanner.peringatan,
                 aksi: 'Lihat',
-                onAksi: () => onPilihTab(MenuPengelola.tabTerlambat),
+                onAksi: () => widget.onPilihTab(MenuPengelola.tabTerlambat),
               ),
             if (!terhubung)
-              const BannerPesan(
+              BannerPesan(
                 'Tidak ada koneksi. Menampilkan data terakhir yang tersimpan.',
+                aksi: 'Coba lagi',
+                onAksi: () => ref.invalidate(statusKoneksiProvider),
               ),
-            if (notifikasiDitolak)
+            if (widget.notifikasiDitolak)
               const BannerPesan(
                 'Aktifkan notifikasi untuk menerima kabar keterlambatan.',
               ),
@@ -152,7 +182,7 @@ class HalamanBerandaPengelola extends ConsumerWidget {
                 judul: 'Isi profil kapal untuk mulai',
                 isi: 'Belum ada kapal yang terdaftar.',
                 labelAksi: 'Isi profil kapal',
-                onAksi: onIsiProfilKapal,
+                onAksi: widget.onIsiProfilKapal,
               )
             else if (isi == null)
               KeadaanBelumDimuat(
@@ -192,7 +222,7 @@ class HalamanBerandaPengelola extends ConsumerWidget {
         pelayaran,
         sekarang: sekarang,
         namaNakhoda: namaNakhoda,
-        onTekan: () => onBukaPelayaran(pelayaran.id),
+        onTekan: () => widget.onBukaPelayaran(pelayaran.id),
       ),
       KartuKabar(
         isi.catatanTerbaru,
@@ -209,7 +239,7 @@ class HalamanBerandaPengelola extends ConsumerWidget {
               judul: 'Persinggahan terakhir',
               keterangan:
                   '${singgah.lokasi}, tiba ${formatTanggal(singgah.tiba)}',
-              onTekan: () => onBukaPelayaran(pelayaran.id),
+              onTekan: () => widget.onBukaPelayaran(pelayaran.id),
             ),
           ],
         ),
@@ -221,7 +251,7 @@ class HalamanBerandaPengelola extends ConsumerWidget {
       Tombol(
         label: 'Perbarui estimasi',
         gaya: GayaTombol.kedua,
-        onTekan: () => onPerbaruiEstimasi(pelayaran.id),
+        onTekan: () => widget.onPerbaruiEstimasi(pelayaran.id),
       ),
     ];
   }
@@ -242,8 +272,8 @@ class HalamanBerandaPengelola extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             for (final (ikon, judul, aksi) in [
-              (Ikon.person, 'Akun saya', onBukaAkun),
-              (Ikon.info, 'Tentang', onBukaTentang),
+              (Ikon.person, 'Akun saya', widget.onBukaAkun),
+              (Ikon.info, 'Tentang', widget.onBukaTentang),
             ])
               BarisDaftar(
                 ikon: ikon,
