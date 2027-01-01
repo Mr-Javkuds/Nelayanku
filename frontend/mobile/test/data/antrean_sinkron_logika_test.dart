@@ -211,6 +211,7 @@ void main() {
         'induk',
         'sebab-lain',
       ]);
+      expect(await db.ambilAntreanSiapKirim(), isEmpty);
 
       await db.perbaikiOperasiDitolak(
         idOperasiLama: 'induk',
@@ -240,6 +241,24 @@ void main() {
       );
       // Penolakan karena sebab lain tidak ikut berubah.
       expect((await db.ambilAntreanDitolak()).single, sebelum[2]);
+    });
+
+    test('turunan dilepas setelah induk yang ditolak dihapus', () async {
+      await tambah('induk', 'lokal-a');
+      await tambah('turunan', 'lokal-b');
+      await db.terapkanHasilSync(const [
+        HasilSinkronOperasi.ditolak('induk', kodePenolakan: 'STOK_TIDAK_CUKUP'),
+        HasilSinkronOperasi.ditolak('turunan', kodePenolakan: 'INDUK_DITOLAK'),
+      ]);
+      await db.antreUlangTurunanTertahan();
+      expect(await db.ambilAntreanSiapKirim(), isEmpty);
+
+      await db.bersihkanAntreanSebelumHapus('lokal-a');
+      await db.antreUlangTurunanTertahan();
+
+      final siapKirim = await db.ambilAntreanSiapKirim();
+      expect(siapKirim.single.idLokal, 'lokal-b');
+      expect(siapKirim.single.idOperasi, isNot('turunan'));
     });
 
     test('balasan ditolak untuk operasi yang sudah diterima tidak mengubah statusnya', () async {
