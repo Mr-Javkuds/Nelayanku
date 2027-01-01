@@ -1,0 +1,7 @@
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: fix
+- ID: SRS-F05, D02, NEL-13, NEL-16
+- Perubahan: Tombol ubah pada persinggahan yang ditolak di layar Sinkron kini membawa query `?ubah=<idLokal>` dan langsung membuka form ubah persinggahan tersebut sehingga saat disimpan ulang butir yang ditolak ikut diperbaiki lewat mekanisme `tambahAntreanSinkron` yang sudah ada dan hilang dari daftar "Perlu diperbaiki"
+- Uji: Belum
