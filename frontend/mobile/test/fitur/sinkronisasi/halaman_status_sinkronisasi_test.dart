@@ -88,7 +88,12 @@ void main() {
             () => pengirim = _PengirimTes(keadaan),
           ),
         ],
-        child: MaterialApp(home: HalamanStatusSinkronisasi(onPilihTab: (_) {})),
+        child: MaterialApp(
+          home: HalamanStatusSinkronisasi(
+            onPilihTab: (_) {},
+            onUbah: (_) => null,
+          ),
+        ),
       ),
     );
     // Bukan pumpAndSettle: tombol yang sedang memuat beranimasi terus.

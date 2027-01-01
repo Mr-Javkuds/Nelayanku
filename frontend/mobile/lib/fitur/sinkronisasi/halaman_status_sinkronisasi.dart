@@ -32,9 +32,17 @@ final isiSinkronProvider = StreamProvider.autoDispose<IsiSinkron>((ref) {
 
 /// Status Sinkronisasi (NEL-16).
 class HalamanStatusSinkronisasi extends ConsumerWidget {
-  const HalamanStatusSinkronisasi({super.key, required this.onPilihTab});
+  const HalamanStatusSinkronisasi({
+    super.key,
+    required this.onPilihTab,
+    required this.onUbah,
+  });
 
   final ValueChanged<int> onPilihTab;
+
+  /// Aksi saat baris "Perlu diperbaiki" ditekan. Bila hasilnya `null`, baris
+  /// itu tidak bisa ditekan.
+  final VoidCallback? Function(ItemAntreanSinkron item) onUbah;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -151,6 +159,7 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
               ikon: Ikon.error,
               judul: _namaJenis(item.entitas),
               keterangan: item.pesanPenolakan ?? 'Data ditolak server.',
+              onTekan: onUbah(item),
             ),
         ],
       ),

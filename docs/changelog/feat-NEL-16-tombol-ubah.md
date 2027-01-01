@@ -1,0 +1,7 @@
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: feat
+- ID: NEL-16, SRS-F16, API-7
+- Perubahan: Baris di daftar "Perlu diperbaiki" bisa ditekan untuk membuka layar datanya. Setelah disimpan, barisnya hilang dan datanya dikirim ulang. Tangkapan, penjualan, dan jenis ikan membuka layar Tangkapan & Penjualan; item checklist membuka checklist pelayarannya. Batasan: biaya dan pembelian terkunci bila pelayarannya sudah ditutup, checklist hanya bisa diubah saat Persiapan, dan tangkapan serta penjualan hanya saat Berlayar, jadi data ditolak dari pelayaran yang sudah selesai belum bisa diperbaiki dari HP. Nama jenis ikan yang ditolak juga belum bisa diubah karena layar ubahnya belum ada
+- Uji: Belum
