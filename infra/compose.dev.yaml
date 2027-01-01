@@ -1,5 +1,8 @@
-# PostgreSQL untuk pengembangan di laptop.
-# Dari folder utama: docker compose --env-file .env -f infra/compose.dev.yaml up -d
+# PostgreSQL dan server untuk pengembangan di laptop.
+# Dari folder utama:
+#   docker compose --env-file .env -f infra/compose.dev.yaml up -d --build
+# Urutannya: postgres, akun-server, migrate, lalu server. Bila satu langkah
+# gagal, langkah sesudahnya tidak dijalankan.
 name: nelayanku-dev
 
 services:
@@ -15,10 +18,65 @@ services:
     volumes:
       - data-postgres:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "nelayanku", "-d", "nelayanku"]
+      # Lewat TCP, karena PostgreSQL sementara saat penyiapan awal hanya
+      # menjawab lewat soket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "nelayanku", "-d", "nelayanku"]
       interval: 5s
       timeout: 5s
       retries: 10
+
+  akun-server:
+    image: postgres:17-alpine
+    command: ["psql", "-X", "-q", "-f", "/akun-server.sql"]
+    environment:
+      PGHOST: postgres
+      PGUSER: nelayanku
+      PGDATABASE: nelayanku
+      PGPASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env}
+      SERVER_DB_PASSWORD: ${SERVER_DB_PASSWORD:?isi SERVER_DB_PASSWORD di .env}
+    volumes:
+      - ./postgres/akun-server.sql:/akun-server.sql:ro
+    # Tanpa ini, image postgres meninggalkan volume kosong setiap kali dijalankan.
+    tmpfs: /var/lib/postgresql/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  migrate:
+    image: nelayanku-server:dev
+    build: ../backend
+    command: ["migrate"]
+    environment:
+      # Sandi dikirim terpisah, supaya boleh memuat karakter khusus.
+      MIGRATE_DATABASE_URL: postgres://nelayanku@postgres:5432/nelayanku?sslmode=disable
+      PGPASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env}
+    depends_on:
+      akun-server:
+        condition: service_completed_successfully
+
+  server:
+    image: nelayanku-server:dev
+    build: ../backend
+    environment:
+      APP_ENV: local
+      APP_VERSION: ${APP_VERSION:-lokal}
+      HTTP_ADDR: ":8080"
+      DATABASE_URL: postgres://nelayanku_server@postgres:5432/nelayanku?sslmode=disable
+      PGPASSWORD: ${SERVER_DB_PASSWORD:?isi SERVER_DB_PASSWORD di .env}
+      NOTIF_DRIVER: mock
+    ports:
+      # Emulator Android membukanya lewat 10.0.2.2:8080.
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 1s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 
 volumes:
   data-postgres:
