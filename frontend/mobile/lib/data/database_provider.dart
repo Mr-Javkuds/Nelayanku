@@ -34,12 +34,12 @@ typedef IsiSinkron = ({
 
 /// Dibaca ulang setiap kali antrean berubah atau akun berganti.
 final isiSinkronProvider = StreamProvider.autoDispose<IsiSinkron>((ref) {
-  final idPengguna = ref.watch(sesiProvider.select((s) => s?.idPengguna));
+  final sesi = ref.watch(sesiProvider);
   // Baru saja keluar: tidak ada yang ditampilkan sampai pindah ke Masuk.
-  if (idPengguna == null) return const Stream.empty();
+  if (sesi == null) return const Stream.empty();
   final db = ref.watch(databaseLokalProvider);
   return db.pantauBelumTerkirim().asyncMap((belumTerkirim) async {
-    final ditolak = await db.ambilAntreanDitolak();
+    final ditolak = await db.ambilAntreanDitolak(sesi: sesi);
     return (
       belumTerkirim: belumTerkirim,
       perluDiperbaiki: ditolak,

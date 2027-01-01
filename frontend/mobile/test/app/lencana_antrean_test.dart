@@ -20,6 +20,7 @@ class _SesiTes extends SesiNotifier {
     peran: Peran.nelayan,
     idPengguna: id,
     namaLengkap: 'Sutrisno',
+    idKapal: 'k1',
     kedaluwarsa: DateTime.utc(2027, 1, 30),
   );
 }
@@ -161,7 +162,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Gagal sinkron'), findsOneWidget);
 
-    expect(await db.batalkanHapus('op-1'), isTrue);
+    expect(
+      await db.batalkanHapus('op-1', sesi: wadah.read(sesiProvider)!),
+      isTrue,
+    );
     await tester.pumpAndSettle();
     expect(find.byType(LencanaSinkron), findsNothing);
   });
