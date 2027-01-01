@@ -198,12 +198,22 @@ void main() {
         );
         expect((await db.select(db.riwayat).get()).last.alasan, 'Koreksi');
 
-        // Pelayaran ditutup tidak bisa diubah.
+        // Pelayaran ditutup (Selesai dan Dibatalkan) tidak bisa diubah.
         await ubahStatus(ply1, StatusPelayaran.selesai);
         final ditutup = await ubahEstimasi(ply1);
         expect(ditutup?.kode, 'PELAYARAN_SUDAH_DITUTUP');
         expect(
           ditutup?.pesan,
+          'Pelayaran sudah Selesai/Dibatalkan dan hanya dapat dibaca.',
+        );
+
+        await buka();
+        final ply2 = await idTerakhir();
+        await ubahStatus(ply2, StatusPelayaran.dibatalkan, alasan: 'Cuaca');
+        final dibatalkan = await ubahEstimasi(ply2);
+        expect(dibatalkan?.kode, 'PELAYARAN_SUDAH_DITUTUP');
+        expect(
+          dibatalkan?.pesan,
           'Pelayaran sudah Selesai/Dibatalkan dan hanya dapat dibaca.',
         );
       },

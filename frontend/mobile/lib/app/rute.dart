@@ -14,8 +14,8 @@ import '../fitur/beranda_pengelola/halaman_beranda_pengelola.dart';
 import '../fitur/biaya/halaman_biaya.dart';
 import '../fitur/biaya/halaman_form_biaya.dart';
 import '../fitur/catatan/kerangka_catatan.dart';
-import '../fitur/checklist/checklist.dart' show pelayaranChecklistProvider;
 import '../fitur/checklist/halaman_checklist.dart';
+import '../fitur/estimasi/estimasi.dart' show dataEstimasiLokalProvider;
 import '../fitur/estimasi/halaman_perbarui_estimasi.dart';
 import '../fitur/hasil/halaman_hasil.dart';
 import '../fitur/hasil/lembar_jenis_ikan.dart';
@@ -24,7 +24,6 @@ import '../fitur/kapal/halaman_profil_kapal.dart';
 import '../fitur/laba_rugi/halaman_laba_rugi.dart';
 import '../fitur/nelayan/halaman_nelayan.dart';
 import '../fitur/nelayan/menu_catatan.dart';
-import '../fitur/pantauan/pantauan.dart' show riwayatEstimasiProvider;
 import '../fitur/pelayaran/halaman_buka_pelayaran.dart';
 import '../fitur/pelayaran/halaman_detail_pelayaran.dart';
 import '../fitur/pelayaran/halaman_pelayaran.dart';
@@ -497,12 +496,12 @@ class _LayarEstimasi extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final hasil = ref.watch(pelayaranChecklistProvider(idLokal));
-    final pelayaran = switch (hasil) {
+    final hasil = ref.watch(dataEstimasiLokalProvider(idLokal));
+    final data = switch (hasil) {
       AsyncData(:final value) => value,
       _ => null,
     };
-    if (pelayaran == null) {
+    if (data == null) {
       return Scaffold(
         appBar: BarAtas(judul: 'Perbarui estimasi', onKembali: onKembali),
         body: Padding(
@@ -510,11 +509,12 @@ class _LayarEstimasi extends ConsumerWidget {
           child: KeadaanBelumDimuat(
             hasil,
             onCobaLagi: () =>
-                ref.invalidate(pelayaranChecklistProvider(idLokal)),
+                ref.invalidate(dataEstimasiLokalProvider(idLokal)),
           ),
         ),
       );
     }
+    final pelayaran = data.pelayaran;
     if (pelayaran.status != StatusPelayaran.berlayar.teks) {
       final ditutup =
           pelayaran.status == StatusPelayaran.selesai.teks ||
@@ -535,6 +535,7 @@ class _LayarEstimasi extends ConsumerWidget {
       idPelayaran: idLokal,
       estimasiSaatIni: pelayaran.estimasiPulang,
       rencanaBerangkat: DateTime.parse(pelayaran.tglRencanaBerangkat),
+      riwayat: data.riwayat,
       onKembali: onKembali,
       onSimpan: (estimasiBaru, alasan) async {
         final sesi = ref.read(sesiProvider);
@@ -549,7 +550,6 @@ class _LayarEstimasi extends ConsumerWidget {
                 waktuPerubahan: DateTime.now().toUtc(),
                 sesi: sesi,
               );
-          if (tolak == null) ref.invalidate(riwayatEstimasiProvider(idLokal));
           return tolak?.pesan;
         } on GalatDatabase catch (g) {
           return '$g';

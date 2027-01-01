@@ -1,4 +1,3 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nelayanku/fitur/estimasi/halaman_perbarui_estimasi.dart';
@@ -21,20 +20,16 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          riwayatEstimasiProvider('p1').overrideWith((_) async => riwayat),
-        ],
-        child: MaterialApp(
-          theme: temaTerang(),
-          home: HalamanPerbaruiEstimasi(
-            idPelayaran: 'p1',
-            estimasiSaatIni: estimasiSaatIni ?? estimasiLama,
-            rencanaBerangkat: berangkat,
-            sekarang: sekarang,
-            onKembali: onKembali ?? () {},
-            onSimpan: onSimpan,
-          ),
+      MaterialApp(
+        theme: temaTerang(),
+        home: HalamanPerbaruiEstimasi(
+          idPelayaran: 'p1',
+          estimasiSaatIni: estimasiSaatIni ?? estimasiLama,
+          rencanaBerangkat: berangkat,
+          riwayat: riwayat,
+          sekarang: sekarang,
+          onKembali: onKembali ?? () {},
+          onSimpan: onSimpan,
         ),
       ),
     );
