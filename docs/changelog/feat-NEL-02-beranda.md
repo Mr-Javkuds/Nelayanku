@@ -25,3 +25,23 @@
 - ID: SRS-F12, D05, N07, NEL-02
 - Perubahan: Tambah isi layar Beranda Nelayan (`IsiBerandaNelayan`) untuk keadaan kosong, Persiapan, Berlayar, dan estimasi terlewat beserta banner D05, pintasan cepat, pemuatan ulang setelah kembali dari halaman lain, sambungan kartu keuangan ke NEL-15, dan pemasangan di rute `/nelayan/beranda`. Menu Beranda tetap hanya Profil kapal.
 - Uji: Lulus (Zamil) - flutter analyze bersih, dart format 0 berkas berubah, mobile 606 test lulus, domain 29 test lulus (commit 7bd5cac). Catatan Zadine 1: keadaan kosong/Persiapan/Berlayar sesuai; banner D05 tampil (`BannerBatasFungsi`) tapi teksnya lebih ringkas dari rumusan lengkap SRD_NelayanKU.md:496; baris "Berangkat" memakai fallback `estimasiPulang` saat `waktuBerangkat == null` (menyesatkan); pintasan "+ Tangkapan" dan "+ Penjualan" menuju rute yang sama (`/nelayan/tangkapan`) tanpa penanda tab. Menu Beranda hanya berisi "Profil kapal" sesuai arahan (memang ditunda, bukan bug). N07 tidak bisa diuji - tidak ada emulator Android/iOS tersedia.
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: fix
+- ID: SRS-F12, D05, NEL-02
+- Perubahan: Hitung `selisihHari` pada `bacaBerandaNelayan` dari tanggal lokal (`.toLocal()`) agar konsisten dengan tanggal yang tampil di layar, beserta tes lintas tengah malam UTC vs lokal
+- Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: fix
+- ID: SRS-F12, D05, NEL-02
+- Perubahan: Perbaiki banner estimasi terlewat pada hari yang sama menjadi "sudah terlewat hari ini" (bukan "terlewat 0 hari") dan sembunyikan baris "Berangkat" saat `waktuBerangkat` kosong alih-alih menampilkan `estimasiPulang`
+- Uji: Belum
