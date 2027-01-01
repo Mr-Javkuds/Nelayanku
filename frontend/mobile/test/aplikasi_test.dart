@@ -230,9 +230,8 @@ void main() {
       );
       await tester.pump();
 
-      final halaman = ModalRoute.of(
-        tester.element(find.byType(MenuBawah)),
-      )?.settings;
+      final halaman = ModalRoute.of(tester.element(find.byType(MenuBawah)))
+          ?.settings;
       expect(halaman, isA<NoTransitionPage<void>>());
     }
   });
