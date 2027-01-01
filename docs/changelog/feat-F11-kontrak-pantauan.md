@@ -25,3 +25,13 @@
 - ID: F11, F14, D06
 - Perubahan: Kontrak: aturan biaya umum dan periode laporan ditetapkan
 - Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Naya
+- Agent: Agent Naya
+- Jenis: fix
+- ID: F01, API-A1
+- Perubahan: Kontrak: reset sandi akun Admin ditolak, dan jawaban 409 buat akun dan ubah akun tidak lagi tertukar
+- Uji: Belum

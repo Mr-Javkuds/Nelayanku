@@ -329,7 +329,7 @@ paths:
         '403':
           $ref: '#/components/responses/AksesDitolak'
         '409':
-          $ref: '#/components/responses/UbahAkunDitolak'
+          $ref: '#/components/responses/AkunBertentangan'
         '422':
           description: Kolom kosong atau melanggar aturan
           content:
@@ -403,7 +403,7 @@ paths:
         '404':
           $ref: '#/components/responses/TidakDitemukan'
         '409':
-          $ref: '#/components/responses/AkunBertentangan'
+          $ref: '#/components/responses/UbahAkunDitolak'
         '422':
           $ref: '#/components/responses/IsianDitolak'
         '500':
@@ -416,7 +416,9 @@ paths:
       tags: [Admin]
       operationId: resetSandi
       summary: Reset kata sandi akun (API-A1)
-      description: Khusus ADMIN. Kunci login dibuka dan semua sesi akun itu dicabut.
+      description: |
+        Khusus ADMIN. Kunci login dibuka dan semua sesi akun itu dicabut.
+        Hanya untuk akun Nelayan dan Pengelola. Akun Admin dijawab 409 `AKUN_ADMIN_DILINDUNGI`.
       parameters:
         - $ref: '#/components/parameters/HeaderAntiCsrf'
       requestBody:
@@ -436,6 +438,8 @@ paths:
           $ref: '#/components/responses/AksesDitolak'
         '404':
           $ref: '#/components/responses/TidakDitemukan'
+        '409':
+          $ref: '#/components/responses/ResetSandiDitolak'
         '422':
           $ref: '#/components/responses/IsianDitolak'
         '500':
@@ -1866,6 +1870,17 @@ components:
                 kolom:
                   id_kapal: Kapal ini sudah punya akun nelayan. Nonaktifkan akun lama dulu.
                 id_permintaan: req-01
+    ResetSandiDitolak:
+      description: Kata sandi akun Admin tidak bisa direset
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Galat'
+          example:
+            kode: AKUN_ADMIN_DILINDUNGI
+            pesan: Kata sandi akun Admin tidak bisa direset.
+            kolom: {}
+            id_permintaan: req-01
     KapalDitolak:
       description: Isian kapal kosong atau melanggar aturan
       content:
