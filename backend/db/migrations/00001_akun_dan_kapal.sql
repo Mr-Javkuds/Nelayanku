@@ -49,11 +49,11 @@ CREATE TABLE sesi_login (
 
 CREATE INDEX sesi_login_pengguna_idx ON sesi_login (id_pengguna);
 
--- Token push tetap tersimpan meskipun sesi login dihapus.
+-- Token push melekat pada sesi, sehingga ikut terhapus saat sesinya dihapus.
 CREATE TABLE perangkat_push (
     id_perangkat    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     id_pengguna     uuid NOT NULL REFERENCES pengguna (id_pengguna),
-    id_sesi         uuid UNIQUE REFERENCES sesi_login (id_sesi) ON DELETE SET NULL,
+    id_sesi         uuid NOT NULL UNIQUE REFERENCES sesi_login (id_sesi) ON DELETE CASCADE,
     token           text NOT NULL UNIQUE CHECK (token <> ''),
     diperbarui_pada timestamptz NOT NULL DEFAULT now()
 );
