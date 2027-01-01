@@ -167,29 +167,23 @@ String? ruteUbah(ItemAntreanSinkron item) {
       item.operasi == OperasiSinkron.ubah;
   if (!bisaDiubah) return null;
 
-  final id = item.idLokal;
-  switch (item.entitas) {
-    case EntitasSinkron.biaya:
-      return '/nelayan/biaya/$id';
-    case EntitasSinkron.pembelian:
-      return '/nelayan/pembelian/$id';
-    case EntitasSinkron.perbekalan:
-      return '/nelayan/perbekalan/$id';
-    case EntitasSinkron.perawatan:
-      return '/nelayan/perawatan/$id';
-    case EntitasSinkron.tangkapan:
-    case EntitasSinkron.penjualan:
-    case EntitasSinkron.jenisIkan:
-      return _ruteHasil;
-    case EntitasSinkron.checklist:
-      // Item checklist dibuka lewat pelayarannya.
-      final data = jsonDecode(item.data!) as Map<String, dynamic>;
-      return '/nelayan/pelayaran/${data['id_lokal_pelayaran']}/checklist';
-    case EntitasSinkron.pelayaran:
-    case EntitasSinkron.estimasi:
-    case EntitasSinkron.persinggahan:
-      return null;
-  }
+  return switch (item.entitas) {
+    EntitasSinkron.biaya ||
+    EntitasSinkron.pembelian ||
+    EntitasSinkron.perbekalan ||
+    EntitasSinkron.perawatan =>
+      '/nelayan/${item.entitas.nilai}/${item.idLokal}',
+    EntitasSinkron.tangkapan ||
+    EntitasSinkron.penjualan ||
+    EntitasSinkron.jenisIkan => _ruteHasil,
+    // Item checklist dibuka lewat pelayarannya.
+    EntitasSinkron.checklist =>
+      '/nelayan/pelayaran/'
+          '${(jsonDecode(item.data!) as Map)['id_lokal_pelayaran']}/checklist',
+    EntitasSinkron.pelayaran ||
+    EntitasSinkron.estimasi ||
+    EntitasSinkron.persinggahan => null,
+  };
 }
 
 /// Kembali ke layar sebelumnya. [asal] hanya dipakai bila alamatnya dibuka

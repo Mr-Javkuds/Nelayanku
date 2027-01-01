@@ -185,6 +185,7 @@ class DatabaseLokal extends _$DatabaseLokal {
             .get();
     if (!belumTerkirim.any((o) => o.status == StatusSinkron.ditolak)) return;
 
+    var adaYangDiperbaiki = false;
     for (final lama in belumTerkirim) {
       // "Hapus" tidak punya isi dan tidak boleh menjadi "ubah".
       if (lama.operasi == OperasiSinkron.hapus || lama.data == null) continue;
@@ -196,29 +197,28 @@ class DatabaseLokal extends _$DatabaseLokal {
       }
 
       final dataLama = jsonDecode(lama.data!) as Map<String, dynamic>;
-      final idBaru = const Uuid().v4();
       // Hanya kolom yang sudah ada, karena isi "buat" dan "ubah" bisa beda.
       final data = jsonEncode({
         for (final MapEntry(:key, :value) in dataLama.entries)
           key: dataBaru.containsKey(key) ? dataBaru[key] : value,
       });
-      if (lama.status == StatusSinkron.ditolak &&
-          lama.kodePenolakan != _kodeIndukDitolak) {
-        await perbaikiOperasiDitolak(
-          idOperasiLama: lama.idOperasi,
-          idOperasiBaru: idBaru,
-          waktuPerubahan: lama.waktuPerubahan,
-          data: data,
-        );
-      } else {
-        // Dicari lewat nomor urut, karena id turunan bisa baru saja diganti.
-        await (update(
-          antreanSinkron,
-        )..where((t) => t.nomorUrut.equals(lama.nomorUrut))).write(
-          AntreanSinkronCompanion(idOperasi: Value(idBaru), data: Value(data)),
-        );
-      }
+      final diperbaiki =
+          lama.status == StatusSinkron.ditolak &&
+          lama.kodePenolakan != _kodeIndukDitolak;
+      adaYangDiperbaiki |= diperbaiki;
+      await (update(
+        antreanSinkron,
+      )..where((t) => t.nomorUrut.equals(lama.nomorUrut))).write(
+        AntreanSinkronCompanion(
+          idOperasi: Value(const Uuid().v4()),
+          data: Value(data),
+          status: Value(diperbaiki ? StatusSinkron.menunggu : lama.status),
+          kodePenolakan: Value(diperbaiki ? null : lama.kodePenolakan),
+          pesanPenolakan: Value(diperbaiki ? null : lama.pesanPenolakan),
+        ),
+      );
     }
+    if (adaYangDiperbaiki) await _kirimUlangTurunan();
   });
 
   /// Membaca operasi yang masih `menunggu` sesuai urutan dibuat (FIFO).

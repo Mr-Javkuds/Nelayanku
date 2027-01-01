@@ -45,3 +45,13 @@
 - ID: NEL-16, SRS-F16, D03, SYS-DATA-2, API-7
 - Perubahan: "Batalkan hapus" ditolak dengan pesan bila stok ikan menjadi minus, atau bila item dari pembeliannya masih terhapus. Penghapusan yang ditolak server karena datanya tidak ada di sana (`TIDAK_DITEMUKAN`) dianggap selesai dan tidak masuk daftar "Perlu diperbaiki"
 - Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: refactor
+- ID: NEL-16, SRS-F16
+- Perubahan: Perbaikan catatan yang ditolak memakai satu pembaruan untuk semua operasinya, dan pemilihan layar ubah diringkas. Perilakunya tetap
+- Uji: Belum
