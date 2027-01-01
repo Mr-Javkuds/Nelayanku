@@ -72,3 +72,32 @@ func TestMuatMenolak(t *testing.T) {
 		})
 	}
 }
+
+func TestMuatSeed(t *testing.T) {
+	for env, pesan := range map[string]string{
+		"local": "", "demo": "",
+		"staging": "tidak boleh", "production": "tidak boleh", " production ": "tidak boleh", "": "APP_ENV harus", "prod": "APP_ENV harus",
+	} {
+		_, err := MuatSeed(lingkungan(map[string]string{"APP_ENV": env}))
+		if pesan == "" && err != nil {
+			t.Errorf("%q: %v", env, err)
+		}
+		if pesan != "" && (err == nil || !strings.Contains(err.Error(), pesan)) {
+			t.Errorf("%q: galat = %v, harus memuat %q", env, err, pesan)
+		}
+	}
+	if _, err := MuatSeed(lingkungan(map[string]string{"DATABASE_URL": ""})); err == nil {
+		t.Error("DATABASE_URL kosong seharusnya ditolak")
+	}
+}
+
+// Migrasi tidak boleh diam-diam memakai akun aplikasi.
+func TestMuatMigrasiTidakMemakaiDatabaseURL(t *testing.T) {
+	if _, err := MuatMigrasi(lingkungan(nil)); err == nil || !strings.Contains(err.Error(), "MIGRATE_DATABASE_URL wajib") {
+		t.Errorf("galat = %v", err)
+	}
+	url, err := MuatMigrasi(lingkungan(map[string]string{"MIGRATE_DATABASE_URL": "postgres://pemilik@localhost/x"}))
+	if err != nil || url != "postgres://pemilik@localhost/x" {
+		t.Errorf("hasil = %q, %v", url, err)
+	}
+}
