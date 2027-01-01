@@ -250,22 +250,18 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('ganti akun: data akun lama tidak tampil saat memuat/galat', (
+  testWidgets('ganti akun: pilihan kapal dan data akun lama dibersihkan', (
     tester,
   ) async {
     final tunda = Completer<List<KapalSaya>>();
-    final kapalLama = _KapalTunda([
+    final kapal = _KapalTunda([
       buatKapal(idJaya, 'KM Akun Lama', terlambat: true),
       buatKapal(idAbadi, 'KM Cadangan'),
     ]);
-    final kapalBaru = _KapalTunda(const [])..tunda = tunda;
     final wadah = ProviderContainer(
       overrides: [
         sesiProvider.overrideWith(_SesiUbah.new),
-        layananKapalProvider.overrideWith((ref) {
-          final id = ref.watch(sesiProvider.select((s) => s?.idPengguna));
-          return id == 'u2' ? kapalBaru : kapalLama;
-        }),
+        layananKapalProvider.overrideWithValue(kapal),
         layananPantauanProvider.overrideWithValue(LayananPantauanPalsu()),
         layananPantauanUsulanProvider.overrideWithValue(LayananUsulanPalsu()),
         adaKoneksiProvider.overrideWithValue(true),
@@ -300,10 +296,18 @@ void main() {
     expect(find.text('Pelayaran PLY-2026-014'), findsOneWidget);
     expect(find.widgetWithText(Badge, '1'), findsOneWidget);
 
+    wadah.read(idKapalPilihanProvider.notifier).pilih(idAbadi);
+    await tungguMuat(tester);
+    expect(wadah.read(idKapalPilihanProvider), idAbadi);
+    expect(find.text('KM Cadangan'), findsOneWidget);
+
+    kapal.tunda = tunda;
     (wadah.read(sesiProvider.notifier) as _SesiUbah).ganti('u2', 'Akun Baru');
     await tester.pump();
-    // Saat AsyncLoading membawa nilai lama, semua data akun lama hilang.
+    // Pilihan kapal langsung kosong dan data akun lama tidak tampil saat memuat.
+    expect(wadah.read(idKapalPilihanProvider), isNull);
     expect(find.text('KM Akun Lama'), findsNothing);
+    expect(find.text('KM Cadangan'), findsNothing);
     expect(find.byIcon(Ikon.expandMore), findsNothing);
     expect(find.text('Pelayaran PLY-2026-014'), findsNothing);
     expect(find.widgetWithText(Badge, '1'), findsNothing);
@@ -313,10 +317,22 @@ void main() {
     await tungguMuat(tester);
     // Saat AsyncError membawa nilai lama, data akun lama tetap tidak tampil.
     expect(find.text('KM Akun Lama'), findsNothing);
+    expect(find.text('KM Cadangan'), findsNothing);
     expect(find.byIcon(Ikon.expandMore), findsNothing);
     expect(find.text('Pelayaran PLY-2026-014'), findsNothing);
     expect(find.widgetWithText(Badge, '1'), findsNothing);
     expect(find.text('Gagal memuat daftar kapal.'), findsOneWidget);
+
+    kapal.tunda = null;
+    kapal.gantiDaftar = [
+      buatKapal(idJaya, 'KM Akun Baru 1'),
+      buatKapal(idAbadi, 'KM Akun Baru 2'),
+    ];
+    await tekan(tester, find.text('Coba lagi'));
+    expect(wadah.read(idKapalPilihanProvider), isNull);
+    expect(find.text('KM Akun Baru 1'), findsOneWidget);
+    expect(find.text('KM Akun Lama'), findsNothing);
+    expect(find.text('KM Cadangan'), findsNothing);
   });
 
   testWidgets('beranda memuat ulang/galat tidak tampilkan isi akun lama', (
@@ -366,9 +382,12 @@ class _SesiUbah extends SesiNotifier {
 class _KapalTunda extends LayananKapalPalsu {
   _KapalTunda(List<KapalSaya> kapal) : super(kapal: kapal);
   Completer<List<KapalSaya>>? tunda;
+  List<KapalSaya>? gantiDaftar;
 
   @override
-  Future<List<KapalSaya>> daftar() => tunda?.future ?? super.daftar();
+  Future<List<KapalSaya>> daftar() =>
+      tunda?.future ??
+      (gantiDaftar != null ? Future.value(gantiDaftar!) : super.daftar());
 }
 
 class _PantauanTunda extends LayananPantauanPalsu {

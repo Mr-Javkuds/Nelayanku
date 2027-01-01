@@ -4,6 +4,9 @@ import 'package:nelayanku/app/aplikasi.dart';
 import 'package:nelayanku/app/koneksi_provider.dart';
 import 'package:nelayanku/app/peran.dart';
 import 'package:nelayanku/app/rute.dart';
+import 'package:nelayanku/app/sesi_provider.dart';
+import 'package:nelayanku/data/database_provider.dart';
+import 'package:nelayanku/data/sesi.dart';
 import 'package:nelayanku/fitur/akun/halaman_masuk.dart';
 import 'package:nelayanku/fitur/beranda_pengelola/halaman_beranda_pengelola.dart';
 import 'package:nelayanku/fitur/kapal/kapal.dart';
@@ -14,6 +17,24 @@ import 'package:nelayanku/fitur/pantauan/pantauan.dart';
 import 'package:nelayanku/fitur/pengelola/halaman_pengelola.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+class _SesiAplikasi extends SesiNotifier {
+  @override
+  Sesi? build() => null;
+
+  void atur(Peran? peran) {
+    state = peran == null
+        ? null
+        : Sesi(
+            token: 'token',
+            peran: peran,
+            idPengguna: 'u-${peran.name}',
+            namaLengkap: 'Budi Hartono',
+            kedaluwarsa: DateTime.utc(2028),
+          );
+    ref.read(peranProvider.notifier).ubah(peran);
+  }
+}
+
 void main() {
   /// Membuka aplikasi dengan [peran], lalu membuka [alamat] bila diisi.
   Future<ProviderContainer> buka(
@@ -23,6 +44,8 @@ void main() {
   }) async {
     final wadah = ProviderContainer(
       overrides: [
+        sesiProvider.overrideWith(_SesiAplikasi.new),
+        jumlahMenungguProvider.overrideWith((_) => Stream.value(0)),
         cekKoneksiProvider.overrideWithValue(() async => true),
         layananKapalProvider.overrideWithValue(
           LayananKapalTiruan(jeda: Duration.zero),
@@ -39,7 +62,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(container: wadah, child: const Aplikasi()),
     );
-    wadah.read(peranProvider.notifier).ubah(peran);
+    (wadah.read(sesiProvider.notifier) as _SesiAplikasi).atur(peran);
     await tester.pumpAndSettle();
     if (alamat != null) {
       wadah.read(ruterProvider).go(alamat);

@@ -39,12 +39,9 @@ class HalamanAkunPengelola extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final sesi = ref.watch(sesiProvider);
-    final peran = switch (sesi?.peran) {
-      Peran.pengelola => 'Pengelola',
-      Peran.nelayan => 'Nelayan',
-      null => '-',
-    };
+    final sesiAktif = ref.watch(sesiProvider);
+    final sesi = sesiAktif?.peran == Peran.pengelola ? sesiAktif : null;
+    final peran = sesi == null ? '-' : 'Pengelola';
 
     return Scaffold(
       appBar: BarAtas(judul: 'Akun saya', onKembali: onKembali),

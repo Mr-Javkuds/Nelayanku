@@ -69,7 +69,11 @@ class HalamanBerandaPengelola extends ConsumerWidget {
 
     final sekarang = ref.watch(sekarangProvider)();
     final terhubung = ref.watch(adaKoneksiProvider);
-    final nama = ref.watch(sesiProvider.select((sesi) => sesi?.namaLengkap));
+    final nama = ref.watch(
+      sesiProvider.select(
+        (sesi) => sesi?.peran == Peran.pengelola ? sesi!.namaLengkap : null,
+      ),
+    );
 
     return Scaffold(
       appBar: BarPilihKapal(

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ui_kit/ui_kit.dart' show formatTanggal, formatTanggalJam;
 
+import '../../app/sesi_provider.dart' show butuhSesiPengelola;
 import '../kapal/kapal.dart' show layananKapalProvider;
 import '../pantauan/pantauan.dart';
 import 'layanan_beranda_tiruan.dart';
@@ -44,19 +45,23 @@ abstract interface class LayananBeranda {
 }
 
 /// Masih data tiruan. Ganti di sini setelah klien API-17 tersedia.
-final layananBerandaProvider = Provider<LayananBeranda>(
-  (ref) => LayananBerandaTiruan(
+final layananBerandaProvider = Provider<LayananBeranda>((ref) {
+  butuhSesiPengelola(ref);
+  return LayananBerandaTiruan(
     kapal: ref.watch(layananKapalProvider),
     pantauan: ref.watch(layananPantauanProvider),
     usulan: ref.watch(layananPantauanUsulanProvider),
     sekarang: ref.watch(sekarangProvider),
-  ),
-);
+  );
+});
 
 /// Isi beranda menurut id kapal.
 final berandaPengelolaProvider = FutureProvider.autoDispose
     .family<IsiBeranda, String>(
-      (ref, idKapal) => ref.watch(layananBerandaProvider).muat(idKapal),
+      (ref, idKapal) {
+        butuhSesiPengelola(ref);
+        return ref.watch(layananBerandaProvider).muat(idKapal);
+      },
       // Pengguna mencoba lagi lewat tombol, bukan otomatis di belakang layar.
       retry: (_, _) => null,
     );

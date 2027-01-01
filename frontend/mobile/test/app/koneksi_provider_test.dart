@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:nelayanku/app/alamat_server.dart';
 import 'package:nelayanku/app/koneksi_provider.dart';
 
 class _ClientPantau extends http.BaseClient {
@@ -177,5 +178,59 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(sub3.read(), isFalse);
     sub3.close();
+  });
+
+  test('jalur bacaAlamatServer menolak HTTP cleartext di luar dev/demo tanpa membuat client', () async {
+    for (final flavor in ['staging', 'prod', null]) {
+      var jumlahClient = 0;
+      final pemeriksa = pilihPemeriksaKoneksi(
+        flavor,
+        false,
+        'http://api.example',
+        buatPemeriksaServer(
+          bacaAlamat: () => periksaAlamatServer(
+            'http://api.example',
+            flavor: flavor,
+          ).toString(),
+          buatClient: () {
+            jumlahClient++;
+            return _ClientPantau(
+              (_) async => _jawabanJson(200, {'status': 'ok'}),
+            );
+          },
+        ),
+      );
+      final wadah = ProviderContainer(
+        overrides: [cekKoneksiProvider.overrideWithValue(pemeriksa)],
+      );
+      addTearDown(wadah.dispose);
+      final sub = wadah.listen(adaKoneksiProvider, (_, _) {});
+      addTearDown(sub.close);
+
+      await expectLater(
+        wadah.read(statusKoneksiProvider.future),
+        throwsA(
+          isFormatException.having(
+            (e) => e.message,
+            'pesan',
+            contains('wajib https'),
+          ),
+        ),
+      );
+      expect(jumlahClient, 0);
+      expect(sub.read(), isFalse);
+    }
+
+    // Jalur langsung bacaAlamatServer() juga menolak sebelum membuat client.
+    var jumlahLangsung = 0;
+    final periksaLangsung = buatPemeriksaServer(
+      bacaAlamat: () => bacaAlamatServer().toString(),
+      buatClient: () {
+        jumlahLangsung++;
+        return _ClientPantau((_) async => _jawabanJson(200, {'status': 'ok'}));
+      },
+    );
+    await expectLater(periksaLangsung(), throwsFormatException);
+    expect(jumlahLangsung, 0);
   });
 }
