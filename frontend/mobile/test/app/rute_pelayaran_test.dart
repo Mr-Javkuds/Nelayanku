@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,8 +6,10 @@ import 'package:nelayanku/app/aplikasi.dart';
 import 'package:nelayanku/app/peran.dart';
 import 'package:nelayanku/app/rute.dart';
 import 'package:nelayanku/app/sesi_provider.dart';
+import 'package:nelayanku/data/database_lokal.dart';
 import 'package:nelayanku/data/database_provider.dart';
 import 'package:nelayanku/data/sesi.dart';
+import 'package:nelayanku/fitur/hasil/hasil.dart';
 import 'package:nelayanku/fitur/pelayaran/dialog_mulai_berlayar.dart';
 import 'package:ui_kit/ui_kit.dart';
 
@@ -207,6 +210,59 @@ void main() {
     await tester.pumpAndSettle();
     expect(wadah.read(ruterProvider).state.uri.path, ruteMasuk);
     expect(find.text('Informasi pelayaran'), findsNothing);
+    await tutupLayar(tester, wadah);
+  });
+
+  testWidgets('keluar saat formulir tangkapan terbuka', (tester) async {
+    /// Pelayaran Berlayar dan satu jenis ikan milik akun yang sedang masuk.
+    Future<DatabaseLokal> isiAkun(ProviderContainer wadah, String nomor) async {
+      final db = wadah.read(databaseLokalProvider);
+      await db
+          .into(db.pelayaran)
+          .insert(
+            PelayaranCompanion.insert(
+              idLokal: 'p$nomor',
+              idKapal: 'kapal-$nomor',
+              status: 'Berlayar',
+              tglRencanaBerangkat: '2026-01-05',
+              waktuBerangkat: Value(DateTime.utc(2026, 1, 5)),
+              estimasiPulang: DateTime.utc(2026, 6, 30),
+            ),
+          );
+      await wadah
+          .read(layananHasilProvider)
+          .tambahJenis(nama: 'Ikan akun $nomor');
+      return db;
+    }
+
+    final wadah = await buka(tester, Peran.nelayan, '/nelayan/beranda');
+    await isiAkun(wadah, '1');
+    await tekan(tester, find.text('Tangkapan'));
+    await pilih(tester, 'Pilih jenis ikan', 'Ikan akun 1');
+    await tester.enterText(kolom('Berat (kg)'), '400');
+    await tekan(tester, find.text('Catat tangkapan'));
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    // Formulir ubah terbuka di atas layar Tangkapan.
+    await tekan(tester, find.text('Ikan akun 1 400 kg'));
+    expect(judul('Ubah tangkapan'), findsOneWidget);
+    await tester.enterText(kolom('Berat (kg)'), '777');
+
+    wadah.read(sesiProvider.notifier).state = null;
+    wadah.read(peranProvider.notifier).ubah(null);
+    await tester.pumpAndSettle();
+    expect(wadah.read(ruterProvider).state.uri.path, ruteMasuk);
+    expect(judul('Ubah tangkapan'), findsNothing);
+
+    gantiAkun(wadah, '2');
+    wadah.read(peranProvider.notifier).ubah(Peran.nelayan);
+    final db = await isiAkun(wadah, '2');
+    await tester.pumpAndSettle();
+    await tekan(tester, find.text('Tangkapan'));
+    expect(find.text('Belum ada tangkapan.'), findsOneWidget);
+    expect(find.textContaining('Ikan akun 1'), findsNothing);
+    expect(find.text('777'), findsNothing);
+    expect(await db.select(db.tangkapan).get(), isEmpty);
     await tutupLayar(tester, wadah);
   });
 

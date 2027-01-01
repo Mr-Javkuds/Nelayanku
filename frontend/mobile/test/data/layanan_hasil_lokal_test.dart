@@ -153,6 +153,42 @@ void main() {
     },
   );
 
+  test('antrean ubah dan hapus tangkapan, dan jenis berketerangan', () async {
+    final id = await catatTangkapan(400);
+    final cakalang = await layanan.tambahJenis(
+      nama: 'Cakalang',
+      keterangan: ' Ikan kecil ',
+    );
+    await layanan.ubahTangkapan(id, tangkap(cakalang, 250));
+    await layanan.hapusTangkapan(id);
+
+    final antrean = await db.ambilAntreanMenunggu();
+    final [jenis, ubah, hapus] = antrean.skip(2).toList();
+    expect(
+      (jenis.entitas, jenis.operasi, jenis.idLokal),
+      (EntitasSinkron.jenisIkan, OperasiSinkron.buat, cakalang),
+    );
+    expect(jsonDecode(jenis.data!), {
+      'nama_ikan': 'Cakalang',
+      'keterangan': 'Ikan kecil',
+    });
+    expect(
+      (ubah.entitas, ubah.operasi, ubah.idLokal),
+      (EntitasSinkron.tangkapan, OperasiSinkron.ubah, id),
+    );
+    expect(jsonDecode(ubah.data!), {
+      'id_lokal_pelayaran': 'p1',
+      'id_lokal_jenis': cakalang,
+      'tanggal': kemarin.toIso8601String().substring(0, 10),
+      'lokasi_perairan': 'Laut Banda',
+      'berat_x100': 25000,
+    });
+    expect(
+      (hapus.entitas, hapus.operasi, hapus.idLokal, hapus.data),
+      (EntitasSinkron.tangkapan, OperasiSinkron.hapus, id, null),
+    );
+  });
+
   test(
     'SRS-F08 uji 4: tangkapan yang sudah terjual tidak bisa dikurangi',
     () async {
@@ -308,24 +344,32 @@ void main() {
     }
   });
 
-  test('catatan kapal lain tidak terbaca dan tidak bisa diubah', () async {
+  test('catatan kapal atau pelayaran lain tidak bisa diubah', () async {
     final idTangkapan = await catatTangkapan(400);
     final idPenjualan = await catatPenjualan(100);
     await tambahPelayaran('p2', 'k2');
     final lain = LayananHasilLokal(db, sesi(idKapal: 'k2'));
 
-    expect((await lain.muat()).tangkapan, isEmpty);
-    for (final aksi in [
-      () => lain.ubahTangkapan(idTangkapan, tangkap(tongkol, 500)),
-      () => lain.hapusTangkapan(idTangkapan),
-      () => lain.ubahPenjualan(
-        idPenjualan,
-        jual(tongkol, 1),
-        tanggalDikonfirmasi: false,
-      ),
-      () => lain.hapusPenjualan(idPenjualan),
-    ]) {
-      await pastikanDitolak(aksi, tidakAda);
+    // Kapal yang sama sudah berganti ke pelayaran p3.
+    await (db.update(db.pelayaran)..where((t) => t.idLokal.equals('p1'))).write(
+      const PelayaranCompanion(status: Value('Selesai')),
+    );
+    await tambahPelayaran('p3', 'k1');
+
+    for (final satu in [lain, layanan]) {
+      expect((await satu.muat()).tangkapan, isEmpty);
+      for (final aksi in [
+        () => satu.ubahTangkapan(idTangkapan, tangkap(tongkol, 500)),
+        () => satu.hapusTangkapan(idTangkapan),
+        () => satu.ubahPenjualan(
+          idPenjualan,
+          jual(tongkol, 1),
+          tanggalDikonfirmasi: false,
+        ),
+        () => satu.hapusPenjualan(idPenjualan),
+      ]) {
+        await pastikanDitolak(aksi, tidakAda);
+      }
     }
   });
 
@@ -334,6 +378,7 @@ void main() {
     for (final s in [sesi(peran: Peran.pengelola), sesi(idKapal: null)]) {
       final lain = LayananHasilLokal(db, s);
       for (final aksi in [
+        () => lain.muat(),
         () => lain.tambahJenis(nama: 'Cakalang'),
         () => lain.catatTangkapan(tangkap(tongkol, 1)),
         () => lain.hapusTangkapan(id),
