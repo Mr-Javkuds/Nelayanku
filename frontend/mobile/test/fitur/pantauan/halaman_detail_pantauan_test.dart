@@ -111,6 +111,23 @@ void main() {
     expect(find.text('Dicatat saat pelayaran dibuka.'), findsOneWidget);
   });
 
+  testWidgets('ikon tangkapan berwarna menurut jenis ikannya', (tester) async {
+    await buka(tester);
+    await bukaTab(tester, TabPantauan.tangkapan);
+
+    Color? warnaIkon(String judul) => tester
+        .widget<Icon>(
+          find.descendant(
+            of: find.widgetWithText(BarisDaftar, judul),
+            matching: find.byIcon(Ikon.setMeal),
+          ),
+        )
+        .color;
+
+    expect(warnaIkon('Tongkol 400 kg'), Warna.tertiary);
+    expect(warnaIkon('Cakalang 650 kg'), Warna.primary);
+  });
+
   testWidgets('isi tab yang kontraknya masih usulan', (tester) async {
     await buka(tester);
 
