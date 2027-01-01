@@ -250,4 +250,55 @@ void main() {
     expect(terlewat.keadaan, KeadaanBeranda.estimasiTerlewat);
     expect(terlewat.selisihHari, -3);
   });
+
+  test(
+    'selisihHari mengikuti tanggal lokal saat lintas tengah malam UTC',
+    () async {
+      int harapan(DateTime est, DateTime waktu) {
+        final e = est.toLocal();
+        final w = waktu.toLocal();
+        return DateTime.utc(
+          e.year,
+          e.month,
+          e.day,
+        ).difference(DateTime.utc(w.year, w.month, w.day)).inDays;
+      }
+
+      // Di WIB (UTC+7): 10 Jan 18:00Z = 11 Jan 01:00; 10 Jan 10:00Z = 10 Jan 17:00.
+      final estDepan = DateTime.utc(2027, 1, 10, 18);
+      final kiniDepan = DateTime.utc(2027, 1, 10, 10);
+      await isiPelayaran(
+        id: 'p-malam',
+        idKapal: 'k-1',
+        status: 'Berlayar',
+        estimasi: estDepan,
+      );
+      final depan = await bacaBerandaNelayan(
+        db,
+        sesi: _sesi(),
+        sekarang: kiniDepan,
+      );
+      expect(depan.keadaan, KeadaanBeranda.berlayar);
+      expect(depan.selisihHari, harapan(estDepan, kiniDepan));
+      if (DateTime.now().timeZoneOffset == const Duration(hours: 7)) {
+        expect(depan.selisihHari, 1);
+      }
+
+      // Kasus negatif/terlewat: di WIB, estimasi 10 Jan 17:00 vs kini 11 Jan 01:00.
+      final estLewat = DateTime.utc(2027, 1, 10, 10);
+      final kiniLewat = DateTime.utc(2027, 1, 10, 18);
+      await (db.update(db.pelayaran)..where((t) => t.idLokal.equals('p-malam')))
+          .write(PelayaranCompanion(estimasiPulang: Value(estLewat)));
+      final lewat = await bacaBerandaNelayan(
+        db,
+        sesi: _sesi(),
+        sekarang: kiniLewat,
+      );
+      expect(lewat.keadaan, KeadaanBeranda.estimasiTerlewat);
+      expect(lewat.selisihHari, harapan(estLewat, kiniLewat));
+      if (DateTime.now().timeZoneOffset == const Duration(hours: 7)) {
+        expect(lewat.selisihHari, -1);
+      }
+    },
+  );
 }

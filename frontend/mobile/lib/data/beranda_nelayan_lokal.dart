@@ -89,9 +89,10 @@ Future<DataBerandaNelayan> bacaBerandaNelayan(
       ? KeadaanBeranda.estimasiTerlewat
       : KeadaanBeranda.berlayar;
 
-  final hariKini = DateTime.utc(kini.year, kini.month, kini.day);
-  final est = pelayaran.estimasiPulang.toUtc();
-  final hariEst = DateTime.utc(est.year, est.month, est.day);
+  final kiniLokal = kini.toLocal();
+  final hariKini = DateTime.utc(kiniLokal.year, kiniLokal.month, kiniLokal.day);
+  final estLokal = pelayaran.estimasiPulang.toLocal();
+  final hariEst = DateTime.utc(estLokal.year, estLokal.month, estLokal.day);
   final selisihHari = hariEst.difference(hariKini).inDays;
 
   var belumSiap = 0;
