@@ -11,24 +11,33 @@ CREATE TABLE jenis_ikan (
     keterangan      text,
     waktu_perubahan timestamptz NOT NULL,
     dihapus_pada    timestamptz,
-    nomor_ubah      bigint NOT NULL
+    nomor_ubah      bigint NOT NULL,
+    CONSTRAINT jenis_ikan_id_kapal_unik UNIQUE (id_jenis, id_kapal)
 );
 
--- Nama unik per kapal tanpa membedakan huruf besar. Nama yang sudah dihapus boleh dipakai lagi.
+-- Nama unik per kapal tanpa membedakan huruf besar.
+-- Nama yang sudah dihapus boleh dipakai lagi.
 CREATE UNIQUE INDEX jenis_ikan_nama_unik_idx ON jenis_ikan (id_kapal, lower(nama_ikan))
     WHERE dihapus_pada IS NULL;
 
 CREATE TABLE hasil_tangkapan (
     id_tangkapan    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     id_lokal        uuid NOT NULL UNIQUE,
-    id_pelayaran    uuid NOT NULL REFERENCES pelayaran (id_pelayaran),
-    id_jenis        uuid NOT NULL REFERENCES jenis_ikan (id_jenis),
+    id_pelayaran    uuid NOT NULL,
+    id_jenis        uuid NOT NULL,
+    id_kapal        uuid NOT NULL,
     tanggal         date NOT NULL,
     lokasi_perairan text,
     berat_x100      bigint NOT NULL CHECK (berat_x100 > 0),
     waktu_perubahan timestamptz NOT NULL,
     dihapus_pada    timestamptz,
-    nomor_ubah      bigint NOT NULL
+    nomor_ubah      bigint NOT NULL,
+    CONSTRAINT hasil_tangkapan_pelayaran_kapal_fk
+        FOREIGN KEY (id_pelayaran, id_kapal)
+        REFERENCES pelayaran (id_pelayaran, id_kapal),
+    CONSTRAINT hasil_tangkapan_jenis_kapal_fk
+        FOREIGN KEY (id_jenis, id_kapal)
+        REFERENCES jenis_ikan (id_jenis, id_kapal)
 );
 
 CREATE INDEX hasil_tangkapan_stok_idx ON hasil_tangkapan (id_pelayaran, id_jenis);
@@ -37,8 +46,9 @@ CREATE INDEX hasil_tangkapan_jenis_idx ON hasil_tangkapan (id_jenis);
 CREATE TABLE penjualan (
     id_penjualan    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     id_lokal        uuid NOT NULL UNIQUE,
-    id_pelayaran    uuid NOT NULL REFERENCES pelayaran (id_pelayaran),
-    id_jenis        uuid NOT NULL REFERENCES jenis_ikan (id_jenis),
+    id_pelayaran    uuid NOT NULL,
+    id_jenis        uuid NOT NULL,
+    id_kapal        uuid NOT NULL,
     id_persinggahan uuid,
     tanggal         date NOT NULL,
     lokasi          text NOT NULL CHECK (btrim(lokasi) <> ''),
@@ -49,8 +59,15 @@ CREATE TABLE penjualan (
     waktu_perubahan timestamptz NOT NULL,
     dihapus_pada    timestamptz,
     nomor_ubah      bigint NOT NULL,
-    CONSTRAINT penjualan_persinggahan_fk FOREIGN KEY (id_persinggahan, id_pelayaran)
-        REFERENCES persinggahan (id_persinggahan, id_pelayaran)
+    CONSTRAINT penjualan_persinggahan_fk
+        FOREIGN KEY (id_persinggahan, id_pelayaran)
+        REFERENCES persinggahan (id_persinggahan, id_pelayaran),
+    CONSTRAINT penjualan_pelayaran_kapal_fk
+        FOREIGN KEY (id_pelayaran, id_kapal)
+        REFERENCES pelayaran (id_pelayaran, id_kapal),
+    CONSTRAINT penjualan_jenis_kapal_fk
+        FOREIGN KEY (id_jenis, id_kapal)
+        REFERENCES jenis_ikan (id_jenis, id_kapal)
 );
 
 CREATE INDEX penjualan_stok_idx ON penjualan (id_pelayaran, id_jenis);

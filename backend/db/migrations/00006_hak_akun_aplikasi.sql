@@ -1,6 +1,8 @@
 -- Hak akun aplikasi (SEC-4). Akun aplikasi bukan pemilik skema dan tidak bisa mengubah tabel.
 -- Tabel baru di migrasi berikutnya memberi haknya sendiri.
--- Peran ini tidak bisa login. Akun login di DATABASE_URL dijadikan anggotanya saat server disiapkan:
+-- Peran ini tidak bisa login.
+-- Akun login Neon dibuat melalui SQL, bukan melalui Neon Console.
+-- Akun login di DATABASE_URL dijadikan anggotanya saat server disiapkan:
 --   GRANT nelayanku_aplikasi TO <akun login>;
 
 -- +goose Up
