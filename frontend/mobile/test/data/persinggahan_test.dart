@@ -408,6 +408,29 @@ void main() {
     expect(await db.select(db.penjualan).get(), hasLength(1));
   });
 
+  test('buangDataDitolak tidak membuang penjualan yang sudah dilepas dari persinggahan', () async {
+    await isiPelayaran(status: 'Berlayar');
+    await catat(id: 's-1');
+    final opSinggah = (await db.ambilAntreanMenunggu()).single.idOperasi;
+    await isiPenjualan(id: 'pj-1', idPersinggahan: null);
+    await db.tambahAntreanSinkron(
+      idOperasi: 'op-jual',
+      entitas: EntitasSinkron.penjualan,
+      operasi: OperasiSinkron.buat,
+      idLokal: 'pj-1',
+      waktuPerubahan: _kini,
+      data: '{"id_lokal_persinggahan":"s-1"}',
+    );
+    await db.terapkanHasilSync([HasilSinkronOperasi.ditolak(opSinggah)]);
+    await (db.update(db.pelayaran)..where((t) => t.idLokal.equals('p-1')))
+        .write(const PelayaranCompanion(status: Value('Selesai')));
+
+    expect(await db.buangDataDitolak(opSinggah, sesi: _sesi()), isTrue);
+    expect(await db.select(db.persinggahan).get(), isEmpty);
+    expect((await db.select(db.penjualan).getSingle()).idLokal, 'pj-1');
+    expect((await db.ambilAntreanMenunggu()).single.idOperasi, 'op-jual');
+  });
+
   test(
     'batalkanHapus penjualan ditolak bila persinggahan sudah dihapus',
     () async {

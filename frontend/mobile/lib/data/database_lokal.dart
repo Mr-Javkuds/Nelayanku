@@ -713,9 +713,10 @@ class DatabaseLokal extends _$DatabaseLokal {
           );
     }
 
-    final dibuang = calon.where(merujukInduk).toList();
+    final List<ItemAntreanSinkron> dibuang;
     if (ditolak.entitas == EntitasSinkron.persinggahan) {
-      final idDibuang = {for (final b in dibuang) b.idLokal};
+      // Turunan ditentukan dari tabel penjualan aktif sekarang, bukan payload
+      // antrean lama yang bisa basi setelah penjualan diubah.
       final pemakai =
           await (select(penjualan)..where(
                 (t) =>
@@ -723,6 +724,16 @@ class DatabaseLokal extends _$DatabaseLokal {
                     t.dihapusPada.isNull(),
               ))
               .get();
+      final idPemakai = {for (final p in pemakai) p.idLokal};
+      // Hanya penjualan yang operasi buatnya sudah ditolak yang ikut dibuang.
+      final penjualanDitolak = [
+        for (final b in calon)
+          if (b.entitas == EntitasSinkron.penjualan &&
+              b.status == StatusSinkron.ditolak &&
+              idPemakai.contains(b.idLokal))
+            b,
+      ];
+      final idDibuang = {for (final b in penjualanDitolak) b.idLokal};
       if (pemakai.any((p) => !idDibuang.contains(p.idLokal))) {
         final singgah = await (select(
           persinggahan,
@@ -731,6 +742,13 @@ class DatabaseLokal extends _$DatabaseLokal {
           '${singgah.lokasi} sudah dipakai dan tidak bisa dihapus.',
         );
       }
+      dibuang = [
+        for (final b in calon)
+          if (b.idLokal == ditolak.idLokal) b,
+        ...penjualanDitolak,
+      ];
+    } else {
+      dibuang = calon.where(merujukInduk).toList();
     }
     for (final buat in dibuang) {
       if (buat.entitas == EntitasSinkron.pembelian) {

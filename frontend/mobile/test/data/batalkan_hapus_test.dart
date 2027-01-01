@@ -381,6 +381,11 @@ void main() {
         waktuPerubahan: DateTime.utc(2026, 12, 21),
       );
       await (db.update(
+        db.penjualan,
+      )..where((t) => t.idLokal.equals(antrean.last.idLokal))).write(
+        const PenjualanCompanion(idLokalPersinggahan: Value('id-singgah')),
+      );
+      await (db.update(
         db.antreanSinkron,
       )..where((t) => t.idOperasi.equals(antrean.last.idOperasi))).write(
         const AntreanSinkronCompanion(

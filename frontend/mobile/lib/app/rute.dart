@@ -236,15 +236,26 @@ String? ruteUbah(ItemAntreanSinkron item) {
     EntitasSinkron.checklist =>
       '/nelayan/pelayaran/'
           '${(jsonDecode(item.data!) as Map)['id_lokal_pelayaran']}/checklist',
-    EntitasSinkron.persinggahan => Uri(
-      path:
-          '/nelayan/pelayaran/'
-          '${(jsonDecode(item.data!) as Map)['id_lokal_pelayaran']}/'
-          'persinggahan',
-      queryParameters: {'ubah': item.idLokal},
-    ).toString(),
+    EntitasSinkron.persinggahan => switch (_idPelayaranDariData(item.data)) {
+      null => null,
+      final id => Uri(
+        path: '/nelayan/pelayaran/$id/persinggahan',
+        queryParameters: {'ubah': item.idLokal},
+      ).toString(),
+    },
     EntitasSinkron.pelayaran || EntitasSinkron.estimasi => null,
   };
+}
+
+String? _idPelayaranDariData(String? data) {
+  if (data == null) return null;
+  try {
+    final isi = jsonDecode(data);
+    final id = isi is Map ? isi['id_lokal_pelayaran'] : null;
+    return id is String && id.trim().isNotEmpty ? id : null;
+  } on FormatException {
+    return null;
+  }
 }
 
 /// Kembali ke layar sebelumnya. [asal] hanya dipakai bila alamatnya dibuka
