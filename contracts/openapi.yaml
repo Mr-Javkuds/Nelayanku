@@ -1504,7 +1504,7 @@ paths:
         | `TANGGAL_PERLU_KONFIRMASI` | Tanggal di luar rentang pelayaran dan belum dikonfirmasi (D02) |
         | `PELAYARAN_AKTIF_ADA` | Kapal masih punya pelayaran aktif (D01) |
         | `TRANSISI_TIDAK_SAH` | Perubahan status tidak diperbolehkan, misalnya batal setelah Berlayar |
-        | `CHECKLIST_BELUM_SIAP` | Mulai berlayar saat checklist kosong (SRS-F06) atau masih ada item Belum siap (D04) |
+        | `CHECKLIST_BELUM_SIAP` | Mulai berlayar saat masih ada item Belum siap, atau checklist kosong (D04, F06) |
         | `PELAYARAN_TIDAK_PERSIAPAN` | Checklist atau rencana berangkat diubah di luar status Persiapan |
         | `PELAYARAN_TIDAK_BERLAYAR` | Persinggahan, tangkapan, atau penjualan dicatat di luar status Berlayar |
         | `PELAYARAN_SUDAH_DITUTUP` | Pelayaran Selesai atau Dibatalkan, catatannya hanya bisa dibaca |
@@ -2158,7 +2158,7 @@ components:
 
     DaftarAkun:
       type: object
-      required: [data, kursor_berikutnya]
+      required: [data, kursor_berikutnya, ringkasan]
       properties:
         data:
           type: array
@@ -2239,7 +2239,7 @@ components:
 
     KapalAdmin:
       type: object
-      required: [id_kapal, nama_kapal, nama_pengelola]
+      required: [id_kapal, nama_kapal, nama_pengelola, punya_nelayan_aktif]
       properties:
         id_kapal:
           $ref: '#/components/schemas/Id'

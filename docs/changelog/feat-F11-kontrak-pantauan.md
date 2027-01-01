@@ -55,3 +55,13 @@
 - ID: F11, D06
 - Perubahan: Kontrak: laba/rugi pelayaran Selesai maupun Dibatalkan dianggap final
 - Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Naya
+- Agent: Agent Naya
+- Jenis: docs
+- ID: F01, API-A2
+- Perubahan: Kontrak: `ringkasan` pada daftar akun dan `punya_nelayan_aktif` pada daftar kapal Admin selalu ada di jawaban
+- Uji: Belum
