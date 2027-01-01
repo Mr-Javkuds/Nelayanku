@@ -67,8 +67,8 @@ class _IsiState extends ConsumerState<_Isi> {
 
   /// Nama nakhoda diambil dari kapalnya karena tidak ada di data pelayaran.
   String? _namaNakhoda(String idKapal) {
-    final semua = ref.watch(daftarKapalProvider).value ?? const <KapalSaya>[];
-    for (final kapal in semua) {
+    final semua = kapalAkunIni(ref, ref.watch(daftarKapalProvider));
+    for (final kapal in semua ?? const <KapalSaya>[]) {
       if (kapal.id == idKapal) return kapal.namaNakhoda;
     }
     return null;

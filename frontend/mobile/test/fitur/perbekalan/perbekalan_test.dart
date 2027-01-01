@@ -75,7 +75,7 @@ void main() {
 
     await expectLater(
       layanan.hapusPembelian(id),
-      ditolak('Stok Solar tinggal 30. Sesuaikan stok lebih dulu.'),
+      ditolak('Stok Solar tinggal 30 liter. Sesuaikan stok lebih dulu.'),
     );
     expect(await stok(layanan), 3000);
     expect((await layanan.muat()).pembelian, hasLength(1));

@@ -221,4 +221,26 @@ void main() {
     expect((buat['data'] as Map)['lokasi'], 'Pelabuhan Baru');
     await tutupLayar(tester, wadah);
   });
+
+  test('ruteUbah persinggahan aman saat data null, rusak, atau tanpa id', () {
+    ItemAntreanSinkron buatItem(String? data) => ItemAntreanSinkron(
+      nomorUrut: 1,
+      idOperasi: 'op-1',
+      entitas: EntitasSinkron.persinggahan,
+      operasi: OperasiSinkron.buat,
+      idLokal: 's-1',
+      data: data,
+      waktuPerubahan: DateTime.utc(2027),
+      status: StatusSinkron.ditolak,
+    );
+
+    expect(ruteUbah(buatItem(null)), isNull);
+    expect(ruteUbah(buatItem('{rusak')), isNull);
+    expect(ruteUbah(buatItem('{"id_lokal_pelayaran":""}')), isNull);
+    expect(ruteUbah(buatItem('{}')), isNull);
+    expect(
+      ruteUbah(buatItem('{"id_lokal_pelayaran":"p1"}')),
+      '/nelayan/pelayaran/p1/persinggahan?ubah=s-1',
+    );
+  });
 }

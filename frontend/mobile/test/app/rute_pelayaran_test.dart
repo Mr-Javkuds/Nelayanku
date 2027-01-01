@@ -179,7 +179,7 @@ void main() {
   });
 
   testWidgets('belum masuk diarahkan ke layar Masuk', (tester) async {
-    for (final alamat in ['', '/buka', '/p1', '/p1/checklist']) {
+    for (final alamat in ['', '/buka', '/p1', '/p1/checklist', '/p1/tutup']) {
       final wadah = await buka(tester, null, '/nelayan/pelayaran$alamat');
       expect(
         wadah.read(ruterProvider).state.uri.path,

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nelayanku/app/koneksi_provider.dart' show cekKoneksiProvider;
 import 'package:nelayanku/app/sesi_provider.dart';
 import 'package:nelayanku/data/sesi.dart';
 import 'package:nelayanku/fitur/beranda_pengelola/beranda_pengelola.dart';
@@ -357,6 +358,75 @@ void main() {
     await tungguMuat(tester);
     expect(find.text('Pelayaran PLY-2026-014'), findsNothing);
     expect(find.text('Gagal memuat beranda.'), findsOneWidget);
+  });
+
+  testWidgets('banner koneksi dicek ulang lewat Coba lagi dan saat resume', (
+    tester,
+  ) async {
+    const pesanOffline =
+        'Tidak ada koneksi. Menampilkan data terakhir yang tersimpan.';
+    var online = false;
+    var jumlahCek = 0;
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sesiProvider.overrideWith(_SesiUbah.new),
+          layananKapalProvider.overrideWithValue(LayananKapalPalsu()),
+          layananPantauanProvider.overrideWithValue(LayananPantauanPalsu()),
+          layananPantauanUsulanProvider.overrideWithValue(LayananUsulanPalsu()),
+          sekarangProvider.overrideWithValue(() => sekarang),
+          cekKoneksiProvider.overrideWithValue(() async {
+            jumlahCek++;
+            return online;
+          }),
+        ],
+        child: MaterialApp(
+          theme: temaTerang(),
+          home: HalamanBerandaPengelola(
+            onPilihTab: (_) {},
+            onIsiProfilKapal: () {},
+            onBukaPelayaran: (_) {},
+            onPerbaruiEstimasi: (_) {},
+            onBukaKeterlambatan: (_) {},
+            onBukaAkun: () {},
+            onBukaTentang: () {},
+          ),
+        ),
+      ),
+    );
+    await tungguMuat(tester);
+    expect(jumlahCek, 1);
+    expect(find.text(pesanOffline), findsOneWidget);
+
+    // Server masih mati saat "Coba lagi" ditekan: banner tetap tampil.
+    await tekan(tester, find.text('Coba lagi'));
+    expect(jumlahCek, 2);
+    expect(find.text(pesanOffline), findsOneWidget);
+
+    // Server pulih saat "Coba lagi" ditekan: banner hilang.
+    online = true;
+    await tekan(tester, find.text('Coba lagi'));
+    expect(jumlahCek, 3);
+    expect(find.text(pesanOffline), findsNothing);
+
+    // Aplikasi dibuka kembali (resume) saat server mati lagi: banner muncul.
+    online = false;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tungguMuat(tester);
+    expect(jumlahCek, 4);
+    expect(find.text(pesanOffline), findsOneWidget);
+
+    // Aplikasi dibuka kembali saat server pulih: banner hilang.
+    online = true;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tungguMuat(tester);
+    expect(jumlahCek, 5);
+    expect(find.text(pesanOffline), findsNothing);
   });
 }
 

@@ -178,7 +178,7 @@ class _HalamanTutupPelayaranState extends ConsumerState<HalamanTutupPelayaran> {
     final salah = periksaUbahStatus(
       dari: StatusPelayaran.berlayar,
       ke: StatusPelayaran.selesai,
-      totalItem: 1,
+      totalItem: 0,
       itemBelumSiap: 0,
       sekarang: DateTime.now().toUtc(),
       waktuBerangkat: waktuBerangkat,
@@ -292,8 +292,8 @@ class _DialogTutupState extends ConsumerState<_DialogTutup>
         judul: widget.judul,
         isi: widget.jumlahDitolak == 0
             ? 'Setelah ditutup, data pelayaran tidak dapat diubah.'
-            : '${widget.jumlahDitolak} data pelayaran ini ditolak server dan '
-                  'tidak bisa diperbaiki lagi setelah pelayaran ditutup. '
+            : '${widget.jumlahDitolak} data pelayaran ini ditolak server. '
+                  'Setelah pelayaran ditutup, data itu tidak dapat diubah. '
                   'Perbaiki dulu di tab Sinkron, atau tetap tutup.',
         labelSetuju: 'Tutup pelayaran',
         onSetuju: menyimpan ? null : _simpan,

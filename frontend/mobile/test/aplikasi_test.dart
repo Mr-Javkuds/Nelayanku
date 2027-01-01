@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:nelayanku/app/aplikasi.dart';
 import 'package:nelayanku/app/koneksi_provider.dart';
 import 'package:nelayanku/app/peran.dart';
@@ -70,8 +72,14 @@ void main() {
     );
     (wadah.read(sesiProvider.notifier) as _SesiAplikasi).atur(peran);
     await tester.pumpAndSettle();
+    // Tanpa animasi transisi tab, beri satu putaran lagi agar Future berantai
+    // (daftar kapal lalu beranda pengelola) dengan jeda 0 selesai.
+    await tester.pump();
+    await tester.pumpAndSettle();
     if (alamat != null) {
       wadah.read(ruterProvider).go(alamat);
+      await tester.pumpAndSettle();
+      await tester.pump();
       await tester.pumpAndSettle();
     }
     return wadah;
@@ -201,6 +209,8 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        await tester.pump();
+        await tester.pumpAndSettle();
 
         expect(alamatSekarang(wadah), '/${peran.name}/${alamatTab[i]}');
         expect(menu().aktif, i);
@@ -208,6 +218,23 @@ void main() {
       }
     });
   }
+
+  testWidgets('pindah tab menu bawah tidak memakai animasi geser', (
+    tester,
+  ) async {
+    await buka(tester, peran: Peran.nelayan);
+
+    for (final label in ['Pelayaran', 'Tangkapan', 'Catatan', 'Sinkron']) {
+      await tester.tap(
+        find.descendant(of: find.byType(MenuBawah), matching: find.text(label)),
+      );
+      await tester.pump();
+
+      final halaman = ModalRoute.of(tester.element(find.byType(MenuBawah)))
+          ?.settings;
+      expect(halaman, isA<NoTransitionPage<void>>());
+    }
+  });
 
   for (final peran in [null, ...Peran.values]) {
     testWidgets('alamat tidak dikenal (peran: ${peran?.name}) tidak crash', (

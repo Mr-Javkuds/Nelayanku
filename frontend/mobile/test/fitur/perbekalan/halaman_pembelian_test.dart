@@ -254,7 +254,7 @@ void main() {
     await tekan(tester, find.text('Hapus'));
 
     expect(
-      find.text('Stok Es balok tinggal 10. Sesuaikan stok lebih dulu.'),
+      find.text('Stok Es balok tinggal 10 balok. Sesuaikan stok lebih dulu.'),
       findsOneWidget,
     );
     expect(terbuka.value, isTrue);

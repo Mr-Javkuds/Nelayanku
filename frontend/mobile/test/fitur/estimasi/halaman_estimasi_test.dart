@@ -1,8 +1,10 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nelayanku/fitur/estimasi/estimasi.dart';
 import 'package:nelayanku/fitur/estimasi/halaman_estimasi.dart';
 import 'package:nelayanku/fitur/estimasi/layanan_estimasi_tiruan.dart';
+import 'package:nelayanku/fitur/keterlambatan/keterlambatan.dart';
 import 'package:nelayanku/fitur/pantauan/pantauan.dart';
 import 'package:ui_kit/ui_kit.dart';
 
@@ -124,13 +126,30 @@ void main() {
       find.text('Estimasi pulang saat ini · terlambat 36 hari'),
       findsOneWidget,
     );
+    // Meniru daftar dan detail kasus yang masih terbuka di bawah layar ini.
+    final wadah = ProviderScope.containerOf(
+      tester.element(find.byType(HalamanEstimasi)),
+    );
+    var daftar = 0;
+    var detail = 0;
+    wadah
+      ..listen(daftarKasusProvider(true), (_, hasil) {
+        if (!hasil.isLoading) daftar++;
+      })
+      ..listen(detailKasusProvider('kasus'), (_, hasil) {
+        if (!hasil.isLoading) detail++;
+      });
+    await tungguMuat(tester);
+    daftar = detail = 0;
 
     await isi(tester);
+    expect((daftar, detail), (0, 0));
     await simpan(tester);
     expect(
       find.text('Estimasi diperbarui. Hitungan keterlambatan direset.'),
       findsOneWidget,
     );
+    expect((daftar, detail), (1, 1));
   });
 
   testWidgets('gagal karena koneksi: isian tidak hilang', (tester) async {
