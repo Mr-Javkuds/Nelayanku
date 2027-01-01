@@ -41,6 +41,7 @@ class KeadaanPengirim {
     this.mengirim = false,
     this.serverTerjangkau,
     this.perluLogin = false,
+    this.kirimanGagal = false,
     this.terakhirSinkron,
   });
 
@@ -52,6 +53,10 @@ class KeadaanPengirim {
   /// Server menjawab 401. Pengiriman dijeda sampai login ulang.
   final bool perluLogin;
 
+  /// Server terjangkau, tetapi kiriman terakhir gagal (mis. 400, 403, atau
+  /// jawaban tidak sah). Tetap dicoba lagi tiap 30 detik.
+  final bool kirimanGagal;
+
   /// Waktu UTC terakhir kali server menjawab kiriman data.
   final DateTime? terakhirSinkron;
 
@@ -59,11 +64,13 @@ class KeadaanPengirim {
     bool? mengirim,
     bool? serverTerjangkau,
     bool? perluLogin,
+    bool? kirimanGagal,
     DateTime? terakhirSinkron,
   }) => KeadaanPengirim(
     mengirim: mengirim ?? this.mengirim,
     serverTerjangkau: serverTerjangkau ?? this.serverTerjangkau,
     perluLogin: perluLogin ?? this.perluLogin,
+    kirimanGagal: kirimanGagal ?? this.kirimanGagal,
     terakhirSinkron: terakhirSinkron ?? this.terakhirSinkron,
   );
 }
@@ -99,10 +106,13 @@ class PengirimAntrean extends Notifier<KeadaanPengirim> {
     final siklus = AppLifecycleListener(onResume: sinkronkan);
 
     // Pemicu 3: tiap 30 detik selama aplikasi terbuka dan antrean berisi.
+    // Saat server tidak terjangkau tetap dicek walau antrean kosong, supaya
+    // tombol "Sinkron sekarang" aktif lagi setelah tersambung.
     final pewaktu = Timer.periodic(jedaCobaLagi, (_) {
       final diLatar =
           WidgetsBinding.instance.lifecycleState == AppLifecycleState.paused;
-      if (menunggu > 0 && !diLatar) sinkronkan();
+      final perlu = menunggu > 0 || state.serverTerjangkau == false;
+      if (perlu && !diLatar) sinkronkan();
     });
 
     ref.onDispose(() {
@@ -188,6 +198,8 @@ class PengirimAntrean extends Notifier<KeadaanPengirim> {
     } else if (galat is api.GalatKomunikasi &&
         galat.jenis != api.JenisGalatKomunikasi.jawabanTidakSah) {
       state = state.salin(serverTerjangkau: false);
+    } else {
+      state = state.salin(kirimanGagal: true);
     }
   }
 
@@ -232,7 +244,7 @@ class PengirimAntrean extends Notifier<KeadaanPengirim> {
   Future<void> _simpanTerakhirSinkron(Sesi sesi) async {
     if (!_masihAktif(sesi)) return;
     final waktu = DateTime.now().toUtc();
-    state = state.salin(terakhirSinkron: waktu);
+    state = state.salin(terakhirSinkron: waktu, kirimanGagal: false);
     try {
       await _penyimpanan.write(
         key: _kunci(sesi),

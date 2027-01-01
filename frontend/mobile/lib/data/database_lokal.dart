@@ -167,6 +167,27 @@ class DatabaseLokal extends _$DatabaseLokal {
         .watchSingle();
   }
 
+  /// Memantau jumlah data yang belum terkirim per jenis (NEL-16). Turunan yang
+  /// tertahan (`INDUK_DITOLAK`) ikut dihitung, karena belum ada di server.
+  Stream<Map<EntitasSinkron, int>> pantauBelumTerkirim() {
+    final entitas = antreanSinkron.entitas;
+    final jumlah = antreanSinkron.idLokal.count(distinct: true);
+    return (selectOnly(antreanSinkron)
+          ..addColumns([entitas, jumlah])
+          ..where(
+            antreanSinkron.status.equalsValue(StatusSinkron.menunggu) |
+                antreanSinkron.kodePenolakan.equals(_kodeIndukDitolak),
+          )
+          ..groupBy([entitas]))
+        .watch()
+        .map(
+          (baris) => {
+            for (final b in baris)
+              b.readWithConverter(entitas)!: b.read(jumlah)!,
+          },
+        );
+  }
+
   /// Mengubah status satu operasi berdasarkan `id_operasi`, termasuk menyimpan
   /// kode dan pesan penolakan bila ditolak server.
   Future<int> ubahStatusAntrean({

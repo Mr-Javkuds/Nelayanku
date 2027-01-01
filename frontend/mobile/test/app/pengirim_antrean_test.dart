@@ -83,6 +83,11 @@ const _putus = api.GalatKomunikasi(
   pesan: 'putus',
 );
 
+const _tidakSah = api.GalatKomunikasi(
+  jenis: api.JenisGalatKomunikasi.jawabanTidakSah,
+  pesan: 'tidak sah',
+);
+
 api.GalatServer _galatServer(int status) =>
     api.GalatServer(status: status, kode: 'X', pesan: 'x');
 
@@ -191,8 +196,29 @@ void main() {
     wadah.dispose();
   });
 
-  for (final galat in [_putus, _galatServer(500)]) {
-    test('uji 6: ${galat.runtimeType} di tengah kirim, tidak ada data hilang '
+  testWidgets('antrean kosong: sambungan dicek lagi sampai server terjangkau', (
+    tester,
+  ) async {
+    klien.terjangkau = false;
+    sesi().masukSebagai('a');
+    await sinkronkan();
+    expect(keadaan().serverTerjangkau, isFalse);
+
+    klien.terjangkau = true;
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+    expect(keadaan().serverTerjangkau, isTrue);
+    expect(klien.kiriman, isEmpty);
+    wadah.dispose();
+  });
+
+  for (final (nama, galat) in [
+    ('putus', _putus),
+    ('jawaban tidak sah', _tidakSah),
+    ('400', _galatServer(400)),
+    ('500', _galatServer(500)),
+  ]) {
+    test('uji 6: $nama di tengah kirim, tidak ada data hilang '
         'dan id_operasi tetap sama', () async {
       klien.gangguan = () async => throw galat;
       sesi().masukSebagai('a');
@@ -201,12 +227,14 @@ void main() {
       expect(klien.kiriman, hasLength(1));
       expect(await sisa(), 1);
       expect(keadaan().perluLogin, isFalse);
-      expect(keadaan().serverTerjangkau, galat is api.GalatServer);
+      expect(keadaan().serverTerjangkau, galat != _putus);
+      expect(keadaan().kirimanGagal, galat != _putus);
 
       klien.gangguan = null;
       await sinkronkan();
       expect(klien.idKiriman(1), klien.idKiriman(0));
       expect(await sisa(), 0);
+      expect(keadaan().kirimanGagal, isFalse);
     });
   }
 
@@ -302,6 +330,7 @@ void main() {
     expect(klien.kiriman, hasLength(1));
     expect(await db().ambilAntreanMenunggu(), sebelum);
     expect(keadaan().perluLogin, isFalse);
+    expect(keadaan().kirimanGagal, isTrue);
 
     klien.gangguan = null;
     await sinkronkan();

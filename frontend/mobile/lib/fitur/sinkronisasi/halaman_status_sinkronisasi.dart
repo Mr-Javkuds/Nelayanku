@@ -1,0 +1,168 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ui_kit/ui_kit.dart';
+
+import '../../app/pengirim_antrean.dart';
+import '../../app/sesi_provider.dart';
+import '../../data/database_lokal.dart';
+import '../../data/database_provider.dart';
+import '../../data/tabel_antrean_sinkron.dart';
+import '../catatan/kerangka_catatan.dart';
+import '../nelayan/halaman_nelayan.dart';
+
+/// Data yang belum sampai ke server.
+typedef IsiSinkron = ({
+  Map<EntitasSinkron, int> belumTerkirim,
+  List<ItemAntreanSinkron> perluDiperbaiki,
+});
+
+/// Dibaca ulang setiap kali antrean berubah atau akun berganti.
+final isiSinkronProvider = StreamProvider.autoDispose<IsiSinkron>((ref) {
+  final idPengguna = ref.watch(sesiProvider.select((s) => s?.idPengguna));
+  // Baru saja keluar: tidak ada yang ditampilkan sampai pindah ke Masuk.
+  if (idPengguna == null) return const Stream.empty();
+  final db = ref.watch(databaseLokalProvider);
+  return db.pantauBelumTerkirim().asyncMap(
+    (belumTerkirim) async => (
+      belumTerkirim: belumTerkirim,
+      perluDiperbaiki: await db.ambilAntreanDitolak(),
+    ),
+  );
+}, retry: (_, _) => null);
+
+/// Status Sinkronisasi (NEL-16).
+class HalamanStatusSinkronisasi extends ConsumerWidget {
+  const HalamanStatusSinkronisasi({super.key, required this.onPilihTab});
+
+  final ValueChanged<int> onPilihTab;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final keadaan = ref.watch(pengirimAntreanProvider);
+    final hasil = ref.watch(isiSinkronProvider);
+    // Bukan `hasil.value`, karena bisa masih memuat data akun sebelumnya.
+    final isi = switch (hasil) {
+      AsyncData(:final value) => value,
+      _ => null,
+    };
+    final terakhir = keadaan.terakhirSinkron;
+    final bolehKirim = keadaan.serverTerjangkau != false && !keadaan.perluLogin;
+
+    return HalamanNelayan(
+      judul: 'Sinkron',
+      tabAktif: 4,
+      onPilihTab: onPilihTab,
+      isi: ListView(
+        padding: const EdgeInsets.all(Jarak.tepiLayar),
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Jarak.lg,
+            children: [
+              KartuDaftar(
+                baris: [
+                  BarisDaftar(
+                    ikon: Ikon.sync,
+                    judul: terakhir == null
+                        ? 'Belum pernah sinkron'
+                        : 'Sinkron terakhir: '
+                              '${formatTanggalJam(terakhir.toLocal())}',
+                    keterangan: 'Data terkirim otomatis saat tersambung',
+                  ),
+                ],
+              ),
+              ?_banner(ref, keadaan, isi),
+              if (isi == null)
+                KeadaanBelumDimuat(
+                  hasil,
+                  onCobaLagi: () => ref.invalidate(isiSinkronProvider),
+                )
+              else
+                ..._daftar(isi),
+              Tombol(
+                label: 'Sinkron sekarang',
+                memuat: keadaan.mengirim,
+                onTekan: bolehKirim
+                    ? () => ref
+                          .read(pengirimAntreanProvider.notifier)
+                          .sinkronkan(ulangTurunan: true)
+                    : null,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Satu pesan keadaan, dari yang paling perlu ditangani pengguna.
+  Widget? _banner(WidgetRef ref, KeadaanPengirim keadaan, IsiSinkron? isi) {
+    if (keadaan.perluLogin) {
+      return BannerPesan(
+        'Sesi habis. Login lagi untuk mengirim data. '
+        'Data tetap tersimpan di HP.',
+        nada: NadaBanner.peringatan,
+        aksi: 'Login lagi',
+        onAksi: () => ref.read(sesiProvider.notifier).keluar(),
+      );
+    }
+    if (keadaan.serverTerjangkau == false) {
+      return const BannerPesan('Tidak ada sinyal', ikon: Ikon.cloudOff);
+    }
+    if (keadaan.mengirim) {
+      return const BannerPesan('Sedang mengirim data', ikon: Ikon.sync);
+    }
+    if (isi == null) return null;
+    if (keadaan.kirimanGagal && isi.belumTerkirim.isNotEmpty) {
+      return const BannerPesan(
+        'Server belum dapat menerima data. Data tetap tersimpan di HP dan '
+        'dikirim lagi otomatis.',
+        nada: NadaBanner.galat,
+        ikon: Ikon.syncProblem,
+      );
+    }
+    if (isi.belumTerkirim.isEmpty && isi.perluDiperbaiki.isEmpty) {
+      return const BannerPesan(
+        'Semua data sudah terkirim.',
+        nada: NadaBanner.sukses,
+        ikon: Ikon.cloudDone,
+      );
+    }
+    return null;
+  }
+
+  List<Widget> _daftar(IsiSinkron isi) => [
+    if (isi.belumTerkirim.isNotEmpty) ...[
+      _judul('Data menunggu'),
+      KartuDaftar(
+        baris: [
+          for (final MapEntry(key: jenis, value: jumlah)
+              in isi.belumTerkirim.entries)
+            BarisDaftar(judul: _namaJenis(jenis), nilai: '$jumlah'),
+        ],
+      ),
+    ],
+    if (isi.perluDiperbaiki.isNotEmpty) ...[
+      _judul('Perlu diperbaiki'),
+      KartuDaftar(
+        baris: [
+          for (final item in isi.perluDiperbaiki)
+            BarisDaftar(
+              ikon: Ikon.error,
+              judul: _namaJenis(item.entitas),
+              keterangan: item.pesanPenolakan ?? 'Data ditolak server.',
+            ),
+        ],
+      ),
+    ],
+  ];
+
+  Widget _judul(String teks) =>
+      Semantics(header: true, child: Text(teks, style: Huruf.titleMd));
+
+  /// `jenis_ikan` menjadi `Jenis ikan`.
+  String _namaJenis(EntitasSinkron jenis) {
+    final nama = jenis.nilai.replaceAll('_', ' ');
+    return nama[0].toUpperCase() + nama.substring(1);
+  }
+}
