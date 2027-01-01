@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+import '../catatan/kerangka_catatan.dart';
 import 'profil_kapal.dart';
 
 /// Profil kapal Nelayan yang hanya dapat dibaca (NEL-03).
@@ -22,12 +23,12 @@ class HalamanProfilKapalNelayan extends ConsumerWidget {
       body: Padding(
         padding: const EdgeInsets.all(Jarak.tepiLayar),
         child: kapal == null
-            ? hasil.isLoading
-                  ? const KeadaanMemuat(jumlah: 5, tinggi: 64)
-                  : KeadaanGalat(
-                      isi: 'Data kapal tidak tersedia. Periksa koneksi internet.',
-                      onCobaLagi: () => ref.invalidate(profilKapalProvider),
-                    )
+            ? KeadaanBelumDimuat(
+                hasil,
+                onCobaLagi: () => ref.invalidate(profilKapalProvider),
+                jumlah: 5,
+                tinggi: 64,
+              )
             : ListView(
                 children: [
                   KartuRekap(
@@ -45,7 +46,7 @@ class HalamanProfilKapalNelayan extends ConsumerWidget {
                   ),
                   const Padding(
                     padding: EdgeInsets.only(top: Jarak.md),
-                    child: Text('Profil kapal dikelola oleh pengelola.'),
+                    child: Keterangan('Profil kapal dikelola oleh pengelola.'),
                   ),
                 ],
               ),

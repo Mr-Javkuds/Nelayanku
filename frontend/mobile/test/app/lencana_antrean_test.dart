@@ -117,12 +117,38 @@ void main() {
     await tambah('op-1');
     await tambah('op-2');
     await wadah.read(databaseLokalProvider).terapkanHasilSync(const [
-      HasilSinkronOperasi.ditolak('op-1', kodePenolakan: 'ISIAN_TIDAK_SAH'),
+      HasilSinkronOperasi.diterima('op-1'),
       HasilSinkronOperasi.ditolak('op-2', kodePenolakan: 'INDUK_DITOLAK'),
     ]);
     await tester.pumpAndSettle();
 
     expect(find.text('1 menunggu'), findsOneWidget);
+  });
+
+  testWidgets('ada data ditolak: lencana gagal sampai diperbaiki', (
+    tester,
+  ) async {
+    await buka(tester, 'akun-a');
+    await tambah('op-1');
+    final db = wadah.read(databaseLokalProvider);
+    await db.terapkanHasilSync(const [HasilSinkronOperasi.ditolak('op-1')]);
+    await tester.pumpAndSettle();
+    expect(find.text('Gagal sinkron'), findsOneWidget);
+
+    // Data lain yang menunggu tidak menutupi kegagalannya.
+    await tambah('op-lain');
+    await tester.pumpAndSettle();
+    expect(find.text('Gagal sinkron'), findsOneWidget);
+
+    await db.perbaikiOperasiDitolak(
+      idOperasiLama: 'op-1',
+      idOperasiBaru: 'op-2',
+      waktuPerubahan: DateTime.utc(2027),
+      data: '{}',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Gagal sinkron'), findsNothing);
+    expect(find.text('2 menunggu'), findsOneWidget);
   });
 
   testWidgets('akun lain tidak melihat jumlah akun sebelumnya', (tester) async {

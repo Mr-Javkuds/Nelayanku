@@ -9,6 +9,7 @@ import '../../app/klien_kapal_dummy.dart';
 import '../../app/sesi_provider.dart';
 import '../../data/database_lokal.dart';
 import '../../data/database_provider.dart';
+import '../catatan/catatan.dart';
 
 final klienKapalProvider = Provider<api.KlienKapal>((ref) {
   final alamat = const String.fromEnvironment('ALAMAT_SERVER');
@@ -23,14 +24,19 @@ final klienKapalProvider = Provider<api.KlienKapal>((ref) {
   );
 });
 
+/// Profil kapal milik akun yang sedang masuk (NEL-03). Salinan lokal tampil
+/// sambil menunggu server, dan tetap dipakai bila server tidak terjangkau.
 final profilKapalProvider = StreamProvider.autoDispose<DataKapal?>((
   ref,
 ) async* {
   final sesi = ref.watch(sesiProvider);
-  final id = sesi?.idKapal;
-  if (sesi == null || id == null) {
+  if (sesi == null) {
     yield null;
     return;
+  }
+  final id = sesi.idKapal;
+  if (id == null) {
+    throw const GalatCatatan('Akun belum dapat digunakan. Hubungi Admin.');
   }
   final db = ref.watch(databaseLokalProvider);
   Future<DataKapal?> bacaLokal() => (db.select(
@@ -45,7 +51,10 @@ final profilKapalProvider = StreamProvider.autoDispose<DataKapal?>((
         .daftar(token: sesi.token);
     if (!ref.mounted || !identical(ref.read(sesiProvider), sesi)) return;
     final kapal = daftar.where((k) => k.idKapal == id).firstOrNull;
-    if (kapal != null) {
+    if (kapal == null) {
+      // Server tidak lagi memberikan kapal ini ke akun (SYS-AUTH-3).
+      yield null;
+    } else {
       await db
           .into(db.kapal)
           .insertOnConflictUpdate(
@@ -63,8 +72,17 @@ final profilKapalProvider = StreamProvider.autoDispose<DataKapal?>((
       lokal = await bacaLokal();
       if (lokal != null) yield lokal;
     }
-  } on Exception {
-    // Data lokal tetap bisa dibaca saat server tidak terjangkau.
+  } on api.GalatApi catch (galat) {
+    if (!ref.mounted || !identical(ref.read(sesiProvider), sesi)) return;
+    final tidakTerjangkau =
+        galat is api.GalatKomunikasi &&
+        galat.jenis != api.JenisGalatKomunikasi.jawabanTidakSah;
+    if (tidakTerjangkau && lokal != null) return;
+    throw GalatCatatan(switch (galat) {
+      api.GalatServer(:final pesan) => pesan,
+      api.GalatKomunikasi(:final pesan) => pesan,
+      api.GalatPermintaan(:final pesan) => pesan,
+    });
   }
-  if (lokal == null) yield null;
-});
+  // Pengguna mencoba lagi lewat tombol.
+}, retry: (_, _) => null);

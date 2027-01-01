@@ -46,4 +46,10 @@ void main() {
     expect(find.byTooltip('Menu'), findsNothing);
     await tutupLayar(tester, wadah);
   });
+
+  test('Profil kapal hanya untuk Nelayan yang sudah masuk', () {
+    const alamat = '/nelayan/profil-kapal';
+    expect(alihkan(Peran.pengelola, alamat), '/pengelola/beranda');
+    expect(alihkan(null, alamat), ruteMasuk);
+  });
 }

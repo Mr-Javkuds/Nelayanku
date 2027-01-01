@@ -118,11 +118,39 @@ void main() {
       await tester.pump(Duration.zero);
     }
     expect(
-      find.text('Data kapal tidak tersedia. Periksa koneksi internet.'),
+      find.text('Server tidak dapat dijangkau. Periksa koneksi jaringan.'),
       findsOneWidget,
     );
     expect(find.text('Coba lagi'), findsOneWidget);
   });
+
+  // Semua kasus punya salinan lokal, yang tidak boleh tetap tampil.
+  for (final (nama, klien, idKapal, pesan) in [
+    ('401', _Menolak(401, 'Sesi habis.'), 'dummy-kapal', 'Sesi habis.'),
+    ('403', _Menolak(403, 'Akses ditolak.'), 'dummy-kapal', 'Akses ditolak.'),
+    (
+      'kapal tidak lagi diberikan',
+      _Klien([_kapal('asing')]),
+      'dummy-kapal',
+      'Data tidak ditemukan.',
+    ),
+    (
+      'akun tanpa kapal',
+      _Klien([_kapal('dummy-kapal')]),
+      null,
+      'Akun belum dapat digunakan. Hubungi Admin.',
+    ),
+  ]) {
+    testWidgets('$nama: profil lama tidak tampil', (tester) async {
+      final fixture = await _Fixture.buat(klien, isiLokal: true);
+      addTearDown(fixture.tutup);
+      await tester.pumpWidget(fixture.layar(() {}, klien, idKapal));
+      await tester.pumpAndSettle();
+      expect(find.text(pesan), findsOneWidget);
+      expect(find.text('Lokal'), findsNothing);
+      expect(find.textContaining('Periksa koneksi'), findsNothing);
+    });
+  }
 }
 
 bool _dummy(String flavor, bool debug, String alamat) =>
@@ -179,9 +207,13 @@ class _Fixture {
     await Future<void>.delayed(Duration.zero);
   }
 
-  Widget layar(VoidCallback kembali, [api.KlienKapal? klien]) => ProviderScope(
+  Widget layar(
+    VoidCallback kembali, [
+    api.KlienKapal? klien,
+    String? idKapal = 'dummy-kapal',
+  ]) => ProviderScope(
     overrides: [
-      sesiProvider.overrideWith(_Sesi.new),
+      sesiProvider.overrideWith(() => _Sesi(idKapal)),
       databaseLokalProvider.overrideWithValue(db),
       klienKapalProvider.overrideWithValue(klien ?? const KlienKapalDummy()),
     ],
@@ -233,6 +265,16 @@ class _KlienTunda extends _Klien {
   }
 }
 
+/// Server terjangkau, tetapi menolak permintaan.
+class _Menolak extends _Klien {
+  _Menolak(this.status, this.pesan) : super([]);
+  final int status;
+  final String pesan;
+  @override
+  Future<List<api.Kapal>> daftar({String? token}) async =>
+      throw api.GalatServer(status: status, kode: 'DITOLAK', pesan: pesan);
+}
+
 class _Luring extends _Klien {
   _Luring() : super([]);
   final gagal = Completer<void>();
@@ -240,19 +282,24 @@ class _Luring extends _Klien {
   @override
   Future<List<api.Kapal>> daftar({String? token}) async {
     panggilan++;
-    gagal.complete();
-    throw api.GalatServer(status: 503, kode: 'OFFLINE', pesan: 'offline');
+    if (!gagal.isCompleted) gagal.complete();
+    throw const api.GalatKomunikasi(
+      jenis: api.JenisGalatKomunikasi.tidakTerjangkau,
+      pesan: 'Server tidak dapat dijangkau. Periksa koneksi jaringan.',
+    );
   }
 }
 
 class _Sesi extends SesiNotifier {
+  _Sesi([this.idKapal = 'dummy-kapal']);
+  final String? idKapal;
   @override
   Sesi? build() => Sesi(
     token: 'dummy-token-dummy-nelayan',
     peran: Peran.nelayan,
     idPengguna: 'u1',
     namaLengkap: 'Nelayan',
-    idKapal: 'dummy-kapal',
+    idKapal: idKapal,
     kedaluwarsa: DateTime.utc(2028),
   );
 }

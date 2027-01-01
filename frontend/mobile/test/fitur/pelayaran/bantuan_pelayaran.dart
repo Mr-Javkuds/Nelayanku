@@ -1,3 +1,4 @@
+import 'package:api_client/api_client.dart' as api;
 import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -44,6 +45,18 @@ class _KlienOffline extends KlienSinkronDummy {
   Future<bool> cekServer() async => false;
 }
 
+/// Profil kapal dibaca dari database lokal.
+class _KapalOffline extends KlienKapalDummy {
+  const _KapalOffline();
+
+  @override
+  Future<List<api.Kapal>> daftar({String? token}) async =>
+      throw const api.GalatKomunikasi(
+        jenis: api.JenisGalatKomunikasi.tidakTerjangkau,
+        pesan: 'Server tidak dapat dijangkau.',
+      );
+}
+
 /// Wadah berisi sesi nomor 1 dan database di memori. Tanpa [klien], server
 /// dianggap tidak terjangkau.
 ProviderContainer buatWadah({KlienSinkronDummy klien = const _KlienOffline()}) {
@@ -54,8 +67,7 @@ ProviderContainer buatWadah({KlienSinkronDummy klien = const _KlienOffline()}) {
       sesiProvider.overrideWith(_SesiPalsu.new),
       pembukaDatabaseProvider.overrideWithValue((_) => NativeDatabase.memory()),
       klienSinkronProvider.overrideWithValue(klien),
-      // Menolak token sesi tes, jadi profil kapal dibaca dari database lokal.
-      klienKapalProvider.overrideWithValue(const KlienKapalDummy()),
+      klienKapalProvider.overrideWithValue(const _KapalOffline()),
     ],
   );
 }
