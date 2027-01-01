@@ -94,10 +94,14 @@ class LayarPersinggahan extends ConsumerWidget {
     super.key,
     required this.idLokalPelayaran,
     required this.onKembali,
+    this.idDiubah,
   });
 
   final String idLokalPelayaran;
   final VoidCallback onKembali;
+
+  /// Bila diisi (dari NEL-16), langsung membuka form ubah persinggahan itu.
+  final String? idDiubah;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -180,11 +184,38 @@ class LayarPersinggahan extends ConsumerWidget {
       }
     }
 
+    final bisaDiubah = pelayaran.status == StatusPelayaran.berlayar.teks;
+    final awalRentang = pelayaran.waktuBerangkat?.toLocal();
+    final akhirRentang = DateTime.now();
+
+    final targetId = idDiubah;
+    if (targetId != null) {
+      final awal = daftar.where((d) => d.idLokal == targetId).firstOrNull;
+      if (awal == null) {
+        return Scaffold(
+          appBar: BarAtas(judul: 'Ubah persinggahan', onKembali: onKembali),
+          body: const Padding(
+            padding: EdgeInsets.all(Jarak.tepiLayar),
+            child: KeadaanKosong(judul: 'Data tidak ditemukan.'),
+          ),
+        );
+      }
+      return HalamanFormPersinggahan(
+        awal: awal,
+        bisaDiubah: bisaDiubah,
+        awalRentang: awalRentang,
+        akhirRentang: akhirRentang,
+        onKembali: onKembali,
+        onSimpan: simpan,
+        onHapus: hapus,
+      );
+    }
+
     return HalamanPersinggahan(
       daftar: daftar,
-      bisaDiubah: pelayaran.status == StatusPelayaran.berlayar.teks,
-      awalRentang: pelayaran.waktuBerangkat?.toLocal(),
-      akhirRentang: DateTime.now(),
+      bisaDiubah: bisaDiubah,
+      awalRentang: awalRentang,
+      akhirRentang: akhirRentang,
       onKembali: onKembali,
       onSimpan: simpan,
       onHapus: hapus,
