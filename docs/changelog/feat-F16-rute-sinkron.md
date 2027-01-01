@@ -145,3 +145,13 @@
 - ID: NEL-16, SRS-F16
 - Perubahan: Pindah tab menu bawah Nelayan dan Pengelola memakai `NoTransitionPage` tanpa animasi geser agar bilah navigasi tetap diam, beserta tes perpindahan tab
 - Uji: Sesuai (catatan kecil, Zadine 1): tab aktif berpindah benar dan tombol kembali wajar di semua tab (rute.dart:81-94,99-107,117-126,131-145,157-166,169-176,204-212,254-261; aplikasi_test.dart:209-237); catatan: tes NoTransitionPage baru hanya mencakup tab Nelayan, belum Pengelola, dan tombol kembali perangkat langsung keluar aplikasi dari tab mana pun (perilaku lama, bukan dari perubahan ini). Belum (Zadine 1): perubahan ini hanya mengganti builder GoRoute ke NoTransitionPage, bukan StatefulShellRoute.indexedStack, jadi data di database/provider aman tapi state UI lokal yang belum tersimpan hilang saat pindah tab lalu kembali - input form di FormTangkapan/FormPenjualan, tab aktif di HalamanHasil, dan posisi scroll (rute.dart:78-176,204-212). dart format, flutter analyze, flutter test (mobile 562, domain 29, api_client 47 lulus), dan build APK debug dev semua lulus (Zamil) pada commit 867140c
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: fix
+- ID: F16, NEL-04, NEL-08, PGL-02
+- Perubahan: Menggabungkan `origin/develop` (`4687dce`, PR 59 dan PR 62) ke `feat/F16-rute-sinkron` (`1ba6549`) tanpa bentrok, dan menyelaraskan `lencana_pelayaran_test.dart` memakai override `isiSinkronProvider` (`6029a76`)
+- Uji: Lulus (Zamil) — dart format bersih, flutter analyze bersih, flutter test lulus (mobile 568, domain 29, api_client 47), build APK debug dev lulus pada commit 6029a76. Zadine 1 (inspeksi kode): Sesuai — lencana antrean tampil di `halaman_buka_pelayaran.dart` dan `halaman_checklist.dart` sesuai jumlah antrean (catatan non-blocking: `halaman_tutup_pelayaran.dart:80` belum memasang `LencanaAntrean` dan kasus negatif multi-entitas/Gagal sinkron/tap belum ada di `lencana_pelayaran_test.dart`)
