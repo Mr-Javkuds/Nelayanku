@@ -14,7 +14,7 @@ class LayananKeterlambatanTiruan implements LayananKeterlambatan {
     this.jeda = const Duration(milliseconds: 400),
     this.rilis = kReleaseMode,
     List<DetailKasus>? kasus,
-  }) : _kasus = kasus ?? contoh;
+  }) : _kasus = [...kasus ?? contoh];
 
   /// Meniru waktu tunggu jaringan.
   final Duration jeda;
@@ -48,6 +48,48 @@ class LayananKeterlambatanTiruan implements LayananKeterlambatan {
     return _kasus.firstWhere(
       (satu) => satu.kasus.id == idKasus,
       orElse: () => throw const GalatCatatan('Data tidak ditemukan.'),
+    );
+  }
+
+  @override
+  Future<void> catatTindakLanjut(
+    String idKasus,
+    IsianTindakLanjut isian,
+  ) async {
+    await _tunggu();
+    final posisi = _kasus.indexWhere((satu) => satu.kasus.id == idKasus);
+    if (posisi < 0) throw const GalatCatatan('Data tidak ditemukan.');
+
+    final lama = _kasus[posisi];
+    final kasus = lama.kasus;
+    final waktu = DateTime.now().toUtc();
+    _kasus[posisi] = (
+      kasus: (
+        id: kasus.id,
+        namaKapal: kasus.namaKapal,
+        idPelayaran: kasus.idPelayaran,
+        kodePelayaran: kasus.kodePelayaran,
+        status: kasus.status,
+        estimasiAcuan: kasus.estimasiAcuan,
+        hariTerlambat: kasus.hariTerlambat,
+        ambangTerkirim: kasus.ambangTerkirim,
+        ditutupPada: kasus.ditutupPada,
+        jumlahTindakLanjut: kasus.jumlahTindakLanjut + 1,
+        tindakLanjutTerakhir: waktu,
+      ),
+      sinkronTerakhir: lama.sinkronTerakhir,
+      persinggahanTerakhir: lama.persinggahanTerakhir,
+      riwayatEstimasi: lama.riwayatEstimasi,
+      tindakLanjut: [
+        ...lama.tindakLanjut,
+        (
+          waktu: waktu,
+          caraKontak: isian.caraKontak.nilai,
+          hasil: isian.hasil,
+          catatan: isian.catatan,
+          pelaku: 'Budi Hartono',
+        ),
+      ],
     );
   }
 
