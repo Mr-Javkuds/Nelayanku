@@ -55,3 +55,13 @@
 - ID: SRS-F08, NEL-11, NEL-12
 - Perubahan: Tombol "+ baru" membuka lembar "Jenis ikan baru", lalu jenis itu langsung terpilih di formulir. Nama yang kosong atau sudah ada ditolak di kolomnya. Jenis yang tersimpan tetap masuk daftar walau lembarnya ditutup lebih dulu
 - Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: fix
+- ID: SRS-F08, SRS-F09, SRS-F16, NEL-11, NEL-12
+- Perubahan: Data akun lama tidak lagi tampil di layar Tangkapan dan Penjualan saat akun berganti, dan membaca datanya hanya untuk Nelayan. Total penjualan tampil "-" selama jumlah atau harga kosong. Ditambah tes keluar akun saat formulir terbuka, catatan pelayaran lain, dan isi antrean
+- Uji: Belum
