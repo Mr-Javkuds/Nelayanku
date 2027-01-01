@@ -22,6 +22,7 @@ class _SesiTes extends SesiNotifier {
     peran: Peran.nelayan,
     idPengguna: 'a',
     namaLengkap: 'Sutrisno',
+    idKapal: 'k1',
     kedaluwarsa: DateTime.utc(2027, 1, 30),
   );
 

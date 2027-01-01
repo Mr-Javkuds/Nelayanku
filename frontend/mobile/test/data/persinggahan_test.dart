@@ -363,7 +363,7 @@ void main() {
         .write(const PelayaranCompanion(status: Value('Selesai')));
 
     await expectLater(
-      db.buangDataDitolak(opSinggah),
+      db.buangDataDitolak(opSinggah, sesi: _sesi()),
       throwsA(
         isA<GalatCatatan>().having(
           (e) => e.pesan,

@@ -1,0 +1,7 @@
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: fix
+- ID: SYS-AUTH-3, D02, SYS-DATA-2
+- Perubahan: `batalkanHapus`, `buangDataDitolak`, dan `ambilAntreanDitolak` di `database_lokal.dart` kini memeriksa kepemilikan kapal pada `sesi` lewat `_milikKapalSesi` dan `_idPelayaran`, menolak peran selain Nelayan atau kapal lain. `isiSinkronProvider` dan `halaman_status_sinkronisasi.dart` meneruskan `sesi` aktif. Temuan sudah ada sebagian di `origin/develop` (`ambilAntreanDitolak`), sedangkan `batalkanHapus` dan `buangDataDitolak` berasal dari cabang F08/F16.
+- Uji: Belum
