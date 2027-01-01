@@ -52,4 +52,31 @@ cd mobile
 flutter run
 ```
 
-Bagian server dan akun demo ditambahkan setelah tersedia.
+## Menjalankan server
+
+Perlu Docker Desktop yang sudah menyala. Go tidak perlu dipasang.
+
+1. Salin `.env.example` menjadi `.env`, lalu isi `POSTGRES_PASSWORD` dan `SERVER_DB_PASSWORD`. Bila basis data lokal sudah pernah dibuat, `POSTGRES_PASSWORD` tetap memakai sandi yang lama.
+2. Dari folder utama:
+
+   ```sh
+   docker compose --env-file .env -f infra/compose.dev.yaml up -d --build
+   ```
+
+3. Buka `http://localhost:8080/ready`. Server siap bila jawabannya `"siap":true`.
+
+Ulangi langkah 2 setiap selesai mengambil kode baru; migrasi dijalankan otomatis dan data tidak hilang. Log server dilihat dengan `docker compose --env-file .env -f infra/compose.dev.yaml logs server`.
+
+Perintah lain, dijalankan di PowerShell saat server menyala:
+
+```sh
+docker compose --env-file .env -f infra/compose.dev.yaml exec server nelayanku buat-admin
+docker compose --env-file .env -f infra/compose.dev.yaml exec server nelayanku seed
+docker compose --env-file .env -f infra/compose.dev.yaml down
+```
+
+`down` mematikan semuanya tanpa menghapus data. Jangan menambahkan `-v`, karena itu menghapus seluruh isi basis data.
+
+HP fisik: sambungkan lewat USB, jalankan `adb reverse tcp:8080 tcp:8080`, lalu pakai alamat `http://localhost:8080`.
+
+Akun demo ditambahkan setelah tersedia.

@@ -23,13 +23,25 @@ class RiwayatEstimasi extends ConsumerWidget {
         onCobaLagi: () => ref.invalidate(provider),
       );
     }
+    return DaftarEstimasi(riwayat);
+  }
+}
+
+/// Isi [RiwayatEstimasi] bila datanya sudah ada.
+class DaftarEstimasi extends StatelessWidget {
+  const DaftarEstimasi(this.riwayat, {super.key});
+
+  /// Dari yang terlama, seperti urutan server.
+  final List<PerubahanEstimasi> riwayat;
+
+  @override
+  Widget build(BuildContext context) {
     if (riwayat.isEmpty) {
       return const KeadaanKosong(judul: 'Belum ada riwayat estimasi');
     }
     return Kartu(
       child: GarisWaktu(
         butir: [
-          // Dari server urut yang terlama.
           for (final satu in riwayat.reversed)
             (
               judul: switch (satu.lama) {
@@ -47,4 +59,31 @@ class RiwayatEstimasi extends ConsumerWidget {
   }
 
   static String _tanggal(DateTime waktu) => formatTanggal(waktu.toLocal());
+}
+
+/// Alasan satu perubahan estimasi beserta pelaku dan tanggalnya.
+class KartuAlasan extends StatelessWidget {
+  const KartuAlasan(this.perubahan, {super.key});
+
+  final PerubahanEstimasi perubahan;
+
+  @override
+  Widget build(BuildContext context) {
+    final (:alasan, :pelaku, :waktu, baru: _, lama: _, peranPelaku: _) =
+        perubahan;
+
+    return Kartu(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: Jarak.xs,
+        children: [
+          Text(
+            '“$alasan”',
+            style: Huruf.bodyLg.copyWith(color: Warna.onSurface),
+          ),
+          Keterangan('$pelaku · ${formatTanggal(waktu.toLocal())}'),
+        ],
+      ),
+    );
+  }
 }
