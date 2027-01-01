@@ -1,0 +1,8 @@
+# Hanya yang disebut di sini yang ikut ke image.
+*
+!go.mod
+!go.sum
+!cmd/
+!db/
+!internal/
+**/*_test.go

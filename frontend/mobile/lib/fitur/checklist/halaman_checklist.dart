@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+import '../../app/lencana_antrean.dart';
 import '../../data/database_lokal.dart';
 import '../../data/layanan_checklist_lokal.dart';
 import '../../data/tabel_pelayaran.dart';
@@ -30,7 +31,11 @@ class HalamanChecklist extends ConsumerWidget {
     final item = ref.watch(itemChecklistProvider(idLokalPelayaran));
 
     return Scaffold(
-      appBar: BarAtas(judul: 'Checklist', onKembali: onKembali),
+      appBar: BarAtas(
+        judul: 'Checklist',
+        onKembali: onKembali,
+        kanan: const [LencanaAntrean()],
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
           Jarak.tepiLayar,

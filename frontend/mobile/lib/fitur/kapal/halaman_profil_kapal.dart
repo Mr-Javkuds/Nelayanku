@@ -34,8 +34,8 @@ class HalamanProfilKapal extends ConsumerWidget {
   }
 
   /// Kontrak tidak punya `GET /kapal/{id}`, jadi diambil dari daftar.
-  Widget _profil(AsyncValue<List<KapalSaya>> hasil, WidgetRef ref) {
-    final semua = hasil.value;
+  Widget _profil(AsyncValue<DaftarKapal> hasil, WidgetRef ref) {
+    final semua = kapalAkunIni(ref, hasil);
     if (semua == null && hasil.isLoading) {
       return const KeadaanMemuat(jumlah: 4, tinggi: 76);
     }
@@ -170,6 +170,8 @@ class _FormulirState extends ConsumerState<_Formulir> {
       });
     } on Exception catch (ditolak) {
       if (!mounted) return;
+      // Kapal baru mungkin sudah tersimpan walau jawabannya tidak sampai.
+      if (lama == null) ref.invalidate(daftarKapalProvider);
       final galat = bacaGalat(ditolak);
       setState(() {
         _galatKolom = galat.kolom;

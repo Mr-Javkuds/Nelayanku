@@ -92,3 +92,34 @@ func bacaProxy(s string) (netip.Prefix, error) {
 	}
 	return a.Prefix(a.BitLen())
 }
+
+// MuatMigrasi membaca alamat basis data untuk perintah migrate.
+func MuatMigrasi(ambil func(string) string) (string, error) {
+	return satuWajib(ambil, "MIGRATE_DATABASE_URL")
+}
+
+// MuatAdmin membaca alamat basis data untuk perintah buat-admin.
+func MuatAdmin(ambil func(string) string) (string, error) {
+	return satuWajib(ambil, "DATABASE_URL")
+}
+
+// MuatSeed membaca alamat basis data untuk perintah seed. Data contoh memuat
+// akun bawaan, jadi hanya untuk local dan demo (SYS-AUTH-7).
+func MuatSeed(ambil func(string) string) (string, error) {
+	switch strings.TrimSpace(ambil("APP_ENV")) {
+	case "local", "demo":
+		return satuWajib(ambil, "DATABASE_URL")
+	case "staging", "production":
+		return "", errors.New("seed tidak boleh dijalankan di staging dan production")
+	default:
+		return "", errors.New("APP_ENV harus local atau demo untuk menjalankan seed")
+	}
+}
+
+func satuWajib(ambil func(string) string, nama string) (string, error) {
+	nilai := strings.TrimSpace(ambil(nama))
+	if nilai == "" {
+		return "", fmt.Errorf("%s wajib diisi", nama)
+	}
+	return nilai, nil
+}

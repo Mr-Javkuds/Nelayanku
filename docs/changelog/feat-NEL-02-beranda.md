@@ -45,3 +45,13 @@
 - ID: SRS-F12, D05, NEL-02
 - Perubahan: Perbaiki banner estimasi terlewat pada hari yang sama menjadi "sudah terlewat hari ini" (bukan "terlewat 0 hari") dan sembunyikan baris "Berangkat" saat `waktuBerangkat` kosong alih-alih menampilkan `estimasiPulang`
 - Uji: Lulus (Zamil) - flutter analyze bersih, dart format 0 berkas berubah, mobile 609 test lulus, domain 29 test lulus (commit 3e8d604). Zadine 1: banner "sudah terlewat hari ini" sesuai (isi_beranda_nelayan.dart:84-92, catatan kecil: kartu pelayaran masih menulis "(hari ini)" berdampingan, tidak keliru); baris Berangkat disembunyikan saat waktuBerangkat null sesuai (isi_beranda_nelayan.dart:125-135). Tidak ada celah tersisa pada kedua perbaikan ini.
+
+---
+
+- Tanggal: 2027-01-02
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: chore
+- ID: SRS-F12, D05, NEL-02
+- Perubahan: Menggabungkan `origin/develop` (`19786c9`) ke `feat/NEL-02-beranda` dan menyelesaikan 14 berkas bentrok. Pada `frontend/mobile/lib/app/rute.dart`, `pageBuilder` dan `_idPelayaranDariData` dari `develop` digabung dengan isi Beranda Nelayan dan rute/aksi estimasi (`NEL-06`) dari cabang ini. Pada `frontend/mobile/lib/fitur/persinggahan/persinggahan.dart`, `onPerbaruiEstimasi` dipertahankan. Pada `database_lokal.dart`, `halaman_tutup_pelayaran.dart`, `halaman_status_sinkronisasi.dart`, `domain.dart`, 5 berkas tes bentrok, dan 3 berkas changelog cabang lain diambil versi `develop` (`ubahEstimasiPelayaran` dari `NEL-06` tetap dipertahankan karena tergabung otomatis).
+- Uji: Belum

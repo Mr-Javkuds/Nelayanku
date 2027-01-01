@@ -5,14 +5,22 @@ import '../catatan/kerangka_catatan.dart';
 import '../laba_rugi/rekap_keuangan.dart';
 import 'pantauan.dart';
 
-/// Laba atau rugi satu pelayaran beserta rinciannya (SRS-F11).
+/// Laba atau rugi beserta rinciannya (SRS-F11, SRS-F14).
 class RincianLabaRugi extends StatelessWidget {
-  const RincianLabaRugi(this.keuangan, {super.key, this.dibatalkan = false});
+  const RincianLabaRugi(
+    this.keuangan, {
+    super.key,
+    this.dibatalkan = false,
+    this.satuPelayaran = true,
+  });
 
   final Keuangan keuangan;
 
   /// Pelayarannya batal berangkat. Angkanya final, sama seperti Selesai.
   final bool dibatalkan;
+
+  /// `false` bila angkanya dari beberapa pelayaran, misalnya laporan bulanan.
+  final bool satuPelayaran;
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +49,10 @@ class RincianLabaRugi extends StatelessWidget {
               ),
               Keterangan(switch (keuangan.isFinal) {
                 _ when dibatalkan => 'final (pelayaran dibatalkan)',
+                true when !satuPelayaran =>
+                  'final (semua pelayaran sudah ditutup)',
+                false when !satuPelayaran =>
+                  'sementara (ada pelayaran yang belum ditutup)',
                 true => 'final (pelayaran sudah ditutup)',
                 false => 'sementara (pelayaran belum ditutup)',
               }),

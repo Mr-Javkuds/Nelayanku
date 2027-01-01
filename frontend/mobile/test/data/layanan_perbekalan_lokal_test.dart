@@ -192,7 +192,7 @@ void main() {
     final sebelum = await potret();
 
     final pesan = ditolak(
-      'Stok Es balok tinggal 30. Sesuaikan stok lebih dulu.',
+      'Stok Es balok tinggal 30 balok. Sesuaikan stok lebih dulu.',
     );
     await expectLater(layanan.hapusPembelian(id), pesan);
     await expectLater(

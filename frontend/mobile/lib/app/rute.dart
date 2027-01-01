@@ -88,29 +88,35 @@ final ruterProvider = Provider<GoRouter>((ref) {
         if (tab == 'beranda' || tab == 'catatan')
           GoRoute(
             path: '/nelayan/$tab',
-            builder: (context, _) => HalamanNelayan(
-              judul: judul,
-              tabAktif: urutan,
-              onPilihTab: (i) => _bukaTabNelayan(context, i),
-              isi: switch (tab) {
-                'beranda' => IsiBerandaNelayan(onBuka: context.push),
-                'catatan' => MenuCatatan(onBuka: context.push),
-                _ => null,
-              },
-              onProfilKapal: tab == 'beranda'
-                  ? () => context.push(_ruteProfilKapal)
-                  : null,
+            pageBuilder: (_, state) => _halamanTab(
+              state,
+              (context) => HalamanNelayan(
+                judul: judul,
+                tabAktif: urutan,
+                onPilihTab: (i) => _bukaTabNelayan(context, i),
+                isi: switch (tab) {
+                  'beranda' => IsiBerandaNelayan(onBuka: context.push),
+                  'catatan' => MenuCatatan(onBuka: context.push),
+                  _ => null,
+                },
+                onProfilKapal: tab == 'beranda'
+                    ? () => context.push(_ruteProfilKapal)
+                    : null,
+              ),
             ),
           ),
       _rutePelayaran(),
       GoRoute(
         path: _ruteHasil,
-        builder: (context, state) => HalamanHasil(
-          onPilihTab: (i) => _bukaTabNelayan(context, i),
-          // Hanya ada bila dibuka dari detail pelayaran atau NEL-16.
-          onKembali: context.canPop() ? context.pop : null,
-          onJenisBaru: tampilkanJenisIkanBaru,
-          idJenisDiubah: state.uri.queryParameters['jenis'],
+        pageBuilder: (_, state) => _halamanTab(
+          state,
+          (context) => HalamanHasil(
+            onPilihTab: (i) => _bukaTabNelayan(context, i),
+            // Hanya ada bila dibuka dari detail pelayaran atau NEL-16.
+            onKembali: context.canPop() ? context.pop : null,
+            onJenisBaru: tampilkanJenisIkanBaru,
+            idJenisDiubah: state.uri.queryParameters['jenis'],
+          ),
         ),
       ),
       GoRoute(
@@ -121,27 +127,33 @@ final ruterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: ruteSinkron,
-        builder: (context, _) => HalamanStatusSinkronisasi(
-          onPilihTab: (i) => _bukaTabNelayan(context, i),
-          onUbah: (item) => switch (ruteUbah(item)) {
-            null => null,
-            final alamat => () => context.push(alamat),
-          },
+        pageBuilder: (_, state) => _halamanTab(
+          state,
+          (context) => HalamanStatusSinkronisasi(
+            onPilihTab: (i) => _bukaTabNelayan(context, i),
+            onUbah: (item) => switch (ruteUbah(item)) {
+              null => null,
+              final alamat => () => context.push(alamat),
+            },
+          ),
         ),
       ),
       ..._ruteCatatan(),
       GoRoute(
         path: _ruteBerandaPengelola,
-        builder: (context, _) => HalamanBerandaPengelola(
-          onPilihTab: (i) => bukaTabPengelola(context, i),
-          onIsiProfilKapal: () => context.go('$_ruteKapal/tambah'),
-          // Detail pelayaran, estimasi, keterlambatan, dan Tentang belum
-          // disambungkan pada tahap ini.
-          onBukaPelayaran: (_) {},
-          onPerbaruiEstimasi: (_) {},
-          onBukaKeterlambatan: (_) {},
-          onBukaAkun: () => context.push(_ruteAkunPengelola),
-          onBukaTentang: () {},
+        pageBuilder: (_, state) => _halamanTab(
+          state,
+          (context) => HalamanBerandaPengelola(
+            onPilihTab: (i) => bukaTabPengelola(context, i),
+            onIsiProfilKapal: () => context.go('$_ruteKapal/tambah'),
+            // Detail pelayaran, estimasi, keterlambatan, dan Tentang belum
+            // disambungkan pada tahap ini.
+            onBukaPelayaran: (_) {},
+            onPerbaruiEstimasi: (_) {},
+            onBukaKeterlambatan: (_) {},
+            onBukaAkun: () => context.push(_ruteAkunPengelola),
+            onBukaTentang: () {},
+          ),
         ),
       ),
       GoRoute(
@@ -156,18 +168,24 @@ final ruterProvider = Provider<GoRouter>((ref) {
         if (tab != 'beranda' && tab != 'kapal')
           GoRoute(
             path: '/pengelola/$tab',
-            builder: (context, _) => HalamanPengelola(
-              judul: judul,
-              tabAktif: urutan,
-              onPilihTab: (i) => bukaTabPengelola(context, i),
+            pageBuilder: (_, state) => _halamanTab(
+              state,
+              (context) => HalamanPengelola(
+                judul: judul,
+                tabAktif: urutan,
+                onPilihTab: (i) => bukaTabPengelola(context, i),
+              ),
             ),
           ),
       GoRoute(
         path: _ruteKapal,
-        builder: (context, _) => HalamanKapal(
-          onPilihTab: (i) => bukaTabPengelola(context, i),
-          onTambah: () => context.go('$_ruteKapal/tambah'),
-          onBuka: (id) => context.go('$_ruteKapal/$id'),
+        pageBuilder: (_, state) => _halamanTab(
+          state,
+          (context) => HalamanKapal(
+            onPilihTab: (i) => bukaTabPengelola(context, i),
+            onTambah: () => context.go('$_ruteKapal/tambah'),
+            onBuka: (id) => context.go('$_ruteKapal/$id'),
+          ),
         ),
         routes: [
           // Ditulis sebelum `:id` supaya "tambah" tidak dibaca sebagai id.
@@ -196,6 +214,13 @@ final ruterProvider = Provider<GoRouter>((ref) {
   return ruter;
 });
 
+/// Halaman tab menu bawah tanpa animasi geser agar bilah navigasi tetap diam.
+Page<void> _halamanTab(GoRouterState state, WidgetBuilder builder) =>
+    NoTransitionPage<void>(
+      key: state.pageKey,
+      child: Builder(builder: builder),
+    );
+
 void _bukaTabNelayan(BuildContext context, int i) =>
     context.go('/nelayan/${tabNelayan[i].$1}');
 
@@ -222,15 +247,26 @@ String? ruteUbah(ItemAntreanSinkron item) {
     EntitasSinkron.checklist =>
       '/nelayan/pelayaran/'
           '${(jsonDecode(item.data!) as Map)['id_lokal_pelayaran']}/checklist',
-    EntitasSinkron.persinggahan => Uri(
-      path:
-          '/nelayan/pelayaran/'
-          '${(jsonDecode(item.data!) as Map)['id_lokal_pelayaran']}/'
-          'persinggahan',
-      queryParameters: {'ubah': item.idLokal},
-    ).toString(),
+    EntitasSinkron.persinggahan => switch (_idPelayaranDariData(item.data)) {
+      null => null,
+      final id => Uri(
+        path: '/nelayan/pelayaran/$id/persinggahan',
+        queryParameters: {'ubah': item.idLokal},
+      ).toString(),
+    },
     EntitasSinkron.pelayaran || EntitasSinkron.estimasi => null,
   };
+}
+
+String? _idPelayaranDariData(String? data) {
+  if (data == null) return null;
+  try {
+    final isi = jsonDecode(data);
+    final id = isi is Map ? isi['id_lokal_pelayaran'] : null;
+    return id is String && id.trim().isNotEmpty ? id : null;
+  } on FormatException {
+    return null;
+  }
 }
 
 /// Kembali ke layar sebelumnya. [asal] hanya dipakai bila alamatnya dibuka
@@ -246,10 +282,13 @@ RouteBase _rutePelayaran() {
 
   return GoRoute(
     path: pelayaran,
-    builder: (context, _) => HalamanPelayaran(
-      onPilihTab: (i) => _bukaTabNelayan(context, i),
-      onBukaPelayaran: () => context.push('$pelayaran/buka'),
-      onBukaDetail: (id) => context.push('$pelayaran/$id'),
+    pageBuilder: (_, state) => _halamanTab(
+      state,
+      (context) => HalamanPelayaran(
+        onPilihTab: (i) => _bukaTabNelayan(context, i),
+        onBukaPelayaran: () => context.push('$pelayaran/buka'),
+        onBukaDetail: (id) => context.push('$pelayaran/$id'),
+      ),
     ),
     routes: [
       // Ditulis sebelum `:id` supaya "buka" tidak dibaca sebagai id.

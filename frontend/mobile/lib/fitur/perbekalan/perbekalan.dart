@@ -156,7 +156,7 @@ ItemPerbekalan _tambahStok(ItemPerbekalan item, int selisihX100) {
   if (selisihX100 == 0) return item;
   final stokX100 = item.stokX100 + selisihX100;
   if (stokX100 < 0) {
-    final sisa = formatAngka(item.stokX100, desimal: 2);
+    final sisa = tulisJumlah(item.stokX100, item.isian.satuan);
     throw GalatPerbekalan(
       'Stok ${item.isian.nama} tinggal $sisa. Sesuaikan stok lebih dulu.',
     );
