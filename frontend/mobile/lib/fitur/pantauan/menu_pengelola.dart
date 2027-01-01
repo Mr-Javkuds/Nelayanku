@@ -9,6 +9,8 @@ class MenuPengelola extends ConsumerWidget {
   const MenuPengelola({super.key, required this.aktif, required this.onPilih});
 
   static const tabTerlambat = 2;
+  static const tabLaporan = 3;
+  static const tabKapal = 4;
 
   final int aktif;
   final ValueChanged<int> onPilih;
