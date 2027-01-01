@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+import '../../app/lencana_antrean.dart';
 import '../catatan/kerangka_catatan.dart';
 import '../perbekalan/perbekalan.dart';
 import 'biaya.dart';
@@ -48,6 +49,7 @@ class _HalamanFormBiayaState extends ConsumerState<HalamanFormBiaya> {
     return KerangkaFormulir(
       judul: judul,
       onKembali: widget.onKembali,
+      kanan: const [LencanaAntrean()],
       child: KeadaanBelumDimuat(
         hasil,
         onCobaLagi: () => ref
@@ -176,6 +178,7 @@ class _FormulirState extends ConsumerState<_Formulir>
     return KerangkaFormulir(
       judul: widget.judul,
       onKembali: widget.onKembali,
+      kanan: const [LencanaAntrean()],
       galat: galatUmum,
       aksi: ditutup
           ? null
