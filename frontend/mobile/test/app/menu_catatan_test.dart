@@ -5,12 +5,14 @@ import 'package:nelayanku/app/aplikasi.dart';
 import 'package:nelayanku/app/koneksi_provider.dart';
 import 'package:nelayanku/app/peran.dart';
 import 'package:nelayanku/app/rute.dart';
+import 'package:nelayanku/data/database_provider.dart';
 import 'package:nelayanku/fitur/biaya/biaya.dart';
 import 'package:nelayanku/fitur/kapal/kapal.dart' show layananKapalProvider;
 import 'package:nelayanku/fitur/kapal/layanan_kapal_tiruan.dart';
 import 'package:nelayanku/fitur/laba_rugi/laba_rugi.dart'
     show layananLabaRugiProvider;
 import 'package:nelayanku/fitur/laba_rugi/layanan_laba_rugi_tiruan.dart';
+import 'package:nelayanku/fitur/nelayan/menu_catatan.dart';
 import 'package:nelayanku/fitur/pantauan/layanan_pantauan_tiruan.dart';
 import 'package:nelayanku/fitur/pantauan/pantauan.dart'
     show layananPantauanProvider, layananPantauanUsulanProvider;
@@ -19,6 +21,7 @@ import 'package:nelayanku/fitur/perbekalan/perbekalan.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import '../fitur/biaya/bantuan_biaya.dart';
+import '../fitur/pelayaran/bantuan_pelayaran.dart' as pelayaran;
 import '../fitur/perawatan/bantuan_perawatan.dart';
 import '../fitur/perbekalan/bantuan_perbekalan.dart';
 
@@ -76,7 +79,7 @@ void main() {
     ]) {
       expect(find.widgetWithText(BarisDaftar, menu), findsOneWidget);
     }
-    expect(find.text('Belum tersedia'), findsNWidgets(2));
+    expect(find.text('Belum tersedia'), findsOneWidget);
     expect(find.textContaining('stok rendah'), findsOneWidget);
 
     await tekan(tester, find.text('Checklist'));
@@ -111,6 +114,39 @@ void main() {
     expect(judul('Ubah pembelian'), findsOneWidget);
     await tekan(tester, find.byTooltip('Kembali'));
     expect(judul('Biaya'), findsOneWidget);
+  });
+
+  testWidgets('Checklist mengikuti pelayaran aktif', (tester) async {
+    final dibuka = <String>[];
+    final wadah = pelayaran.buatWadah();
+    final db = wadah.read(databaseLokalProvider);
+    await pelayaran.bukaLayar(
+      tester,
+      wadah,
+      Scaffold(body: MenuCatatan(onBuka: dibuka.add)),
+    );
+
+    expect(find.text('Belum ada pelayaran aktif'), findsOneWidget);
+    await tekan(tester, find.text('Checklist'));
+    expect(dibuka, isEmpty);
+
+    await db.bukaPelayaran(
+      rencanaBerangkat: DateTime(2027, 1, 5),
+      estimasiPulang: DateTime.utc(2027, 6, 30),
+      waktuPerubahan: DateTime.now(),
+      sesi: pelayaran.buatSesi('1'),
+    );
+    await tester.pumpAndSettle();
+    final jumlah = (await db.select(db.checklist).get()).length;
+    expect(find.text('$jumlah item belum siap'), findsOneWidget);
+    await tekan(tester, find.text('Checklist'));
+    final id = (await db.select(db.pelayaran).getSingle()).idLokal;
+    expect(dibuka, ['/nelayan/pelayaran/$id/checklist']);
+
+    await pelayaran.siapkanChecklist(db);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('belum siap'), findsNothing);
+    await pelayaran.tutupLayar(tester, wadah);
   });
 
   testWidgets('laba/rugi dibuka Nelayan, Pengelola dialihkan', (tester) async {

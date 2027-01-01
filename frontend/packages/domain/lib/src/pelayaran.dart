@@ -83,7 +83,10 @@ Penolakan? periksaUbahStatus({
     );
   }
   if (ke == StatusPelayaran.berlayar && totalItem == 0) {
-    return _isianSalah('Checklist masih kosong. Tambahkan minimal 1 item.');
+    return const Penolakan(
+      'CHECKLIST_BELUM_SIAP',
+      'Checklist masih kosong. Tambahkan minimal 1 item.',
+    );
   }
 
   if (ke == StatusPelayaran.dibatalkan) {

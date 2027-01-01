@@ -1,0 +1,75 @@
+import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:nelayanku/app/peran.dart';
+import 'package:nelayanku/app/sesi_provider.dart';
+import 'package:nelayanku/data/database_lokal.dart';
+import 'package:nelayanku/data/database_provider.dart';
+import 'package:nelayanku/data/sesi.dart';
+import 'package:ui_kit/ui_kit.dart';
+
+const gangguan = 'Terjadi gangguan. Coba lagi nanti.';
+
+/// Sesi Nelayan nomor [nomor] di kapal bernomor sama.
+Sesi buatSesi(String nomor) => Sesi(
+  token: 'token',
+  peran: Peran.nelayan,
+  idPengguna: 'pengguna-$nomor',
+  namaLengkap: 'Sutrisno',
+  idKapal: 'kapal-$nomor',
+  kedaluwarsa: DateTime.utc(2028),
+);
+
+class _SesiPalsu extends SesiNotifier {
+  @override
+  Sesi? build() => buatSesi('1');
+
+  void ganti(Sesi sesi) => state = sesi;
+}
+
+void gantiAkun(ProviderContainer wadah, String nomor) =>
+    (wadah.read(sesiProvider.notifier) as _SesiPalsu).ganti(buatSesi(nomor));
+
+/// Wadah berisi sesi nomor 1 dan database di memori.
+ProviderContainer buatWadah() {
+  // Tes ganti akun membuka dua database, masing-masing di memori sendiri.
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  return ProviderContainer(
+    overrides: [
+      sesiProvider.overrideWith(_SesiPalsu.new),
+      pembukaDatabaseProvider.overrideWithValue((_) => NativeDatabase.memory()),
+    ],
+  );
+}
+
+Future<void> bukaLayar(
+  WidgetTester tester,
+  ProviderContainer wadah,
+  Widget layar, {
+  double tinggi = 844,
+}) async {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = Size(390, tinggi);
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: wadah,
+      child: MaterialApp(theme: temaTerang(), home: layar),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// Menutup layar dan database, supaya tidak ada timer drift yang tersisa.
+Future<void> tutupLayar(WidgetTester tester, ProviderContainer wadah) async {
+  await tester.pumpWidget(const SizedBox());
+  wadah.dispose();
+  await tester.pump(const Duration(seconds: 1));
+}
+
+/// Menandai semua item checklist Siap, supaya bisa mulai berlayar.
+Future<void> siapkanChecklist(DatabaseLokal db) => db
+    .update(db.checklist)
+    .write(const ChecklistCompanion(status: Value('Siap')));
