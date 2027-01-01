@@ -4,4 +4,4 @@
 - Jenis: feat
 - ID: SRS-F16, NEL-04, NEL-08
 - Perubahan: Layar Buka pelayaran dan Checklist menampilkan jumlah data yang menunggu sinkron di bar atas
-- Uji: Belum
+- Uji: Lulus (Zamil) — flutter analyze: tanpa temuan; flutter test: 424 lulus, termasuk lencana_pelayaran_test.dart
