@@ -214,10 +214,16 @@ String? ruteUbah(ItemAntreanSinkron item) {
       queryParameters: {'jenis': item.idLokal},
     ).toString(),
     // Item checklist dan persinggahan dibuka lewat pelayarannya.
-    EntitasSinkron.checklist || EntitasSinkron.persinggahan =>
+    EntitasSinkron.checklist =>
       '/nelayan/pelayaran/'
+          '${(jsonDecode(item.data!) as Map)['id_lokal_pelayaran']}/checklist',
+    EntitasSinkron.persinggahan => Uri(
+      path:
+          '/nelayan/pelayaran/'
           '${(jsonDecode(item.data!) as Map)['id_lokal_pelayaran']}/'
-          '${item.entitas.nilai}',
+          'persinggahan',
+      queryParameters: {'ubah': item.idLokal},
+    ).toString(),
     EntitasSinkron.pelayaran || EntitasSinkron.estimasi => null,
   };
 }
@@ -280,6 +286,7 @@ RouteBase _rutePelayaran() {
               final id = state.pathParameters['id']!;
               return LayarPersinggahan(
                 idLokalPelayaran: id,
+                idDiubah: state.uri.queryParameters['ubah'],
                 onKembali: () => _kembali(context, '$pelayaran/$id'),
                 onPerbaruiEstimasi: () =>
                     context.push('$pelayaran/$id/estimasi'),

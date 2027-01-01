@@ -501,13 +501,30 @@ class DatabaseLokal extends _$DatabaseLokal {
     EntitasSinkron.pelayaran || EntitasSinkron.estimasi => null,
   };
 
+  /// Memastikan operasi milik kapal pada [sesi] (SYS-AUTH-3).
+  /// Data tanpa pelayaran (mis. jenis ikan, perbekalan, biaya umum) tetap
+  /// diizinkan untuk akun Nelayan pemilik database lokal ini.
+  Future<bool> _milikKapalSesi(ItemAntreanSinkron operasi, Sesi sesi) async {
+    if (sesi.peran != Peran.nelayan || sesi.idKapal == null) return false;
+    final id = await _idPelayaran(operasi);
+    if (id == null) return true;
+    final induk = await (select(
+      pelayaran,
+    )..where((t) => t.idLokal.equals(id))).getSingleOrNull();
+    return induk != null && induk.idKapal == sesi.idKapal;
+  }
+
   /// Membatalkan "hapus" yang ditolak server: datanya tampil lagi di HP dan
   /// operasi "hapus"-nya dibuang. Mengembalikan `false` bila [idOperasi] bukan
-  /// "hapus" yang ditolak, misalnya karena tombolnya tertekan dua kali.
+  /// "hapus" yang ditolak, bukan milik kapal [sesi], atau tertekan dua kali.
   /// Melempar [GalatCatatan] tanpa mengubah apa pun bila melanggar aturan stok.
-  Future<bool> batalkanHapus(String idOperasi) => transaction(() async {
-    final hapus = await _cariDitolak(idOperasi);
-    if (hapus == null || hapus.operasi != OperasiSinkron.hapus) return false;
+  Future<bool> batalkanHapus(String idOperasi, {required Sesi sesi}) =>
+      transaction(() async {
+        final hapus = await _cariDitolak(idOperasi);
+        if (hapus == null || hapus.operasi != OperasiSinkron.hapus) {
+          return false;
+        }
+        if (!await _milikKapalSesi(hapus, sesi)) return false;
     final tabel = _tabelCatatan(hapus.entitas);
     if (tabel == null) return false;
 
@@ -547,6 +564,18 @@ class DatabaseLokal extends _$DatabaseLokal {
         penjualan,
       )..where((t) => t.idLokal.equals(hapus.idLokal))).getSingle();
       await _pastikanJenisIkanAktif(jual.idLokalJenis);
+      if (jual.idLokalPersinggahan != null) {
+        final singgah =
+            await (select(persinggahan)
+                  ..where((t) => t.idLokal.equals(jual.idLokalPersinggahan!)))
+                .getSingleOrNull();
+        if (singgah == null || singgah.dihapusPada != null) {
+          final nama = singgah?.lokasi ?? 'Persinggahan';
+          throw GalatCatatan(
+            '$nama sudah dihapus. Batalkan hapus persinggahan itu lebih dulu.',
+          );
+        }
+      }
       await _tolakStokIkanMinus(
         jual.idLokalPelayaran,
         'Hapus atau kurangi penjualan lain lebih dulu.',
@@ -650,15 +679,28 @@ class DatabaseLokal extends _$DatabaseLokal {
   }
 
   /// Membuang data yang ditolak beserta turunannya dan semua operasinya.
-  /// Mengembalikan `false` bila tidak [bisaDibuang], dan melempar
-  /// [GalatCatatan] tanpa mengubah apa pun bila stoknya menjadi minus.
-  Future<bool> buangDataDitolak(String idOperasi) => transaction(() async {
-    final ditolak = await _cariDitolak(idOperasi);
-    if (ditolak == null || !await bisaDibuang(ditolak)) return false;
+  /// Mengembalikan `false` bila tidak [bisaDibuang] atau bukan milik kapal
+  /// [sesi], dan melempar [GalatCatatan] tanpa mengubah apa pun bila stoknya
+  /// menjadi minus atau persinggahan masih dipakai penjualan lain.
+  Future<bool> buangDataDitolak(String idOperasi, {required Sesi sesi}) =>
+      transaction(() async {
+        final ditolak = await _cariDitolak(idOperasi);
+        if (ditolak == null || !await bisaDibuang(ditolak)) return false;
+        if (!await _milikKapalSesi(ditolak, sesi)) return false;
     final idPelayaran = (await _idPelayaran(ditolak))!;
     // Isi turunan memuat `id_lokal` induknya. Server tidak mungkin sudah
     // menerimanya, karena induknya ditolak.
-    final dibuang =
+    bool cocokPersinggahan(String? data, String id) {
+      if (data == null) return false;
+      try {
+        final peta = jsonDecode(data);
+        return peta is Map && peta['id_lokal_persinggahan'] == id;
+      } on FormatException {
+        return false;
+      }
+    }
+
+    final calon =
         await (select(antreanSinkron)..where(
               (t) =>
                   t.operasi.equalsValue(OperasiSinkron.buat) &
@@ -667,6 +709,15 @@ class DatabaseLokal extends _$DatabaseLokal {
                       t.data.contains(ditolak.idLokal)),
             ))
             .get();
+    final dibuang = ditolak.entitas != EntitasSinkron.persinggahan
+        ? calon
+        : [
+            for (final b in calon)
+              if (b.idLokal == ditolak.idLokal ||
+                  (b.entitas == EntitasSinkron.penjualan &&
+                      cocokPersinggahan(b.data, ditolak.idLokal)))
+                b,
+          ];
     if (ditolak.entitas == EntitasSinkron.persinggahan) {
       final idDibuang = {for (final b in dibuang) b.idLokal};
       final pemakai =
@@ -727,17 +778,24 @@ class DatabaseLokal extends _$DatabaseLokal {
 
   /// Mengembalikan operasi `ditolak` yang harus diperbaiki pengguna, urut
   /// `nomor_urut` naik. `INDUK_DITOLAK` tidak termasuk: dikirim ulang otomatis
-  /// setelah induknya diperbaiki.
-  Future<List<ItemAntreanSinkron>> ambilAntreanDitolak() {
-    return (select(antreanSinkron)
-          ..where(
-            (t) =>
-                t.status.equalsValue(StatusSinkron.ditolak) &
-                (t.kodePenolakan.isNull() |
-                    t.kodePenolakan.equals(_kodeIndukDitolak).not()),
-          )
-          ..orderBy([(t) => OrderingTerm.asc(t.nomorUrut)]))
-        .get();
+  /// setelah induknya diperbaiki. Bila [sesi] diisi, hanya menampilkan data
+  /// milik kapal pada [sesi] (SYS-AUTH-3).
+  Future<List<ItemAntreanSinkron>> ambilAntreanDitolak({Sesi? sesi}) async {
+    final semua =
+        await (select(antreanSinkron)
+              ..where(
+                (t) =>
+                    t.status.equalsValue(StatusSinkron.ditolak) &
+                    (t.kodePenolakan.isNull() |
+                        t.kodePenolakan.equals(_kodeIndukDitolak).not()),
+              )
+              ..orderBy([(t) => OrderingTerm.asc(t.nomorUrut)]))
+            .get();
+    if (sesi == null) return semua;
+    return [
+      for (final item in semua)
+        if (await _milikKapalSesi(item, sesi)) item,
+    ];
   }
 
   Future<DataPelayaran> _ambilPelayaran(String idLokalPelayaran) async {
@@ -1255,10 +1313,13 @@ class DatabaseLokal extends _$DatabaseLokal {
     if (cek.galat != null) return cek.galat;
 
     final lokasiBersih = lokasi.trim();
-    if (lokasiBersih.isEmpty || lokasiBersih.length > 100) {
+    if (lokasiBersih.isEmpty) {
+      return const Penolakan('ISIAN_TIDAK_SAH', 'Lokasi pelabuhan wajib diisi.');
+    }
+    if (lokasiBersih.length > 100) {
       return const Penolakan(
         'ISIAN_TIDAK_SAH',
-        'Lokasi wajib diisi (maks. 100 karakter).',
+        'Lokasi pelabuhan maksimal 100 karakter.',
       );
     }
     final tiba = DateTime(tglTiba.year, tglTiba.month, tglTiba.day);
