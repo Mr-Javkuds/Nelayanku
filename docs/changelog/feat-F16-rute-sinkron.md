@@ -85,3 +85,13 @@
 - ID: NEL-16, SRS-F16
 - Perubahan: Lencana di bilah atas dan layar Status Sinkronisasi memakai satu provider data sinkron, yang dipindahkan ke berkas provider database. Tampilannya tetap
 - Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: fix
+- ID: NEL-07, NEL-16, SRS-F03, SRS-F16
+- Perubahan: Kalimat peringatan tutup pelayaran diperjelas agar sesuai dengan data yang masih bisa diselesaikan, baris yang memiliki tombol "Buang data ini" tidak lagi bisa ditekan, dan pesan penolakan stok saat membuang pembelian mencantumkan satuannya. Ditambahkan tes pergantian akun saat dialog "Buang data ini" terbuka. Batasan: membatalkan pelayaran dari Persiapan tidak memperingatkan data yang ditolak
+- Uji: Belum

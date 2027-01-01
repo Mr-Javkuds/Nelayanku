@@ -530,7 +530,8 @@ class DatabaseLokal extends _$DatabaseLokal {
     if (stokBaru < 0) {
       final sisa = formatAngka(barang.stokX100, desimal: 2);
       throw GalatCatatan(
-        'Stok ${barang.namaItem} tinggal $sisa. Sesuaikan stok lebih dulu.',
+        'Stok ${barang.namaItem} tinggal $sisa ${barang.satuan}. '
+        'Sesuaikan stok lebih dulu.',
       );
     }
     await (update(perbekalan)..where((t) => t.idLokal.equals(barang.idLokal)))

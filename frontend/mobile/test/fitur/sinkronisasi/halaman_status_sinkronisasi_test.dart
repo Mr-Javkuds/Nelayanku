@@ -1,4 +1,5 @@
-import 'package:drift/drift.dart' show DatabaseConnection, Value;
+import 'package:drift/drift.dart'
+    show DatabaseConnection, Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,6 +28,14 @@ class _SesiTes extends SesiNotifier {
 
   @override
   Future<void> keluar() async => keluarDipanggil++;
+
+  void ganti(String idPengguna) => state = Sesi(
+    token: 't-$idPengguna',
+    peran: Peran.nelayan,
+    idPengguna: idPengguna,
+    namaLengkap: 'Nelayan $idPengguna',
+    kedaluwarsa: DateTime.utc(2027, 1, 30),
+  );
 }
 
 /// Pengirim dengan keadaan tetap yang hanya mencatat tekanan tombol.
@@ -78,7 +87,11 @@ void main() {
     );
   }
 
-  Future<void> buka(WidgetTester tester, KeadaanPengirim keadaan) async {
+  Future<void> buka(
+    WidgetTester tester,
+    KeadaanPengirim keadaan, {
+    VoidCallback? Function(ItemAntreanSinkron)? onUbah,
+  }) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -91,7 +104,7 @@ void main() {
         child: MaterialApp(
           home: HalamanStatusSinkronisasi(
             onPilihTab: (_) {},
-            onUbah: (_) => null,
+            onUbah: onUbah ?? (_) => null,
           ),
         ),
       ),
@@ -212,11 +225,9 @@ void main() {
     expect((await db.ambilAntreanMenunggu()).single.idLokal, 'p-1');
   });
 
-  testWidgets('"Buang data ini" bertanya dulu, lalu menghapus barisnya', (
-    tester,
-  ) async {
-    await db
-        .into(db.pelayaran)
+  Future<void> tambahBiayaDitolak(DatabaseLokal target) async {
+    await target
+        .into(target.pelayaran)
         .insert(
           PelayaranCompanion.insert(
             idLokal: 'p1',
@@ -227,7 +238,7 @@ void main() {
             estimasiPulang: DateTime.utc(2027),
           ),
         );
-    await db.tambahAntreanSinkron(
+    await target.tambahAntreanSinkron(
       idOperasi: 'b-1',
       entitas: EntitasSinkron.biaya,
       operasi: OperasiSinkron.buat,
@@ -235,8 +246,8 @@ void main() {
       waktuPerubahan: DateTime.utc(2027),
       data: '{"id_lokal_pelayaran":"p1","tanggal":"2026-12-21","jumlah":50000}',
     );
-    await db
-        .into(db.biaya)
+    await target
+        .into(target.biaya)
         .insert(
           BiayaCompanion.insert(
             idLokal: 'b-1',
@@ -246,6 +257,13 @@ void main() {
             jumlah: 50000,
           ),
         );
+    await target.terapkanHasilSync(const [HasilSinkronOperasi.ditolak('b-1')]);
+  }
+
+  testWidgets('"Buang data ini" bertanya dulu, lalu menghapus barisnya', (
+    tester,
+  ) async {
+    await tambahBiayaDitolak(db);
     // Penjualannya tidak ada di HP, jadi membatalkan hapusnya pasti gagal.
     await db.tambahAntreanSinkron(
       idOperasi: 'h-1',
@@ -254,11 +272,24 @@ void main() {
       idLokal: 'h-1',
       waktuPerubahan: DateTime.utc(2027),
     );
-    await db.terapkanHasilSync(const [
-      HasilSinkronOperasi.ditolak('b-1'),
-      HasilSinkronOperasi.ditolak('h-1'),
-    ]);
-    await buka(tester, const KeadaanPengirim(serverTerjangkau: true));
+    await db.terapkanHasilSync(const [HasilSinkronOperasi.ditolak('h-1')]);
+    var diubah = 0;
+    await buka(
+      tester,
+      const KeadaanPengirim(serverTerjangkau: true),
+      onUbah: (_) =>
+          () => diubah++,
+    );
+
+    expect(
+      tester
+          .widget<BarisDaftar>(find.widgetWithText(BarisDaftar, 'Biaya'))
+          .onTekan,
+      isNull,
+    );
+    await tester.tap(find.text('Biaya'));
+    await tester.pump();
+    expect(diubah, 0);
 
     Future<void> pilih(String jawaban) async {
       await tester.tap(find.text('Buang data ini'));
@@ -284,6 +315,59 @@ void main() {
     expect(find.textContaining('Terjadi gangguan'), findsOneWidget);
     await tester.pumpAndSettle();
   });
+
+  testWidgets(
+    'akun berganti saat dialog "Buang data ini" terbuka: data akun lain aman',
+    (tester) async {
+      driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+      final wadah = ProviderContainer(
+        overrides: [
+          sesiProvider.overrideWith(() => sesi = _SesiTes()),
+          pembukaDatabaseProvider.overrideWithValue(
+            (_) => DatabaseConnection(
+              NativeDatabase.memory(),
+              closeStreamsSynchronously: true,
+            ),
+          ),
+          pengirimAntreanProvider.overrideWith(
+            () => _PengirimTes(const KeadaanPengirim(serverTerjangkau: true)),
+          ),
+        ],
+      );
+      await tambahBiayaDitolak(wadah.read(databaseLokalProvider));
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: wadah,
+          child: MaterialApp(
+            home: HalamanStatusSinkronisasi(
+              onPilihTab: (_) {},
+              onUbah: (_) => null,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 10));
+
+      await tester.tap(find.text('Buang data ini'));
+      await tester.pumpAndSettle();
+
+      sesi.ganti('b');
+      final dbLain = wadah.read(databaseLokalProvider);
+      await tambahBiayaDitolak(dbLain);
+      await tester.pump();
+
+      await tester.tap(find.text('Buang'));
+      await tester.pumpAndSettle();
+
+      expect(await dbLain.select(dbLain.biaya).get(), hasLength(1));
+      expect(await dbLain.ambilAntreanDitolak(), hasLength(1));
+
+      await tester.pumpWidget(const SizedBox());
+      wadah.dispose();
+      await tester.pump(const Duration(seconds: 1));
+    },
+  );
 
   testWidgets('hanya turunan tersisa: dihitung menunggu dan tombol aktif', (
     tester,

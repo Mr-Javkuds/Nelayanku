@@ -267,7 +267,10 @@ void main() {
           .write(PerbekalanCompanion(stokX100: Value(stok)));
 
       await isiStok(9000);
-      await expectLater(db.buangDataDitolak(id), galat('Solar tinggal 90.'));
+      await expectLater(
+        db.buangDataDitolak(id),
+        galat('Solar tinggal 90 liter.'),
+      );
       expect((await layanan.muat()).pembelian, hasLength(1));
 
       await isiStok(15000);

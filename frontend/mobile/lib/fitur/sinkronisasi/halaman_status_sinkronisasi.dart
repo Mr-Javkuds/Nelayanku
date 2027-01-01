@@ -181,7 +181,7 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
           ikon: Ikon.error,
           judul: _namaJenis(item.entitas),
           keterangan: item.pesanPenolakan ?? 'Data ditolak server.',
-          onTekan: onUbah(item),
+          onTekan: bisaDibuang ? null : onUbah(item),
         ),
         if (label != null)
           Tombol(

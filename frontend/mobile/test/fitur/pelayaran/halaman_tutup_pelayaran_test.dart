@@ -295,7 +295,11 @@ void main() {
     await pilihWaktu(tester, DateTime(2026, 2, 1));
     await tekanTutup(tester);
     expect(
-      find.textContaining('1 data pelayaran ini ditolak server'),
+      find.text(
+        '1 data pelayaran ini ditolak server. '
+        'Setelah pelayaran ditutup, data itu tidak dapat diubah. '
+        'Perbaiki dulu di tab Sinkron, atau tetap tutup.',
+      ),
       findsOneWidget,
     );
 
