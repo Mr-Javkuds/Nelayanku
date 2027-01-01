@@ -1,6 +1,15 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:collection';
 
-import '../../app/sesi_provider.dart' show butuhSesiPengelola;
+import 'package:api_client/api_client.dart' as api;
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/services.dart' show appFlavor;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
+
+import '../../app/alamat_server.dart';
+import '../../app/sesi_provider.dart';
+import '../catatan/catatan.dart' show GalatCatatan;
+import 'layanan_kapal_api.dart';
 import 'layanan_kapal_tiruan.dart';
 
 /// Pangkalan bila tidak diisi (SRS-F02).
@@ -42,20 +51,73 @@ abstract interface class LayananKapal {
   Future<KapalSaya> ubah(String id, Map<String, String?> perubahan);
 }
 
-/// Masih data tiruan. Ganti di sini setelah klien API kapal tersedia.
-final layananKapalProvider = Provider<LayananKapal>((ref) {
-  butuhSesiPengelola(ref);
-  return LayananKapalTiruan();
+/// Klien API kapal yang dapat diganti di tes.
+final klienKapalProvider = Provider<api.KlienKapal>((ref) {
+  final koneksi = http.Client();
+  ref.onDispose(koneksi.close);
+  return api.KlienKapal(
+    alamatServer: bacaAlamatServer().toString(),
+    platform: api.PlatformLogin.android,
+    httpClient: koneksi,
+  );
 });
 
-final daftarKapalProvider = FutureProvider.autoDispose<List<KapalSaya>>(
-  (ref) {
-    butuhSesiPengelola(ref);
-    return ref.watch(layananKapalProvider).daftar();
+/// Kapal dari server dengan token akun yang sedang masuk.
+final layananKapalServerProvider = Provider<LayananKapal>((ref) {
+  butuhSesiPengelola(ref);
+  final token = ref.watch(sesiProvider.select((sesi) => sesi?.token))!;
+  return LayananKapalApi(ref.watch(klienKapalProvider), token);
+});
+
+/// Dibuat ulang setiap akun berganti.
+final layananKapalProvider = Provider<LayananKapal>((ref) {
+  butuhSesiPengelola(ref);
+  return pilihLayananKapal(
+    appFlavor,
+    kDebugMode,
+    const String.fromEnvironment('ALAMAT_SERVER'),
+    () => ref.watch(layananKapalServerProvider),
+  );
+});
+
+/// Data tiruan hanya untuk dev debug tanpa alamat server, yaitu saat login
+/// juga memakai akun dummy (`pilihKlienLogin`).
+LayananKapal pilihLayananKapal(
+  String? flavor,
+  bool debug,
+  String alamatServer,
+  LayananKapal Function() layananServer,
+) => flavor == 'dev' && debug && alamatServer.isEmpty
+    ? LayananKapalTiruan()
+    : layananServer();
+
+/// Daftar kapal beserta akun pemiliknya.
+class DaftarKapal extends UnmodifiableListView<KapalSaya> {
+  DaftarKapal(super.kapal, {required this.idPengelola});
+
+  final String idPengelola;
+}
+
+final daftarKapalProvider = FutureProvider.autoDispose<DaftarKapal>(
+  (ref) async {
+    final id = butuhSesiPengelola(ref);
+    final kapal = await ref.watch(layananKapalProvider).daftar();
+    return DaftarKapal(kapal, idPengelola: id);
   },
   // Pengguna mencoba lagi lewat tombol, bukan otomatis di belakang layar.
   retry: (_, _) => null,
 );
+
+/// Daftar terakhir di [hasil], atau `null` bila belum ada untuk akun yang
+/// sedang masuk.
+///
+/// Riverpod menyimpan data sebelumnya selama memuat ulang dan saat gagal. Data
+/// itu berguna bila akunnya sama, tetapi tidak boleh tampil di akun lain.
+List<KapalSaya>? kapalAkunIni(WidgetRef ref, AsyncValue<DaftarKapal> hasil) {
+  final id = ref.watch(idPengelolaAktifProvider);
+  final daftar = hasil.value;
+  return daftar?.idPengelola == id ? daftar : null;
+}
 
 /// Nama kolom di kontrak API.
 abstract final class KolomKapal {
@@ -76,11 +138,11 @@ Map<String, String?> perubahanProfil(ProfilKapal lama, ProfilKapal baru) => {
 };
 
 /// Penolakan dari server. Bentuknya mengikuti skema `Galat` di kontrak API.
-class GalatKapal implements Exception {
-  const GalatKapal(this.pesan, {this.kolom = const {}});
-
-  /// Kalimat untuk pengguna, ditampilkan apa adanya.
-  final String pesan;
+///
+/// Turunan [GalatCatatan] supaya pesannya juga tampil apa adanya di Beranda dan
+/// Pelayaran, yang ikut memuat daftar kapal.
+class GalatKapal extends GalatCatatan {
+  const GalatKapal(super.pesan, {this.kolom = const {}});
 
   /// Pesan per kolom, misalnya `nama_kapal`.
   final Map<String, String> kolom;

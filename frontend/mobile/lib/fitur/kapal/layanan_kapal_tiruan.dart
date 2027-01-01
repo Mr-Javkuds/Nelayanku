@@ -2,11 +2,10 @@ import 'package:flutter/foundation.dart';
 
 import 'kapal.dart';
 
-/// Pengganti server selama klien API kapal belum tersedia.
+/// Pengganti server untuk dev debug tanpa `ALAMAT_SERVER` dan untuk tes.
 ///
 /// Isinya kapal contoh dari dokumen desain dan kembali seperti semula setiap
-/// kali aplikasi dibuka. Di build rilis semua permintaan ditolak. Hapus berkas
-/// ini setelah API tersambung.
+/// kali aplikasi dibuka. Di build rilis semua permintaan ditolak.
 class LayananKapalTiruan implements LayananKapal {
   LayananKapalTiruan({
     this.jeda = const Duration(milliseconds: 400),
