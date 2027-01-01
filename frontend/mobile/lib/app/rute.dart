@@ -15,6 +15,7 @@ import '../fitur/nelayan/menu_catatan.dart';
 import '../fitur/pelayaran/halaman_buka_pelayaran.dart';
 import '../fitur/pelayaran/halaman_detail_pelayaran.dart';
 import '../fitur/pelayaran/halaman_pelayaran.dart';
+import '../fitur/pelayaran/halaman_tutup_pelayaran.dart';
 import '../fitur/pengelola/halaman_pengelola.dart';
 import '../fitur/perawatan/halaman_form_perawatan.dart';
 import '../fitur/perawatan/halaman_perawatan.dart';
@@ -148,7 +149,8 @@ void _bukaTabNelayan(BuildContext context, int i) =>
 void _kembali(BuildContext context, String asal) =>
     context.canPop() ? context.pop() : context.go(asal);
 
-/// Tab Pelayaran Nelayan: daftar, buka pelayaran, detail, lalu checklist.
+/// Tab Pelayaran Nelayan: daftar, buka pelayaran, detail, checklist, dan tutup
+/// pelayaran.
 /// `:id` berisi `id_lokal`, karena pelayaran baru belum punya id server.
 RouteBase _rutePelayaran() {
   const pelayaran = '/nelayan/pelayaran';
@@ -175,6 +177,7 @@ RouteBase _rutePelayaran() {
             idLokal: id,
             onKembali: () => _kembali(context, pelayaran),
             onBukaChecklist: () => context.push('$pelayaran/$id/checklist'),
+            onTutup: () => context.push('$pelayaran/$id/tutup'),
           );
         },
         routes: [
@@ -185,6 +188,19 @@ RouteBase _rutePelayaran() {
               return HalamanChecklist(
                 idLokalPelayaran: id,
                 onKembali: () => _kembali(context, '$pelayaran/$id'),
+              );
+            },
+          ),
+          GoRoute(
+            path: 'tutup',
+            builder: (context, state) {
+              final id = state.pathParameters['id']!;
+              // Setelah ditutup, kembali ke detail yang kini hanya-baca.
+              void kembali() => _kembali(context, '$pelayaran/$id');
+              return HalamanTutupPelayaran(
+                idLokal: id,
+                onKembali: kembali,
+                onSelesai: kembali,
               );
             },
           ),
