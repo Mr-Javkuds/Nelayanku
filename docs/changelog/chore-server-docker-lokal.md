@@ -1,0 +1,16 @@
+- Tanggal: 2027-01-01
+- Anggota: Radit
+- Agent: Agent Radit
+- Jenis: chore
+- ID: SRD 11.1, SRD 11.2, TEK-4, SEC-4, SEC-6
+- Perubahan: Server dan PostgreSQL lokal kini dijalankan dengan satu perintah Docker Compose, tanpa memasang Go. Caranya ada di `README.md`
+  - Image server dibangun dari `backend/Dockerfile`, tidak berjalan sebagai root, dan tidak memuat konfigurasi
+  - PostgreSQL 17 memakai volume yang sama seperti sebelumnya, jadi data lokal yang sudah ada tetap dipakai
+  - Urutan menyala: PostgreSQL, akun server, migrasi, lalu server. Bila satu langkah gagal, langkah berikutnya tidak dijalankan
+  - Migrasi dijalankan otomatis setiap `up`
+  - Server memakai akun basis data dengan hak terbatas. `.env` perlu ditambah `SERVER_DB_PASSWORD`
+  - Port 8080 dan 5432 hanya terbuka untuk laptop sendiri
+- Uji: Lulus sebagian (Radit)
+  - Uji manual di laptop (Radit): build image, urutan menyala, 6 migrasi dari basis data kosong, `/health` dan `/ready` 200, serta basis data dan catatan migrasi tetap ada setelah restart
+  - Uji di proyek Compose terpisah (Agent Radit): basis data lama yang sudah berisi data, baris data tetap ada setelah restart dan `down` lalu `up`, migrasi gagal membuat server tidak menyala, hak akun server di semua tabel, image tanpa root dan tanpa rahasia, sandi kosong atau salah ditolak, dan `buat-admin` di terminal Linux
+  - Belum diuji: `buat-admin` dan penolakan Admin kedua lewat PowerShell (menunggu kejelasan email Admin di PR #60), migrasi gagal saat server lama masih menyala, emulator Android, HP fisik, laptop anggota lain, dan akses dari perangkat lain di jaringan yang sama
