@@ -10,11 +10,12 @@ import 'package:nelayanku/app/rute.dart';
 import 'package:nelayanku/data/database_lokal.dart';
 import 'package:nelayanku/data/tabel_antrean_sinkron.dart';
 import 'package:nelayanku/fitur/biaya/biaya.dart';
+import 'package:nelayanku/fitur/hasil/hasil.dart';
 
 import '../fitur/biaya/bantuan_biaya.dart' show buatBiaya, kolom, tekan;
 import '../fitur/pelayaran/bantuan_pelayaran.dart';
 
-/// Server tiruan yang menolak biaya sebesar Rp100.
+/// Server tiruan yang menolak biaya Rp100 dan jenis ikan bernama Tongkol.
 class _KlienMenolak extends KlienSinkronDummy {
   final terkirim = <Map<String, dynamic>>[];
 
@@ -26,12 +27,20 @@ class _KlienMenolak extends KlienSinkronDummy {
     terkirim.addAll(operasi);
     return [
       for (final o in operasi)
-        if ((o['data'] as Map)['jumlah'] == 100)
+        if ((o['data'] as Map?)?['jumlah'] == 100)
           api.HasilOperasi(
             idOperasi: o['id_operasi'] as String,
             hasil: api.StatusOperasi.ditolak,
             kode: 'ISIAN_TIDAK_SAH',
             pesan: 'Jumlah terlalu kecil.',
+            dataServer: null,
+          )
+        else if ((o['data'] as Map?)?['nama_ikan'] == 'Tongkol')
+          api.HasilOperasi(
+            idOperasi: o['id_operasi'] as String,
+            hasil: api.StatusOperasi.ditolak,
+            kode: 'NAMA_IKAN_DIPAKAI',
+            pesan: 'Jenis ikan sudah ada.',
             dataServer: null,
           )
         else
@@ -63,7 +72,7 @@ void main() {
       EntitasSinkron.perawatan: '/nelayan/perawatan/x',
       EntitasSinkron.tangkapan: '/nelayan/tangkapan',
       EntitasSinkron.penjualan: '/nelayan/tangkapan',
-      EntitasSinkron.jenisIkan: '/nelayan/tangkapan',
+      EntitasSinkron.jenisIkan: '/nelayan/tangkapan?jenis=x',
       EntitasSinkron.checklist: '/nelayan/pelayaran/p1/checklist',
     };
     for (final jenis in EntitasSinkron.values) {
@@ -72,6 +81,10 @@ void main() {
       expect(ruteUbah(_item(jenis, OperasiSinkron.buat)), alamat[jenis]);
       expect(ruteUbah(_item(jenis, OperasiSinkron.hapus)), isNull);
     }
+    final khusus = _item(EntitasSinkron.jenisIkan).copyWith(idLokal: 'a&b=1#c');
+    final alamatKhusus = ruteUbah(khusus)!;
+    expect(alamatKhusus, '/nelayan/tangkapan?jenis=a%26b%3D1%23c');
+    expect(Uri.parse(alamatKhusus).queryParameters['jenis'], 'a&b=1#c');
   });
 
   testWidgets('biaya ditolak, diubah dari daftar, lalu terkirim', (
@@ -105,6 +118,38 @@ void main() {
     expect(buat['id_lokal'], ditolak['id_lokal']);
     expect(buat['id_operasi'], isNot(ditolak['id_operasi']));
     expect((buat['data'] as Map)['jumlah'], 5000);
+    await tutupLayar(tester, wadah);
+  });
+
+  testWidgets('jenis ikan ditolak, diubah dari daftar, lalu terkirim', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 1200);
+    addTearDown(tester.view.reset);
+    FlutterSecureStorage.setMockInitialValues({});
+    final klien = _KlienMenolak();
+    final wadah = buatWadah(klien: klien);
+    await wadah.read(layananHasilProvider).tambahJenis(nama: 'Tongkol');
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: wadah, child: const Aplikasi()),
+    );
+    wadah.read(peranProvider.notifier).ubah(Peran.nelayan);
+    wadah.read(ruterProvider).go('/nelayan/sinkron');
+    await tester.pumpAndSettle();
+
+    await tekan(tester, find.text('Jenis ikan sudah ada.'));
+    expect(find.text('Ubah jenis ikan'), findsOneWidget);
+    await tester.enterText(kolom('Nama ikan'), 'Tongkol Putih');
+    await tekan(tester, find.text('Simpan'));
+
+    expect(find.text('Semua data sudah terkirim.'), findsOneWidget);
+    expect(find.text('Perlu diperbaiki'), findsNothing);
+    final [ditolak, buat, ...] = klien.terkirim;
+    expect(buat['operasi'], 'buat');
+    expect(buat['id_lokal'], ditolak['id_lokal']);
+    expect(buat['id_operasi'], isNot(ditolak['id_operasi']));
+    expect((buat['data'] as Map)['nama_ikan'], 'Tongkol Putih');
     await tutupLayar(tester, wadah);
   });
 }

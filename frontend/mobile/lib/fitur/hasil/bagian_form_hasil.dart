@@ -9,9 +9,12 @@ import '../pantauan/pantauan.dart' show tulisBerat;
 import '../pelayaran/hasil_pelayaran.dart' show hasilPelayaranProvider;
 import 'hasil.dart';
 
-/// Membuka lembar jenis ikan baru (NEL-12). Hasilnya id lokal jenis itu, atau
+/// Membuka lembar jenis ikan (NEL-12). Hasilnya id lokal jenis itu, atau
 /// `null` bila batal.
-typedef BukaJenisBaru = Future<String?> Function(BuildContext context);
+typedef BukaJenisBaru = Future<String?> Function(
+  BuildContext context, {
+  String? idUbah,
+});
 
 /// Galat kolom berat, atau `null` bila sah.
 String? galatBerat(int beratX100) => switch (periksaBerat(beratX100)) {

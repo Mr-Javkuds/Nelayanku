@@ -44,7 +44,11 @@ class LayananHasilLokal implements LayananHasil {
       waktuBerangkat: pelayaran?.waktuBerangkat,
       jenis: [
         for (final satu in jenis)
-          (idLokal: satu.idLokal, namaIkan: satu.namaIkan),
+          (
+            idLokal: satu.idLokal,
+            namaIkan: satu.namaIkan,
+            keterangan: satu.keterangan,
+          ),
       ],
       tangkapan: [
         for (final satu in tangkapan)
@@ -77,36 +81,86 @@ class LayananHasilLokal implements LayananHasil {
     );
   }
 
-  /// Jenis ikan boleh ditambah kapan saja, tidak harus saat Berlayar.
+  /// Jenis ikan boleh dikelola kapan saja, tidak harus saat Berlayar.
   @override
   Future<String> tambahJenis({required String nama, String? keterangan}) =>
-      _db.transaction(() async {
-        _pastikanNelayan();
-        final jenis = await _muatJenis();
-        _tolakBila(periksaNamaJenisIkan(nama, jenis.map((j) => j.namaIkan)));
+      _simpanJenis(null, nama: nama, keterangan: keterangan);
 
-        final idLokal = const Uuid().v4();
-        final data = {
-          'nama_ikan': nama.trim(),
-          'keterangan': _kosongkan(keterangan),
-        };
-        await _db
-            .into(_db.jenisIkan)
-            .insert(
-              JenisIkanCompanion.insert(
-                idLokal: idLokal,
-                namaIkan: nama.trim(),
-                keterangan: Value(_kosongkan(keterangan)),
-              ),
-            );
-        await _antre(
-          EntitasSinkron.jenisIkan,
-          OperasiSinkron.buat,
-          idLokal,
-          data,
-        );
-        return idLokal;
-      });
+  @override
+  Future<void> ubahJenis(
+    String idLokal, {
+    required String nama,
+    String? keterangan,
+  }) => _simpanJenis(idLokal, nama: nama, keterangan: keterangan);
+
+  @override
+  Future<void> hapusJenis(String idLokal) => _db.transaction(() async {
+    _pastikanNelayan();
+    final lama = await _cariJenis(idLokal);
+    final terhapus = await _db.hapusJenisIkan(
+      idLokal: idLokal,
+      dihapusPada: DateTime.now(),
+    );
+    if (!terhapus) {
+      throw GalatCatatan(
+        '${lama.namaIkan} sudah dipakai dan tidak bisa dihapus.',
+      );
+    }
+    await _antreHapus(EntitasSinkron.jenisIkan, idLokal);
+  });
+
+  /// [idLama] kosong berarti menambah jenis ikan baru.
+  Future<String> _simpanJenis(
+    String? idLama, {
+    required String nama,
+    String? keterangan,
+  }) => _db.transaction(() async {
+    _pastikanNelayan();
+    final jenis = await _muatJenis();
+    final lama = idLama == null
+        ? null
+        : jenis.firstWhere(
+            (satu) => satu.idLokal == idLama,
+            orElse: () => throw const GalatCatatan('Data tidak ditemukan.'),
+          );
+    _tolakBila(
+      periksaNamaJenisIkan(
+        nama,
+        jenis.where((j) => j.idLokal != idLama).map((j) => j.namaIkan),
+      ),
+    );
+
+    final idLokal = idLama ?? const Uuid().v4();
+    final bersih = nama.trim();
+    final catatan = _kosongkan(keterangan);
+    final baris = JenisIkanCompanion.insert(
+      idLokal: idLokal,
+      namaIkan: bersih,
+      keterangan: Value(catatan),
+    );
+    if (lama == null) {
+      await _db.into(_db.jenisIkan).insert(baris);
+    } else {
+      await (_db.update(
+        _db.jenisIkan,
+      )..where((t) => t.idLokal.equals(idLokal))).write(baris);
+      if (lama.namaIkan != bersih) {
+        await (_db.update(_db.tangkapan)
+              ..where((t) => t.idLokalJenis.equals(idLokal)))
+            .write(TangkapanCompanion(namaIkan: Value(bersih)));
+        await (_db.update(_db.penjualan)
+              ..where((t) => t.idLokalJenis.equals(idLokal)))
+            .write(PenjualanCompanion(namaIkan: Value(bersih)));
+      }
+    }
+    await _antre(
+      EntitasSinkron.jenisIkan,
+      lama == null ? OperasiSinkron.buat : OperasiSinkron.ubah,
+      idLokal,
+      {'nama_ikan': bersih, 'keterangan': catatan},
+    );
+    return idLokal;
+  });
 
   @override
   Future<void> catatTangkapan(IsianTangkapan isian) =>

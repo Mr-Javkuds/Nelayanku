@@ -200,6 +200,79 @@ void main() {
     expect((await bacaStokIkan(db, 'k1', 'p1')).single.stokX100, 40000);
   });
 
+  test('batalkan hapus jenis ikan ditolak bila nama aktif sudah ada', () async {
+    final layanan = LayananHasilLokal(db, _sesi);
+    final idLama = await layanan.tambahJenis(nama: 'Tongkol');
+    await terimaSemua();
+    await layanan.hapusJenis(idLama);
+    final idHapus = await tolakTerakhir('MASIH_DIPAKAI');
+    await layanan.tambahJenis(nama: 'tongkol');
+
+    await expectLater(
+      db.batalkanHapus(idHapus, sesi: _sesi),
+      galat('Jenis ikan sudah ada.'),
+    );
+    expect(
+      (await layanan.muat()).jenis.map((j) => j.idLokal),
+      isNot(contains(idLama)),
+    );
+    expect((await db.ambilAntreanDitolak()).single.idOperasi, idHapus);
+  });
+
+  test(
+    'batalkan hapus tangkapan dan penjualan ditolak selama jenis ikan terhapus',
+    () async {
+      final (layanan, idJenis) = await tangkap();
+      await jual(layanan, idJenis);
+      await terimaSemua();
+      final idJual = (await layanan.muat()).penjualan.single.idLokal;
+      final idTangkap = (await layanan.muat()).tangkapan.single.idLokal;
+      await layanan.hapusPenjualan(idJual);
+      final opHapusJual = await tolakTerakhir();
+      await layanan.hapusTangkapan(idTangkap);
+      final opHapusTangkap = await tolakTerakhir();
+      await layanan.hapusJenis(idJenis);
+      final opHapusJenis = await tolakTerakhir('MASIH_DIPAKAI');
+
+      await expectLater(
+        db.batalkanHapus(opHapusTangkap, sesi: _sesi),
+        galat('Tongkol sudah dihapus.'),
+      );
+      await expectLater(
+        db.batalkanHapus(opHapusJual, sesi: _sesi),
+        galat('Tongkol sudah dihapus.'),
+      );
+      expect((await layanan.muat()).tangkapan, isEmpty);
+      expect((await layanan.muat()).penjualan, isEmpty);
+
+      expect(await db.batalkanHapus(opHapusJenis, sesi: _sesi), isTrue);
+      expect(await db.batalkanHapus(opHapusTangkap, sesi: _sesi), isTrue);
+      expect(await db.batalkanHapus(opHapusJual, sesi: _sesi), isTrue);
+    },
+  );
+
+  test(
+    'jenis ikan dibuat lalu dihapus offline, buat ditolak: antrean bersih',
+    () async {
+      final layanan = LayananHasilLokal(db, _sesi);
+      final id = await layanan.tambahJenis(nama: 'Tongkol');
+      final buat = (await db.ambilAntreanMenunggu()).single.idOperasi;
+      await layanan.hapusJenis(id);
+      expect(await db.ambilAntreanMenunggu(), hasLength(2));
+
+      await db.terapkanHasilSync([
+        HasilSinkronOperasi.ditolak(
+          buat,
+          kodePenolakan: 'NAMA_IKAN_DIPAKAI',
+          pesanPenolakan: 'Jenis ikan sudah ada.',
+        ),
+      ]);
+      expect(await db.ambilAntreanDitolak(), isEmpty);
+      expect(await db.ambilAntreanMenunggu(), isEmpty);
+      expect((await layanan.muat()).jenis, isEmpty);
+    },
+  );
+
   group('buang data ditolak', () {
     test('tangkapan dan penjualan dari pelayaran yang ditutup', () async {
       final (layanan, idJenis) = await tangkap();

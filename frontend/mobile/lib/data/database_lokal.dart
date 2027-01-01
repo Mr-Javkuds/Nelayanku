@@ -1,7 +1,12 @@
 import 'dart:convert';
 
 import 'package:domain/domain.dart'
-    show Penolakan, StatusPelayaran, periksaBukaPelayaran, periksaUbahStatus;
+    show
+        Penolakan,
+        StatusPelayaran,
+        periksaBukaPelayaran,
+        periksaNamaJenisIkan,
+        periksaUbahStatus;
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:drift_flutter/drift_flutter.dart';
@@ -308,18 +313,37 @@ class DatabaseLokal extends _$DatabaseLokal {
   /// Menerapkan hasil jawaban `POST /sync` per `id_operasi` dalam satu
   /// transaksi. Hanya mengubah baris `menunggu`; operasi tanpa jawaban tetap
   /// `menunggu`. "Hapus" yang datanya tidak ada di server sudah selesai, jadi
-  /// operasinya dibuang.
+  /// operasinya dibuang. "Buat" yang ditolak padahal datanya sudah dihapus di
+  /// HP juga dibuang beserta seluruh antrean yang belum diterima untuk data itu.
   Future<void> terapkanHasilSync(List<HasilSinkronOperasi> hasil) {
     return transaction(() async {
       for (final item in hasil) {
-        if (!item.diterima && item.kodePenolakan == _kodeTidakDitemukan) {
-          await (delete(antreanSinkron)..where(
-                (t) =>
-                    t.idOperasi.equals(item.idOperasi) &
-                    t.operasi.equalsValue(OperasiSinkron.hapus) &
-                    t.status.equalsValue(StatusSinkron.menunggu),
-              ))
-              .go();
+        if (!item.diterima) {
+          final lama =
+              await (select(antreanSinkron)..where(
+                    (t) =>
+                        t.idOperasi.equals(item.idOperasi) &
+                        t.status.equalsValue(StatusSinkron.menunggu),
+                  ))
+                  .getSingleOrNull();
+          if (lama == null) continue;
+          if (item.kodePenolakan == _kodeTidakDitemukan &&
+              lama.operasi == OperasiSinkron.hapus) {
+            await (delete(
+              antreanSinkron,
+            )..where((t) => t.idOperasi.equals(item.idOperasi))).go();
+            continue;
+          }
+          if (lama.operasi == OperasiSinkron.buat &&
+              await _sudahDihapusLokal(lama)) {
+            await (delete(antreanSinkron)..where(
+                  (t) =>
+                      t.idLokal.equals(lama.idLokal) &
+                      t.status.equalsValue(StatusSinkron.diterima).not(),
+                ))
+                .go();
+            continue;
+          }
         }
         await (update(antreanSinkron)..where(
               (t) =>
@@ -341,6 +365,16 @@ class DatabaseLokal extends _$DatabaseLokal {
             );
       }
     });
+  }
+
+  Future<bool> _sudahDihapusLokal(ItemAntreanSinkron operasi) async {
+    final tabel = _tabelCatatan(operasi.entitas);
+    if (tabel?.columnsByName['dihapus_pada'] == null) return false;
+    final baris = await customSelect(
+      'SELECT dihapus_pada FROM ${tabel!.actualTableName} WHERE id_lokal = ?',
+      variables: [Variable(operasi.idLokal)],
+    ).getSingleOrNull();
+    return baris?.read<String?>('dihapus_pada') != null;
   }
 
   /// Memperbaiki operasi `ditolak` dalam satu transaksi: menghapus baris lama
@@ -498,12 +532,36 @@ class DatabaseLokal extends _$DatabaseLokal {
           variables: [Variable(hapus.idLokal)],
           updates: {tabel},
         );
+        if (hapus.entitas == EntitasSinkron.jenisIkan) {
+          final ikan = await (select(
+            jenisIkan,
+          )..where((t) => t.idLokal.equals(hapus.idLokal))).getSingle();
+          final aktif =
+              await (select(jenisIkan)..where(
+                    (t) =>
+                        t.dihapusPada.isNull() &
+                        t.idLokal.equals(hapus.idLokal).not(),
+                  ))
+                  .get();
+          final ditolak = periksaNamaJenisIkan(
+            ikan.namaIkan,
+            aktif.map((j) => j.namaIkan),
+          );
+          if (ditolak != null) throw GalatCatatan(ditolak.pesan);
+        }
+        if (hapus.entitas == EntitasSinkron.tangkapan) {
+          final tangkap = await (select(
+            tangkapan,
+          )..where((t) => t.idLokal.equals(hapus.idLokal))).getSingle();
+          await _pastikanJenisIkanAktif(tangkap.idLokalJenis);
+        }
         // Stok ikan dihitung dari tangkapan dan penjualan, jadi pulih sendiri.
         // Penjualan yang muncul lagi bisa membuatnya minus (D03).
         if (hapus.entitas == EntitasSinkron.penjualan) {
           final jual = await (select(
             penjualan,
           )..where((t) => t.idLokal.equals(hapus.idLokal))).getSingle();
+          await _pastikanJenisIkanAktif(jual.idLokalJenis);
           await _tolakStokIkanMinus(
             jual.idLokalPelayaran,
             'Hapus atau kurangi penjualan lain lebih dulu.',
@@ -517,6 +575,18 @@ class DatabaseLokal extends _$DatabaseLokal {
         )..where((t) => t.idOperasi.equals(idOperasi))).go();
         return true;
       });
+
+  Future<void> _pastikanJenisIkanAktif(String idLokalJenis) async {
+    final ikan = await (select(
+      jenisIkan,
+    )..where((t) => t.idLokal.equals(idLokalJenis))).getSingleOrNull();
+    if (ikan == null || ikan.dihapusPada != null) {
+      final nama = ikan?.namaIkan ?? 'Jenis ikan';
+      throw GalatCatatan(
+        '$nama sudah dihapus. Batalkan hapus jenis ikan itu lebih dulu.',
+      );
+    }
+  }
 
   /// Dipanggil setelah data diubah. Galatnya membatalkan seluruh transaksi.
   Future<void> _tolakStokIkanMinus(String idPelayaran, String saran) async {

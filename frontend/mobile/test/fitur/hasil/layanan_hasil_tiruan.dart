@@ -8,8 +8,8 @@ class LayananHasilTiruan implements LayananHasil {
   static IsiHasil contoh() => (
     waktuBerangkat: DateTime.now().toUtc().subtract(const Duration(days: 30)),
     jenis: [
-      (idLokal: 'cakalang', namaIkan: 'Cakalang'),
-      (idLokal: 'tongkol', namaIkan: 'Tongkol'),
+      (idLokal: 'cakalang', namaIkan: 'Cakalang', keterangan: null),
+      (idLokal: 'tongkol', namaIkan: 'Tongkol', keterangan: null),
     ],
     tangkapan: [
       (
@@ -60,19 +60,91 @@ class LayananHasilTiruan implements LayananHasil {
 
   @override
   Future<String> tambahJenis({required String nama, String? keterangan}) async {
-    final sama = nama.trim().toLowerCase();
+    final bersih = nama.trim();
+    final sama = bersih.toLowerCase();
     if (_isi.jenis.any((satu) => satu.namaIkan.toLowerCase() == sama)) {
       throw const GalatCatatan('Jenis ikan sudah ada.');
     }
+    final catatan = keterangan?.trim() ?? '';
     final id = _idBaru();
     _isi = (
       waktuBerangkat: _isi.waktuBerangkat,
-      jenis: [..._isi.jenis, (idLokal: id, namaIkan: nama.trim())]
-        ..sort((a, b) => a.namaIkan.compareTo(b.namaIkan)),
+      jenis: [
+        ..._isi.jenis,
+        (
+          idLokal: id,
+          namaIkan: bersih,
+          keterangan: catatan.isEmpty ? null : catatan,
+        ),
+      ]..sort((a, b) => a.namaIkan.compareTo(b.namaIkan)),
       tangkapan: _isi.tangkapan,
       penjualan: _isi.penjualan,
     );
     return id;
+  }
+
+  @override
+  Future<void> ubahJenis(
+    String idLokal, {
+    required String nama,
+    String? keterangan,
+  }) async {
+    final bersih = nama.trim();
+    final sama = bersih.toLowerCase();
+    if (_isi.jenis.any(
+      (satu) => satu.idLokal != idLokal && satu.namaIkan.toLowerCase() == sama,
+    )) {
+      throw const GalatCatatan('Jenis ikan sudah ada.');
+    }
+    final catatan = keterangan?.trim() ?? '';
+    _isi = (
+      waktuBerangkat: _isi.waktuBerangkat,
+      jenis: [
+        for (final satu in _isi.jenis)
+          if (satu.idLokal == idLokal)
+            (
+              idLokal: idLokal,
+              namaIkan: bersih,
+              keterangan: catatan.isEmpty ? null : catatan,
+            )
+          else
+            satu,
+      ]..sort((a, b) => a.namaIkan.compareTo(b.namaIkan)),
+      tangkapan: [
+        for (final satu in _isi.tangkapan)
+          satu.isian.idJenis == idLokal
+              ? (idLokal: satu.idLokal, namaIkan: bersih, isian: satu.isian)
+              : satu,
+      ],
+      penjualan: [
+        for (final satu in _isi.penjualan)
+          satu.isian.idJenis == idLokal
+              ? (idLokal: satu.idLokal, namaIkan: bersih, isian: satu.isian)
+              : satu,
+      ],
+    );
+  }
+
+  @override
+  Future<void> hapusJenis(String idLokal) async {
+    final lama = _isi.jenis.firstWhere((satu) => satu.idLokal == idLokal);
+    final dipakai =
+        _isi.tangkapan.any((t) => t.isian.idJenis == idLokal) ||
+        _isi.penjualan.any((p) => p.isian.idJenis == idLokal);
+    if (dipakai) {
+      throw GalatCatatan(
+        '${lama.namaIkan} sudah dipakai dan tidak bisa dihapus.',
+      );
+    }
+    _isi = (
+      waktuBerangkat: _isi.waktuBerangkat,
+      jenis: [
+        for (final satu in _isi.jenis)
+          if (satu.idLokal != idLokal) satu,
+      ],
+      tangkapan: _isi.tangkapan,
+      penjualan: _isi.penjualan,
+    );
   }
 
   @override

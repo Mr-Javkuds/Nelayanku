@@ -19,6 +19,7 @@ class HalamanHasil extends ConsumerStatefulWidget {
     this.onKembali,
     required this.onPilihTab,
     this.onJenisBaru,
+    this.idJenisDiubah,
   });
 
   /// Kosong bila dibuka dari menu bawah.
@@ -26,12 +27,23 @@ class HalamanHasil extends ConsumerStatefulWidget {
   final ValueChanged<int> onPilihTab;
   final BukaJenisBaru? onJenisBaru;
 
+  /// Bila diisi (dari NEL-16), langsung membuka ubah jenis ikan itu.
+  final String? idJenisDiubah;
+
   @override
   ConsumerState<HalamanHasil> createState() => _HalamanHasilState();
 }
 
 class _HalamanHasilState extends ConsumerState<HalamanHasil> {
   int _tab = 0;
+  bool _sudahBukaJenis = false;
+
+  Future<void> _bukaJenisDiubah() async {
+    final buka = widget.onJenisBaru;
+    if (!mounted || buka == null) return;
+    await buka(context, idUbah: widget.idJenisDiubah);
+    if (mounted) widget.onKembali?.call();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +53,10 @@ class _HalamanHasilState extends ConsumerState<HalamanHasil> {
       AsyncData(:final value) => value,
       _ => null,
     };
+    if (isi != null && !_sudahBukaJenis && widget.idJenisDiubah != null) {
+      _sudahBukaJenis = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _bukaJenisDiubah());
+    }
     // Sudah masuk, tetapi akunnya belum ditautkan ke kapal.
     final tanpaKapal = ref.watch(
       sesiProvider.select((s) => s != null && s.idKapal == null),
