@@ -55,3 +55,13 @@
 - ID: NEL-16, SRS-F16
 - Perubahan: Menggabungkan `feat/NEL-16-tombol-ubah`. Tes memastikan lencana "Gagal sinkron" hilang setelah hapus yang ditolak dibatalkan. Batasan: penyesuaian stok yang ditolak hanya bisa diperbaiki lewat daftar Perbekalan, bukan dari baris "Perlu diperbaiki". Setelah "Batalkan hapus", HP bisa menampilkan isi yang belum pernah diterima server sampai datanya disimpan lagi
 - Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: fix
+- ID: NEL-03, SRS-F02, SYS-AUTH-3
+- Perubahan: Saat sesi habis, Profil Kapal menampilkan tombol "Login lagi" yang memakai alur yang sama dengan layar Status Sinkronisasi, menggantikan "Coba lagi" yang selalu gagal. Profil tersimpan tetap disembunyikan, dan data di HP tidak dihapus
+- Uji: Belum

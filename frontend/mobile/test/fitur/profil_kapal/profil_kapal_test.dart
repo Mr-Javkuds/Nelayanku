@@ -136,7 +136,12 @@ void main() {
 
   // Semua kasus punya salinan lokal, yang tidak boleh tetap tampil.
   for (final (nama, klien, idKapal, pesan) in [
-    ('401', _Menolak(401, 'Sesi habis.'), 'dummy-kapal', 'Sesi habis.'),
+    (
+      '401',
+      _Menolak(401, 'Sesi habis.'),
+      'dummy-kapal',
+      const GalatSesiHabis().pesan,
+    ),
     ('403', _Menolak(403, 'Akses ditolak.'), 'dummy-kapal', 'Akses ditolak.'),
     (
       'kapal tidak lagi diberikan',
@@ -159,6 +164,10 @@ void main() {
       expect(find.text(pesan), findsOneWidget);
       expect(find.text('Lokal'), findsNothing);
       expect(find.textContaining('Periksa koneksi'), findsNothing);
+      // Hanya 401 yang meminta login ulang.
+      final sesiHabis = nama == '401';
+      expect(find.text('Login lagi'), findsNWidgets(sesiHabis ? 1 : 0));
+      expect(find.text('Coba lagi'), findsNWidgets(sesiHabis ? 0 : 1));
     });
   }
 }

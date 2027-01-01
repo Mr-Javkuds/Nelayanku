@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nelayanku/app/klien_kapal_dummy.dart';
+import 'package:nelayanku/app/klien_login_dummy.dart';
 import 'package:nelayanku/app/klien_sinkron_dummy.dart';
 import 'package:nelayanku/app/pengirim_antrean.dart';
 import 'package:nelayanku/app/peran.dart';
@@ -59,7 +60,10 @@ class _KapalOffline extends KlienKapalDummy {
 
 /// Wadah berisi sesi nomor 1 dan database di memori. Tanpa [klien], server
 /// dianggap tidak terjangkau.
-ProviderContainer buatWadah({KlienSinkronDummy klien = const _KlienOffline()}) {
+ProviderContainer buatWadah({
+  KlienSinkronDummy klien = const _KlienOffline(),
+  KlienKapalDummy klienKapal = const _KapalOffline(),
+}) {
   // Tes ganti akun membuka dua database, masing-masing di memori sendiri.
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   return ProviderContainer(
@@ -67,7 +71,8 @@ ProviderContainer buatWadah({KlienSinkronDummy klien = const _KlienOffline()}) {
       sesiProvider.overrideWith(_SesiPalsu.new),
       pembukaDatabaseProvider.overrideWithValue((_) => NativeDatabase.memory()),
       klienSinkronProvider.overrideWithValue(klien),
-      klienKapalProvider.overrideWithValue(const _KapalOffline()),
+      klienKapalProvider.overrideWithValue(klienKapal),
+      klienLoginProvider.overrideWithValue(const KlienLoginDummy()),
     ],
   );
 }

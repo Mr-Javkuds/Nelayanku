@@ -24,6 +24,15 @@ final klienKapalProvider = Provider<api.KlienKapal>((ref) {
   );
 });
 
+/// Server menjawab 401: mencoba lagi tidak berguna sebelum login ulang.
+class GalatSesiHabis extends GalatCatatan {
+  const GalatSesiHabis()
+    : super(
+        'Sesi habis. Login lagi untuk melihat profil kapal. '
+        'Data tetap tersimpan di HP.',
+      );
+}
+
 /// Profil kapal milik akun yang sedang masuk (NEL-03). Salinan lokal tampil
 /// sambil menunggu server, dan tetap dipakai bila server tidak terjangkau
 /// atau sedang terganggu (5xx).
@@ -84,6 +93,9 @@ final profilKapalProvider = StreamProvider.autoDispose<DataKapal?>((
       api.GalatPermintaan() => false,
     };
     if (serverTerganggu && lokal != null) return;
+    if (galat is api.GalatServer && galat.status == 401) {
+      throw const GalatSesiHabis();
+    }
     throw GalatCatatan(switch (galat) {
       api.GalatServer(:final pesan) => pesan,
       api.GalatKomunikasi(:final pesan) => pesan,

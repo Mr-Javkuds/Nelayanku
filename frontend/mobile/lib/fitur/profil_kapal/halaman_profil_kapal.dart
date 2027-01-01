@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+import '../../app/sesi_provider.dart';
+import '../catatan/catatan.dart';
 import '../catatan/kerangka_catatan.dart';
 import 'profil_kapal.dart';
 
@@ -22,7 +24,15 @@ class HalamanProfilKapalNelayan extends ConsumerWidget {
       appBar: BarAtas(judul: 'Profil Kapal', onKembali: onKembali),
       body: Padding(
         padding: const EdgeInsets.all(Jarak.tepiLayar),
-        child: kapal == null
+        child: hasil.error is GalatSesiHabis
+            // Sama dengan banner sesi habis di Status Sinkronisasi (NEL-16).
+            ? BannerPesan(
+                bacaGalat(hasil.error),
+                nada: NadaBanner.peringatan,
+                aksi: 'Login lagi',
+                onAksi: () => ref.read(sesiProvider.notifier).keluar(),
+              )
+            : kapal == null
             ? KeadaanBelumDimuat(
                 hasil,
                 onCobaLagi: () => ref.invalidate(profilKapalProvider),
