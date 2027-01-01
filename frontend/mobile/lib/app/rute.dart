@@ -28,6 +28,7 @@ import '../fitur/perawatan/halaman_perawatan.dart';
 import '../fitur/perbekalan/halaman_item_perbekalan.dart';
 import '../fitur/perbekalan/halaman_pembelian.dart';
 import '../fitur/perbekalan/halaman_perbekalan.dart';
+import '../fitur/persinggahan/persinggahan.dart';
 import '../fitur/profil_kapal/halaman_profil_kapal.dart';
 import '../fitur/sinkronisasi/halaman_status_sinkronisasi.dart';
 import 'lencana_antrean.dart';
@@ -231,14 +232,30 @@ String? ruteUbah(ItemAntreanSinkron item) {
       path: _ruteHasil,
       queryParameters: {'jenis': item.idLokal},
     ).toString(),
-    // Item checklist dibuka lewat pelayarannya.
+    // Item checklist dan persinggahan dibuka lewat pelayarannya.
     EntitasSinkron.checklist =>
       '/nelayan/pelayaran/'
           '${(jsonDecode(item.data!) as Map)['id_lokal_pelayaran']}/checklist',
-    EntitasSinkron.pelayaran ||
-    EntitasSinkron.estimasi ||
-    EntitasSinkron.persinggahan => null,
+    EntitasSinkron.persinggahan => switch (_idPelayaranDariData(item.data)) {
+      null => null,
+      final id => Uri(
+        path: '/nelayan/pelayaran/$id/persinggahan',
+        queryParameters: {'ubah': item.idLokal},
+      ).toString(),
+    },
+    EntitasSinkron.pelayaran || EntitasSinkron.estimasi => null,
   };
+}
+
+String? _idPelayaranDariData(String? data) {
+  if (data == null) return null;
+  try {
+    final isi = jsonDecode(data);
+    final id = isi is Map ? isi['id_lokal_pelayaran'] : null;
+    return id is String && id.trim().isNotEmpty ? id : null;
+  } on FormatException {
+    return null;
+  }
 }
 
 /// Kembali ke layar sebelumnya. [asal] hanya dipakai bila alamatnya dibuka
@@ -277,6 +294,8 @@ RouteBase _rutePelayaran() {
             idLokal: id,
             onKembali: () => _kembali(context, pelayaran),
             onBukaChecklist: () => context.push('$pelayaran/$id/checklist'),
+            onBukaPersinggahan: () =>
+                context.push('$pelayaran/$id/persinggahan'),
             onBukaHasil: () => context.push(_ruteHasil),
             onTutup: () => context.push('$pelayaran/$id/tutup'),
           );
@@ -288,6 +307,17 @@ RouteBase _rutePelayaran() {
               final id = state.pathParameters['id']!;
               return HalamanChecklist(
                 idLokalPelayaran: id,
+                onKembali: () => _kembali(context, '$pelayaran/$id'),
+              );
+            },
+          ),
+          GoRoute(
+            path: 'persinggahan',
+            builder: (context, state) {
+              final id = state.pathParameters['id']!;
+              return LayarPersinggahan(
+                idLokalPelayaran: id,
+                idDiubah: state.uri.queryParameters['ubah'],
                 onKembali: () => _kembali(context, '$pelayaran/$id'),
               );
             },

@@ -152,6 +152,7 @@ void main() {
   Future<void> jual(LayananHasilLokal layanan, String idJenis) =>
       layanan.catatPenjualan((
         idJenis: idJenis,
+        idPersinggahan: null,
         tanggal: DateTime(2026, 12, 21),
         lokasi: 'Ambon',
         jumlahX100: 40000,
@@ -378,6 +379,11 @@ void main() {
         operasi: OperasiSinkron.buat,
         idLokal: 'id-singgah',
         waktuPerubahan: DateTime.utc(2026, 12, 21),
+      );
+      await (db.update(
+        db.penjualan,
+      )..where((t) => t.idLokal.equals(antrean.last.idLokal))).write(
+        const PenjualanCompanion(idLokalPersinggahan: Value('id-singgah')),
       );
       await (db.update(
         db.antreanSinkron,

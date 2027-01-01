@@ -39,11 +39,13 @@ IsianTangkapan tangkap(String idJenis, int kg) => (
 IsianPenjualan jual(
   String idJenis,
   int kg, {
+  String? idPersinggahan,
   DateTime? tanggal,
   String lokasi = ' Ambon ',
   int harga = 25000,
 }) => (
   idJenis: idJenis,
+  idPersinggahan: idPersinggahan,
   tanggal: tanggal ?? kemarin,
   lokasi: lokasi,
   jumlahX100: kg * 100,

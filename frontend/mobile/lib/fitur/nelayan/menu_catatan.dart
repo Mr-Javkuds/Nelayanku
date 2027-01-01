@@ -62,7 +62,19 @@ class MenuCatatan extends ConsumerWidget {
           'Perawatan',
           onTekan: () => onBuka('/nelayan/perawatan'),
         ),
-        const _Baris(Ikon.anchor, 'Persinggahan'),
+        if (aktif != null)
+          _Baris(
+            Ikon.anchor,
+            'Persinggahan',
+            onTekan: () =>
+                onBuka('/nelayan/pelayaran/${aktif.idLokal}/persinggahan'),
+          )
+        else
+          _Baris(
+            Ikon.anchor,
+            'Persinggahan',
+            keterangan: daftar == null ? '' : 'Belum ada pelayaran aktif',
+          ),
         _Baris(Ikon.payments, 'Biaya', onTekan: () => onBuka('/nelayan/biaya')),
       ],
     );

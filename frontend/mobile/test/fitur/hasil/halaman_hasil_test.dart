@@ -53,6 +53,7 @@ IsiHasil _isi({DateTime? berangkat}) {
     jenis: contoh.jenis,
     tangkapan: contoh.tangkapan,
     penjualan: contoh.penjualan,
+    persinggahan: contoh.persinggahan,
   );
 }
 

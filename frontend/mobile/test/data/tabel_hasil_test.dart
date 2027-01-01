@@ -1,6 +1,17 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nelayanku/app/peran.dart';
 import 'package:nelayanku/data/database_lokal.dart';
+import 'package:nelayanku/data/sesi.dart';
+
+final _sesi = Sesi(
+  token: 'tok-1',
+  peran: Peran.nelayan,
+  idPengguna: 'u-1',
+  namaLengkap: 'Budi',
+  idKapal: 'k-1',
+  kedaluwarsa: DateTime.utc(2028),
+);
 
 void main() {
   group('tabel hasil laut', () {
@@ -12,6 +23,17 @@ void main() {
     tearDown(() async => db.close());
 
     Future<void> isiDasar() => db.batch((b) {
+      b.insert(
+        db.pelayaran,
+        PelayaranCompanion.insert(
+          idLokal: 'ply-1',
+          idKapal: 'k-1',
+          status: 'Berlayar',
+          tglRencanaBerangkat: '2027-01-05',
+          waktuBerangkat: Value(DateTime.utc(2027, 1, 5)),
+          estimasiPulang: DateTime.utc(2027, 1, 20),
+        ),
+      );
       b.insert(
         db.persinggahan,
         PersinggahanCompanion.insert(
@@ -54,8 +76,12 @@ void main() {
 
     Future<bool> hapusIkan([String id = 'ikn-1']) =>
         db.hapusJenisIkan(idLokal: id, dihapusPada: t);
-    Future<bool> hapusSinggah([String id = 'sgh-1']) =>
-        db.hapusPersinggahan(idLokal: id, dihapusPada: t);
+    Future<String?> hapusSinggah([String id = 'sgh-1']) async =>
+        (await db.hapusPersinggahan(
+          idLokal: id,
+          dihapusPada: t,
+          sesi: _sesi,
+        ))?.kode;
 
     test('simpan dan baca 4 tabel hasil laut', () async {
       await isiDasar();
@@ -121,11 +147,11 @@ void main() {
 
     test('hapusPersinggahan patuh SYS-DATA-2 dan SYS-DATA-3', () async {
       await isiDasar();
-      expect(await hapusSinggah(), isFalse);
+      expect(await hapusSinggah(), 'MASIH_DIPAKAI');
       await (db.update(db.penjualan)..where((r) => r.idLokal.equals('pjl-1')))
           .write(PenjualanCompanion(dihapusPada: Value(tUtc)));
-      expect(await hapusSinggah(), isTrue);
-      expect(await hapusSinggah('tidak-ada'), isFalse);
+      expect(await hapusSinggah(), isNull);
+      expect(await hapusSinggah('tidak-ada'), 'TIDAK_DITEMUKAN');
       final s = await db.select(db.persinggahan).getSingle();
       expect(s.dihapusPada, tUtc);
       expect(s.dihapusPada!.isUtc, isTrue);

@@ -79,7 +79,7 @@ void main() {
     ]) {
       expect(find.widgetWithText(BarisDaftar, menu), findsOneWidget);
     }
-    expect(find.text('Belum tersedia'), findsOneWidget);
+    expect(find.text('Belum tersedia'), findsNothing);
     expect(find.textContaining('stok rendah'), findsOneWidget);
 
     await tekan(tester, find.text('Checklist'));
@@ -126,8 +126,9 @@ void main() {
       Scaffold(body: MenuCatatan(onBuka: dibuka.add)),
     );
 
-    expect(find.text('Belum ada pelayaran aktif'), findsOneWidget);
+    expect(find.text('Belum ada pelayaran aktif'), findsNWidgets(2));
     await tekan(tester, find.text('Checklist'));
+    await tekan(tester, find.text('Persinggahan'));
     expect(dibuka, isEmpty);
 
     await db.bukaPelayaran(
@@ -140,8 +141,12 @@ void main() {
     final jumlah = (await db.select(db.checklist).get()).length;
     expect(find.text('$jumlah item belum siap'), findsOneWidget);
     await tekan(tester, find.text('Checklist'));
+    await tekan(tester, find.text('Persinggahan'));
     final id = (await db.select(db.pelayaran).getSingle()).idLokal;
-    expect(dibuka, ['/nelayan/pelayaran/$id/checklist']);
+    expect(dibuka, [
+      '/nelayan/pelayaran/$id/checklist',
+      '/nelayan/pelayaran/$id/persinggahan',
+    ]);
 
     await pelayaran.siapkanChecklist(db);
     await tester.pumpAndSettle();

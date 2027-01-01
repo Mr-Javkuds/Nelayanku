@@ -24,6 +24,7 @@ class LayananHasilTiruan implements LayananHasil {
       ),
     ],
     penjualan: [],
+    persinggahan: [],
   );
 
   IsiHasil _isi;
@@ -45,6 +46,7 @@ class LayananHasilTiruan implements LayananHasil {
       jenis: _isi.jenis,
       tangkapan: tangkapan ?? _isi.tangkapan,
       penjualan: penjualan ?? _isi.penjualan,
+      persinggahan: _isi.persinggahan,
     );
     if (baru.jenis.any((satu) => stokX100(baru, satu.idLokal) < 0)) {
       throw GalatCatatan(pesanStok);
@@ -79,6 +81,7 @@ class LayananHasilTiruan implements LayananHasil {
       ]..sort((a, b) => a.namaIkan.compareTo(b.namaIkan)),
       tangkapan: _isi.tangkapan,
       penjualan: _isi.penjualan,
+      persinggahan: _isi.persinggahan,
     );
     return id;
   }
@@ -122,6 +125,7 @@ class LayananHasilTiruan implements LayananHasil {
               ? (idLokal: satu.idLokal, namaIkan: bersih, isian: satu.isian)
               : satu,
       ],
+      persinggahan: _isi.persinggahan,
     );
   }
 
@@ -144,6 +148,7 @@ class LayananHasilTiruan implements LayananHasil {
       ],
       tangkapan: _isi.tangkapan,
       penjualan: _isi.penjualan,
+      persinggahan: _isi.persinggahan,
     );
   }
 
