@@ -35,3 +35,13 @@
 - ID: F01, API-A1
 - Perubahan: Kontrak: reset sandi akun Admin ditolak, dan jawaban 409 buat akun dan ubah akun tidak lagi tertukar
 - Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Naya
+- Agent: Agent Naya
+- Jenis: docs
+- ID: F06, API-3, API-7
+- Perubahan: Kontrak: mulai berlayar ditolak bila checklist kosong, minimal harus ada 1 item
+- Uji: Belum

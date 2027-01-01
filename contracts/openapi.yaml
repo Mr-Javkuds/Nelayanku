@@ -678,7 +678,8 @@ paths:
       summary: Mulai berlayar, tutup, atau batalkan (API-3)
       description: |
         Khusus NELAYAN. Perubahan yang sah:
-        - Persiapan ke Berlayar: semua item checklist Siap, atau Dikecualikan dengan alasan.
+        - Persiapan ke Berlayar: checklist berisi minimal 1 item (SRS-F06), dan semua item Siap atau Dikecualikan dengan alasan.
+          Checklist kosong dijawab 422 `CHECKLIST_BELUM_SIAP`.
         - Berlayar ke Selesai: `waktu` wajib dan tidak boleh lebih awal dari waktu berangkat.
         - Persiapan ke Dibatalkan: `alasan` wajib.
 
@@ -717,7 +718,7 @@ paths:
         '409':
           $ref: '#/components/responses/PelayaranBertentangan'
         '422':
-          description: Checklist belum siap, alasan kosong, atau waktu salah
+          description: Checklist kosong atau belum siap, alasan kosong, atau waktu salah
           content:
             application/json:
               schema:
@@ -727,6 +728,12 @@ paths:
                   value:
                     kode: CHECKLIST_BELUM_SIAP
                     pesan: 3 item belum siap. Tandai siap atau kecualikan dengan alasan.
+                    kolom: {}
+                    id_permintaan: req-01
+                checklistKosong:
+                  value:
+                    kode: CHECKLIST_BELUM_SIAP
+                    pesan: Checklist masih kosong. Tambahkan minimal 1 item.
                     kolom: {}
                     id_permintaan: req-01
                 waktuTerlaluAwal:
@@ -1497,7 +1504,7 @@ paths:
         | `TANGGAL_PERLU_KONFIRMASI` | Tanggal di luar rentang pelayaran dan belum dikonfirmasi (D02) |
         | `PELAYARAN_AKTIF_ADA` | Kapal masih punya pelayaran aktif (D01) |
         | `TRANSISI_TIDAK_SAH` | Perubahan status tidak diperbolehkan, misalnya batal setelah Berlayar |
-        | `CHECKLIST_BELUM_SIAP` | Mulai berlayar saat masih ada item Belum siap (D04) |
+        | `CHECKLIST_BELUM_SIAP` | Mulai berlayar saat checklist kosong (SRS-F06) atau masih ada item Belum siap (D04) |
         | `PELAYARAN_TIDAK_PERSIAPAN` | Checklist atau rencana berangkat diubah di luar status Persiapan |
         | `PELAYARAN_TIDAK_BERLAYAR` | Persinggahan, tangkapan, atau penjualan dicatat di luar status Berlayar |
         | `PELAYARAN_SUDAH_DITUTUP` | Pelayaran Selesai atau Dibatalkan, catatannya hanya bisa dibaca |
