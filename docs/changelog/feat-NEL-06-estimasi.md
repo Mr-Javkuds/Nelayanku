@@ -1,0 +1,7 @@
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: feat
+- ID: SRS-F04, D08, N06, NEL-06
+- Perubahan: Perbaiki `ubahEstimasiPelayaran` di `database_lokal.dart`: menerima `sesi`, menolak peran selain Nelayan (`AKSES_DITOLAK`), kapal lain/tidak ada (`TIDAK_DITEMUKAN`), pelayaran tidak Berlayar (`PELAYARAN_TIDAK_BERLAYAR` / `PELAYARAN_SUDAH_DITUTUP`), dan alasan kosong (`ISIAN_TIDAK_SAH` "Alasan perubahan wajib diisi."). Estimasi yang sudah lewat tetap diterima. Mencatat riwayat `ESTIMASI` dan mengantre operasi `buat` entitas `estimasi` sesuai `contracts/openapi.yaml` dalam satu transaksi.
+- Uji: Belum

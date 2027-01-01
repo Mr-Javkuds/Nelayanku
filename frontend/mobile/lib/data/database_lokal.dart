@@ -1021,36 +1021,83 @@ class DatabaseLokal extends _$DatabaseLokal {
     );
   }
 
-  /// Mengubah estimasi pulang pelayaran dan mencatat riwayat `ESTIMASI` dalam
-  /// satu transaksi. `nilai_lama` dibaca langsung dari database (SRS-F04, N06).
-  Future<void> ubahEstimasiPelayaran({
+  /// Mengubah estimasi pulang pelayaran dan mencatat riwayat `ESTIMASI` serta
+  /// antrean sinkron dalam satu transaksi (SRS-F04, D08, N06).
+  ///
+  /// Mengembalikan `null` bila tersimpan, atau [Penolakan] bila melanggar
+  /// aturan dan tidak ada yang berubah.
+  Future<Penolakan?> ubahEstimasiPelayaran({
     required String idLokalPelayaran,
-    required String idLokalRiwayat,
     required DateTime estimasiBaru,
+    required String alasan,
     required DateTime waktuPerubahan,
-    required String namaPelaku,
-    required String peranPelaku,
-    String? alasan,
-    String sumber = 'offline',
-  }) => transaction(() async {
-    final lama = await _ambilPelayaran(idLokalPelayaran);
+    required Sesi sesi,
+    String? idLokalRiwayat,
+  }) => _transaksiAman(() async {
+    if (sesi.peran != Peran.nelayan || sesi.idKapal == null) {
+      return const Penolakan('AKSES_DITOLAK', 'Hak akses tidak mencukupi.');
+    }
+    final lama = await (select(
+      pelayaran,
+    )..where((t) => t.idLokal.equals(idLokalPelayaran))).getSingleOrNull();
+    // Kapal lain dijawab sama dengan data yang tidak ada (SYS-AUTH-3).
+    if (lama == null || lama.idKapal != sesi.idKapal) {
+      return const Penolakan('TIDAK_DITEMUKAN', 'Data tidak ditemukan.');
+    }
+    if (lama.status != StatusPelayaran.berlayar.teks) {
+      final ditutup =
+          lama.status == StatusPelayaran.selesai.teks ||
+          lama.status == StatusPelayaran.dibatalkan.teks;
+      return ditutup
+          ? const Penolakan(
+              'PELAYARAN_SUDAH_DITUTUP',
+              'Pelayaran sudah Selesai/Dibatalkan dan hanya dapat dibaca.',
+            )
+          : const Penolakan(
+              'PELAYARAN_TIDAK_BERLAYAR',
+              'Estimasi hanya dapat diubah saat pelayaran Berlayar.',
+            );
+    }
+    final alasanBersih = alasan.trim();
+    if (alasanBersih.isEmpty) {
+      return const Penolakan(
+        'ISIAN_TIDAK_SAH',
+        'Alasan perubahan wajib diisi.',
+      );
+    }
+
+    final idRiwayat = idLokalRiwayat ?? const Uuid().v4();
     final estimasiUtc = estimasiBaru.toUtc();
+    final waktuUtc = waktuPerubahan.toUtc();
     await (update(pelayaran)..where((t) => t.idLokal.equals(idLokalPelayaran)))
         .write(PelayaranCompanion(estimasiPulang: Value(estimasiUtc)));
     await into(riwayat).insert(
       RiwayatCompanion.insert(
-        idLokal: idLokalRiwayat,
+        idLokal: idRiwayat,
         idLokalPelayaran: idLokalPelayaran,
         jenis: JenisRiwayat.estimasi,
         nilaiLama: Value(lama.estimasiPulang.toUtc().toIso8601String()),
         nilaiBaru: estimasiUtc.toIso8601String(),
-        alasan: Value(alasan),
-        waktuPerubahan: waktuPerubahan.toUtc(),
-        namaPelaku: namaPelaku,
-        peranPelaku: peranPelaku,
-        sumber: sumber,
+        alasan: Value(alasanBersih),
+        waktuPerubahan: waktuUtc,
+        namaPelaku: sesi.namaLengkap,
+        peranPelaku: sesi.peran.name.toUpperCase(),
+        sumber: 'offline',
       ),
     );
+    await tambahAntreanSinkron(
+      idOperasi: const Uuid().v4(),
+      entitas: EntitasSinkron.estimasi,
+      operasi: OperasiSinkron.buat,
+      idLokal: idRiwayat,
+      waktuPerubahan: waktuUtc,
+      data: jsonEncode({
+        'id_lokal_pelayaran': idLokalPelayaran,
+        'estimasi_baru': estimasiUtc.toIso8601String(),
+        'alasan': alasanBersih,
+      }),
+    );
+    return null;
   });
 
   /// Menandai jenis ikan terhapus bila tak dipakai tangkapan/penjualan aktif.
