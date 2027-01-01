@@ -178,6 +178,7 @@ class _HalamanTutupPelayaranState extends ConsumerState<HalamanTutupPelayaran> {
     final salah = periksaUbahStatus(
       dari: StatusPelayaran.berlayar,
       ke: StatusPelayaran.selesai,
+      totalItem: 1,
       itemBelumSiap: 0,
       sekarang: DateTime.now().toUtc(),
       waktuBerangkat: waktuBerangkat,
