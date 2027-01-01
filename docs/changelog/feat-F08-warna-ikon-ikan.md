@@ -1,0 +1,7 @@
+- Tanggal: 2027-01-01
+- Anggota: Alin
+- Agent: Agent Alin
+- Jenis: feat
+- ID: SRS-F08
+- Perubahan: Ikon di tab Tangkapan detail pelayaran (PGL-05) berwarna menurut jenis ikan; `BarisDaftar` di `ui_kit` menerima warna ikon
+- Uji: Lulus (Alin)
