@@ -9,6 +9,7 @@ import 'package:nelayanku/app/sesi_provider.dart';
 import 'package:nelayanku/data/database_lokal.dart';
 import 'package:nelayanku/data/database_provider.dart';
 import 'package:nelayanku/data/sesi.dart';
+import 'package:nelayanku/data/tabel_antrean_sinkron.dart';
 import 'package:nelayanku/fitur/biaya/biaya.dart';
 import 'package:nelayanku/fitur/catatan/kerangka_catatan.dart';
 import 'package:nelayanku/fitur/hasil/hasil.dart' show isiHasilProvider;
@@ -274,6 +275,62 @@ void main() {
     await tutup(tester);
   });
 
+  /// Satu data yang ditolak server.
+  Future<void> tambahDitolak(EntitasSinkron entitas, String idLokal) async {
+    await db.tambahAntreanSinkron(
+      idOperasi: 'op-1',
+      entitas: entitas,
+      operasi: OperasiSinkron.buat,
+      idLokal: idLokal,
+      waktuPerubahan: DateTime.utc(2026, 1, 6),
+    );
+    await db.terapkanHasilSync(const [HasilSinkronOperasi.ditolak('op-1')]);
+  }
+
+  testWidgets('data ditolak diperingatkan dan tetap bisa ditutup', (
+    tester,
+  ) async {
+    await tampilkan(tester);
+    await tambahDitolak(EntitasSinkron.tangkapan, 't1');
+    await pilihWaktu(tester, DateTime(2026, 2, 1));
+    await tekanTutup(tester);
+    expect(
+      find.textContaining('1 data pelayaran ini ditolak server'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Kembali'));
+    await tester.pumpAndSettle();
+    expect(await status(), 'Berlayar');
+
+    await tekanTutup(tester);
+    await tekanTutup(tester);
+    expect(await status(), 'Selesai');
+    expect(selesai, 1);
+    await tutup(tester);
+  });
+
+  testWidgets('tanpa data ditolak di pelayaran ini tidak ada peringatan', (
+    tester,
+  ) async {
+    await tampilkan(tester);
+    // Jenis ikan milik kapal, bukan milik pelayaran.
+    await tambahDitolak(EntitasSinkron.jenisIkan, 'j1');
+    await pilihWaktu(tester, DateTime(2026, 2, 1));
+    await tekanTutup(tester);
+    expect(find.textContaining('ditolak server'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(DialogKonfirmasi),
+        matching: find.text(
+          'Setelah ditutup, data pelayaran tidak dapat diubah.',
+        ),
+      ),
+      findsOneWidget,
+    );
+    await tutup(tester);
+  });
+
   testWidgets('pulang sebelum tangkapan terakhir perlu dikonfirmasi', (
     tester,
   ) async {
@@ -324,9 +381,9 @@ void main() {
   testWidgets('gagal simpan tidak menghapus isian', (tester) async {
     await tampilkan(tester);
     await pilihWaktu(tester, DateTime(2026, 2, 1, 8));
+    await tekanTutup(tester);
     // Tanpa tabel antrean, penyimpanan gagal di tengah transaksi.
     await db.customStatement('DROP TABLE antrean_sinkron');
-    await tekanTutup(tester);
     await tekanTutup(tester);
     expect(find.byType(PesanGalat), findsOneWidget);
     expect(await status(), 'Berlayar');

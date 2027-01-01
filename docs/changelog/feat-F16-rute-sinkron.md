@@ -65,3 +65,13 @@
 - ID: NEL-03, SRS-F02, SYS-AUTH-3
 - Perubahan: Saat sesi habis, Profil Kapal menampilkan tombol "Login lagi" yang memakai alur yang sama dengan layar Status Sinkronisasi, menggantikan "Coba lagi" yang selalu gagal. Profil tersimpan tetap disembunyikan, dan data di HP tidak dihapus
 - Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: feat
+- ID: NEL-07, NEL-16, SRS-F03, SRS-F16
+- Perubahan: Menutup pelayaran yang masih punya data ditolak menampilkan jumlahnya dan menjelaskan bahwa data itu tidak bisa diperbaiki lagi setelah ditutup; Nelayan bisa kembali atau tetap menutup. Cabang ini juga menggabungkan `feat/NEL-16-tombol-ubah` terbaru. Batasan: (a) perubahan ("ubah") yang ditolak dari pelayaran tertutup belum bisa diselesaikan dari HP, menunggu `GET /sync`; (b) "Batalkan hapus" penjualan bisa tertahan bila pelayarannya sudah ditutup dan penjualan penggantinya sudah diterima server; (c) bila stok perbekalan disesuaikan setelah pembelian dicatat, membuang pembelian tidak mengubah stok, dan bila pembelian itu diubah lagi sesudahnya, stok di HP bisa selisih dari server
+- Uji: Belum

@@ -8,6 +8,7 @@ import '../../app/sesi_provider.dart';
 import '../../data/database_lokal.dart';
 import '../../data/database_provider.dart';
 import '../biaya/biaya.dart' show isiBiayaProvider;
+import '../catatan/catatan.dart' show bacaGalat;
 import '../catatan/kerangka_catatan.dart';
 import '../hasil/hasil.dart' show isiHasilProvider;
 import '../laba_rugi/laba_rugi.dart' show labaRugiProvider;
@@ -203,6 +204,17 @@ class _HalamanTutupPelayaranState extends ConsumerState<HalamanTutupPelayaran> {
       if (!setuju || !mounted) return;
     }
 
+    final int jumlahDitolak;
+    try {
+      jumlahDitolak = await ref
+          .read(databaseLokalProvider)
+          .hitungDitolakPelayaran(widget.idLokal);
+    } catch (galat) {
+      if (mounted) tampilkanPesanSingkat(context, bacaGalat(galat));
+      return;
+    }
+    if (!mounted) return;
+
     final jawaban = await showDialog<({Penolakan? ditolak})>(
       context: context,
       barrierDismissible: false,
@@ -210,6 +222,7 @@ class _HalamanTutupPelayaranState extends ConsumerState<HalamanTutupPelayaran> {
         idLokal: widget.idLokal,
         judul: 'Tutup ${kode ?? 'pelayaran ini'}?',
         waktu: _waktu!,
+        jumlahDitolak: jumlahDitolak,
       ),
     );
     if (jawaban == null || !mounted) return;
@@ -229,11 +242,15 @@ class _DialogTutup extends ConsumerStatefulWidget {
     required this.idLokal,
     required this.judul,
     required this.waktu,
+    required this.jumlahDitolak,
   });
 
   final String idLokal;
   final String judul;
   final DateTime waktu;
+
+  /// Data pelayaran ini yang masih ada di "Perlu diperbaiki" (NEL-16).
+  final int jumlahDitolak;
 
   @override
   ConsumerState<_DialogTutup> createState() => _DialogTutupState();
@@ -272,7 +289,11 @@ class _DialogTutupState extends ConsumerState<_DialogTutup>
       canPop: !menyimpan,
       child: DialogKonfirmasi(
         judul: widget.judul,
-        isi: 'Setelah ditutup, data pelayaran tidak dapat diubah.',
+        isi: widget.jumlahDitolak == 0
+            ? 'Setelah ditutup, data pelayaran tidak dapat diubah.'
+            : '${widget.jumlahDitolak} data pelayaran ini ditolak server dan '
+                  'tidak bisa diperbaiki lagi setelah pelayaran ditutup. '
+                  'Perbaiki dulu di tab Sinkron, atau tetap tutup.',
         labelSetuju: 'Tutup pelayaran',
         onSetuju: menyimpan ? null : _simpan,
         onBatal: menyimpan ? null : () => Navigator.pop(context),
