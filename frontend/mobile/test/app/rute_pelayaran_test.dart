@@ -43,7 +43,7 @@ void main() {
 
   Finder judul(String teks) => find.widgetWithText(BarAtas, teks);
 
-  testWidgets('dari tab Pelayaran sampai Berlayar', (tester) async {
+  testWidgets('dari tab Pelayaran sampai Selesai', (tester) async {
     final wadah = await buka(tester, Peran.nelayan, '/nelayan/beranda');
     await tekan(tester, find.text('Pelayaran'));
 
@@ -81,14 +81,32 @@ void main() {
     );
     expect(find.text('Berlayar'), findsOneWidget);
 
+    // Tutup pelayaran dari detail, lalu kembali ke detail yang hanya-baca.
+    final tutup = find.widgetWithText(Tombol, 'Tutup pelayaran');
+    await tekan(tester, tutup);
+    expect(judul('Tutup pelayaran'), findsOneWidget);
+    tester
+        .widget<IsianTanggal>(find.byType(IsianTanggal))
+        .onPilih(DateTime.now());
+    await tekan(tester, tutup);
+    await tekan(
+      tester,
+      find.descendant(of: find.byType(DialogKonfirmasi), matching: tutup),
+    );
+    expect(
+      find.text('Pelayaran sudah Selesai dan hanya dapat dibaca.'),
+      findsOneWidget,
+    );
+    expect(tutup, findsNothing);
+
     await tekan(tester, find.byTooltip('Kembali'));
     expect(judul('Pelayaran'), findsOneWidget);
-    expect(find.text('Berlayar'), findsOneWidget);
+    expect(find.text('Selesai'), findsOneWidget);
     await tutupLayar(tester, wadah);
   });
 
   testWidgets('Pengelola tidak bisa membuka layar pelayaran', (tester) async {
-    for (final alamat in ['', '/buka', '/p1', '/p1/checklist']) {
+    for (final alamat in ['', '/buka', '/p1', '/p1/checklist', '/p1/tutup']) {
       final wadah = await buka(
         tester,
         Peran.pengelola,

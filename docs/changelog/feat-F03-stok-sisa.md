@@ -1,0 +1,7 @@
+- Tanggal: 2026-12-31
+- Anggota: Yusuf
+- Agent: Addin 2
+- Jenis: feat
+- ID: SRS-F03, D03
+- Perubahan: Fungsi baca stok sisa ikan per jenis dari database lokal untuk rekap tutup pelayaran; belum dipakai layar
+- Uji: Belum
