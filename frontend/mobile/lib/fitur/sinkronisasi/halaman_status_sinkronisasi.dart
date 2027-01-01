@@ -7,6 +7,7 @@ import '../../app/sesi_provider.dart';
 import '../../data/database_lokal.dart';
 import '../../data/database_provider.dart';
 import '../../data/tabel_antrean_sinkron.dart';
+import '../catatan/catatan.dart' show bacaGalat;
 import '../catatan/kerangka_catatan.dart';
 import '../nelayan/halaman_nelayan.dart';
 
@@ -86,7 +87,7 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
                   onCobaLagi: () => ref.invalidate(isiSinkronProvider),
                 )
               else
-                ..._daftar(ref.read(databaseLokalProvider), isi),
+                ..._daftar(context, ref.read(databaseLokalProvider), isi),
               Tombol(
                 label: 'Sinkron sekarang',
                 memuat: keadaan.mengirim,
@@ -139,7 +140,11 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
     return null;
   }
 
-  List<Widget> _daftar(DatabaseLokal db, IsiSinkron isi) => [
+  List<Widget> _daftar(
+    BuildContext context,
+    DatabaseLokal db,
+    IsiSinkron isi,
+  ) => [
     if (isi.belumTerkirim.isNotEmpty) ...[
       _judul('Data menunggu'),
       KartuDaftar(
@@ -154,23 +159,28 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
       _judul('Perlu diperbaiki'),
       KartuDaftar(
         baris: [
-          for (final item in isi.perluDiperbaiki) _barisDitolak(db, item),
+          for (final item in isi.perluDiperbaiki)
+            _barisDitolak(context, db, item),
         ],
       ),
     ],
   ];
 
   /// "Hapus" dan pelayaran tidak punya layar ubah, jadi diberi tombol.
-  Widget _barisDitolak(DatabaseLokal db, ItemAntreanSinkron item) {
+  Widget _barisDitolak(
+    BuildContext context,
+    DatabaseLokal db,
+    ItemAntreanSinkron item,
+  ) {
     final id = item.idOperasi;
     String? label;
     VoidCallback? aksi;
     if (item.operasi == OperasiSinkron.hapus) {
       label = 'Batalkan hapus';
-      aksi = () => db.batalkanHapus(id);
+      aksi = () => _jalankan(context, () => db.batalkanHapus(id));
     } else if (item.entitas == EntitasSinkron.pelayaran) {
       label = 'Kirim ulang';
-      aksi = () => db.kirimUlangPelayaran(id);
+      aksi = () => _jalankan(context, () => db.kirimUlangPelayaran(id));
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -190,6 +200,18 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
           ),
       ],
     );
+  }
+
+  /// Penolakan ditampilkan sebagai pesan singkat.
+  Future<void> _jalankan(
+    BuildContext context,
+    Future<void> Function() aksi,
+  ) async {
+    try {
+      await aksi();
+    } catch (galat) {
+      if (context.mounted) tampilkanPesanSingkat(context, bacaGalat(galat));
+    }
   }
 
   Widget _judul(String teks) =>

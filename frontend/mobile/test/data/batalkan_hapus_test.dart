@@ -6,6 +6,7 @@ import 'package:nelayanku/data/layanan_hasil_lokal.dart';
 import 'package:nelayanku/data/layanan_perbekalan_lokal.dart';
 import 'package:nelayanku/data/sesi.dart';
 import 'package:nelayanku/data/stok_ikan_lokal.dart';
+import 'package:nelayanku/fitur/catatan/catatan.dart';
 
 final _sesi = Sesi(
   token: 't',
@@ -23,10 +24,10 @@ void main() {
   tearDown(() => db.close());
 
   /// Server menolak operasi terakhir di antrean.
-  Future<String> tolakTerakhir() async {
+  Future<String> tolakTerakhir([String kode = 'DITOLAK']) async {
     final id = (await db.ambilAntreanMenunggu()).last.idOperasi;
     await db.terapkanHasilSync([
-      HasilSinkronOperasi.ditolak(id, kodePenolakan: 'DITOLAK'),
+      HasilSinkronOperasi.ditolak(id, kodePenolakan: kode),
     ]);
     return id;
   }
@@ -35,6 +36,10 @@ void main() {
     for (final o in await db.ambilAntreanMenunggu())
       HasilSinkronOperasi.diterima(o.idOperasi),
   ]);
+
+  Matcher galat(String isi) => throwsA(
+    isA<GalatCatatan>().having((g) => g.pesan, 'pesan', contains(isi)),
+  );
 
   group('pembelian', () {
     late LayananPerbekalanLokal layanan;
@@ -86,9 +91,37 @@ void main() {
       expect((await layanan.muat()).pembelian, hasLength(1));
       expect(await stok(), 7000);
     });
+
+    test('ditolak selama itemnya masih terhapus', () async {
+      final id = await tolakTerakhir();
+      await layanan.hapusItem(item);
+      final idHapusItem = await tolakTerakhir('MASIH_DIPAKAI');
+
+      await expectLater(db.batalkanHapus(id), galat('Es balok sudah dihapus'));
+      expect((await layanan.muat()).pembelian, isEmpty);
+      expect(await db.ambilAntreanDitolak(), hasLength(2));
+
+      await db.batalkanHapus(idHapusItem);
+      expect(await db.batalkanHapus(id), isTrue);
+      expect(await stok(), 15000);
+    });
+
+    test('data yang tidak ada di server tetap terhapus dan selesai', () async {
+      await tolakTerakhir('TIDAK_DITEMUKAN');
+      expect(await db.ambilAntreanDitolak(), isEmpty);
+      expect(await db.ambilAntreanMenunggu(), isEmpty);
+      expect((await layanan.muat()).pembelian, isEmpty);
+      expect(await stok(), 5000);
+
+      // Kode yang sama untuk "ubah" tetap harus diperbaiki pengguna.
+      await layanan.sesuaikanStok(item, stokBaruX100: 7000, alasan: 'dihitung');
+      await tolakTerakhir('TIDAK_DITEMUKAN');
+      expect(await db.ambilAntreanDitolak(), hasLength(1));
+    });
   });
 
-  test('batalkan hapus tangkapan mengembalikan stok ikan', () async {
+  /// Pelayaran p1 sedang Berlayar dengan tangkapan 400 kg Tongkol.
+  Future<(LayananHasilLokal, String)> tangkap() async {
     await db
         .into(db.pelayaran)
         .insert(
@@ -102,12 +135,46 @@ void main() {
           ),
         );
     final layanan = LayananHasilLokal(db, _sesi);
+    final idJenis = await layanan.tambahJenis(nama: 'Tongkol');
     await layanan.catatTangkapan((
-      idJenis: await layanan.tambahJenis(nama: 'Tongkol'),
+      idJenis: idJenis,
       tanggal: DateTime(2026, 12, 21),
       lokasiPerairan: null,
       beratX100: 40000,
     ));
+    return (layanan, idJenis);
+  }
+
+  test('batalkan hapus penjualan ditolak bila stok ikan minus (D03)', () async {
+    final (layanan, idJenis) = await tangkap();
+    Future<void> jualSemua() => layanan.catatPenjualan((
+      idJenis: idJenis,
+      tanggal: DateTime(2026, 12, 21),
+      lokasi: 'Ambon',
+      jumlahX100: 40000,
+      hargaPerKg: 20000,
+      pembeli: null,
+    ), tanggalDikonfirmasi: true);
+    await jualSemua();
+    await terimaSemua();
+    await layanan.hapusPenjualan(
+      (await layanan.muat()).penjualan.single.idLokal,
+    );
+    final id = await tolakTerakhir();
+    await jualSemua();
+
+    await expectLater(db.batalkanHapus(id), galat('Stok Tongkol tidak cukup'));
+    expect((await layanan.muat()).penjualan, hasLength(1));
+    expect((await db.ambilAntreanDitolak()).single.idOperasi, id);
+
+    await layanan.hapusPenjualan(
+      (await layanan.muat()).penjualan.single.idLokal,
+    );
+    expect(await db.batalkanHapus(id), isTrue);
+  });
+
+  test('batalkan hapus tangkapan mengembalikan stok ikan', () async {
+    final (layanan, _) = await tangkap();
     await terimaSemua();
     await layanan.hapusTangkapan(
       (await layanan.muat()).tangkapan.single.idLokal,

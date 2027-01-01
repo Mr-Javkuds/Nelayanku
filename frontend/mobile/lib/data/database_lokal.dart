@@ -8,7 +8,9 @@ import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
+import '../fitur/catatan/catatan.dart' show GalatCatatan;
 import 'sesi.dart';
+import 'stok_ikan_lokal.dart';
 import 'tabel_antrean_sinkron.dart';
 import 'tabel_hasil.dart';
 import 'tabel_operasional.dart';
@@ -66,6 +68,9 @@ class GalatDatabase implements Exception {
 
 /// Kode server untuk operasi yang mengacu data yang ditolak (API-7).
 const _kodeIndukDitolak = 'INDUK_DITOLAK';
+
+/// Kode server bila data yang diacu tidak ada (API-7).
+const _kodeTidakDitemukan = 'TIDAK_DITEMUKAN';
 
 /// Satu pelayaran beserta riwayatnya, dari yang terlama.
 typedef PelayaranDanRiwayat = ({
@@ -300,10 +305,20 @@ class DatabaseLokal extends _$DatabaseLokal {
 
   /// Menerapkan hasil jawaban `POST /sync` per `id_operasi` dalam satu
   /// transaksi. Hanya mengubah baris `menunggu`; operasi tanpa jawaban tetap
-  /// `menunggu`.
+  /// `menunggu`. "Hapus" yang datanya tidak ada di server sudah selesai, jadi
+  /// operasinya dibuang.
   Future<void> terapkanHasilSync(List<HasilSinkronOperasi> hasil) {
     return transaction(() async {
       for (final item in hasil) {
+        if (!item.diterima && item.kodePenolakan == _kodeTidakDitemukan) {
+          await (delete(antreanSinkron)..where(
+                (t) =>
+                    t.idOperasi.equals(item.idOperasi) &
+                    t.operasi.equalsValue(OperasiSinkron.hapus) &
+                    t.status.equalsValue(StatusSinkron.menunggu),
+              ))
+              .go();
+        }
         await (update(antreanSinkron)..where(
               (t) =>
                   t.idOperasi.equals(item.idOperasi) &
@@ -436,6 +451,7 @@ class DatabaseLokal extends _$DatabaseLokal {
   /// Membatalkan "hapus" yang ditolak server: datanya tampil lagi di HP dan
   /// operasi "hapus"-nya dibuang. Mengembalikan `false` bila [idOperasi] bukan
   /// "hapus" yang ditolak, misalnya karena tombolnya tertekan dua kali.
+  /// Melempar [GalatCatatan] tanpa mengubah apa pun bila melanggar aturan stok.
   Future<bool> batalkanHapus(String idOperasi) => transaction(() async {
     final hapus = await _cariDitolak(idOperasi);
     if (hapus == null || hapus.operasi != OperasiSinkron.hapus) return false;
@@ -461,6 +477,16 @@ class DatabaseLokal extends _$DatabaseLokal {
       updates: {tabel},
     );
     // Stok ikan dihitung dari tangkapan dan penjualan, jadi pulih sendiri.
+    // Penjualan yang muncul lagi bisa membuatnya minus (D03).
+    if (hapus.entitas == EntitasSinkron.penjualan) {
+      final jual = await (select(
+        penjualan,
+      )..where((t) => t.idLokal.equals(hapus.idLokal))).getSingle();
+      await _tolakStokIkanMinus(
+        jual.idLokalPelayaran,
+        'Hapus atau kurangi penjualan lain lebih dulu.',
+      );
+    }
     if (hapus.entitas == EntitasSinkron.pembelian) {
       await _kembalikanStokPembelian(hapus);
     }
@@ -470,6 +496,16 @@ class DatabaseLokal extends _$DatabaseLokal {
     return true;
   });
 
+  /// Dipanggil setelah data diubah. Galatnya membatalkan seluruh transaksi.
+  Future<void> _tolakStokIkanMinus(String idPelayaran, String saran) async {
+    final idKapal = (await _ambilPelayaran(idPelayaran)).idKapal;
+    for (final ikan in await bacaStokIkan(this, idKapal, idPelayaran)) {
+      if (ikan.stokX100 < 0) {
+        throw GalatCatatan('Stok ${ikan.namaIkan} tidak cukup. $saran');
+      }
+    }
+  }
+
   /// Menambahkan lagi jumlah yang dikurangi saat pembeliannya dihapus.
   Future<void> _kembalikanStokPembelian(ItemAntreanSinkron hapus) async {
     final beli = await (select(
@@ -478,6 +514,11 @@ class DatabaseLokal extends _$DatabaseLokal {
     final barang = await (select(
       perbekalan,
     )..where((t) => t.idLokal.equals(beli.idLokalPerbekalan!))).getSingle();
+    if (barang.dihapusPada != null) {
+      throw GalatCatatan(
+        '${barang.namaItem} sudah dihapus. Batalkan hapus item itu lebih dulu.',
+      );
+    }
     // Stok yang disesuaikan sesudah penghapusan adalah hasil hitung nyata.
     if (barang.diubahPada?.isAfter(hapus.waktuPerubahan) ?? false) return;
     await (update(
