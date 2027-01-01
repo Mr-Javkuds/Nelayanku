@@ -39,8 +39,10 @@ class IsianPersinggahan {
 
 /// Simpan persinggahan baru (`idLokal == null`) atau ubah yang sudah ada.
 /// Mengembalikan `null` bila berhasil, atau pesan galat bila ditolak.
-typedef SimpanPersinggahan =
-    Future<String?> Function(String? idLokal, IsianPersinggahan isian);
+typedef SimpanPersinggahan = Future<String?> Function(
+  String? idLokal,
+  IsianPersinggahan isian,
+);
 
 /// Hapus persinggahan. Mengembalikan `null` bila berhasil, atau pesan galat
 /// bila ditolak (mis. masih dipakai penjualan).
@@ -113,9 +115,7 @@ class HalamanPersinggahan extends StatelessWidget {
           ? const Center(
               child: Padding(
                 padding: EdgeInsets.all(Jarak.tepiLayar),
-                child: KeadaanKosong(
-                  judul: 'Belum ada persinggahan.',
-                ),
+                child: KeadaanKosong(judul: 'Belum ada persinggahan.'),
               ),
             )
           : ListView.separated(

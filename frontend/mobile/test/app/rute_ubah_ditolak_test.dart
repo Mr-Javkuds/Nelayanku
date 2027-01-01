@@ -1,4 +1,5 @@
 import 'package:api_client/api_client.dart' as api;
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,7 @@ import 'package:nelayanku/app/klien_sinkron_dummy.dart';
 import 'package:nelayanku/app/peran.dart';
 import 'package:nelayanku/app/rute.dart';
 import 'package:nelayanku/data/database_lokal.dart';
+import 'package:nelayanku/data/database_provider.dart';
 import 'package:nelayanku/data/tabel_antrean_sinkron.dart';
 import 'package:nelayanku/fitur/biaya/biaya.dart';
 import 'package:nelayanku/fitur/hasil/hasil.dart';
@@ -43,6 +45,14 @@ class _KlienMenolak extends KlienSinkronDummy {
             pesan: 'Jenis ikan sudah ada.',
             dataServer: null,
           )
+        else if ((o['data'] as Map?)?['lokasi'] == 'Pelabuhan Lama')
+          api.HasilOperasi(
+            idOperasi: o['id_operasi'] as String,
+            hasil: api.StatusOperasi.ditolak,
+            kode: 'ISIAN_TIDAK_SAH',
+            pesan: 'Nama pelabuhan ditolak.',
+            dataServer: null,
+          )
         else
           ...await super.kirimPerubahan([o]),
     ];
@@ -74,7 +84,7 @@ void main() {
       EntitasSinkron.penjualan: '/nelayan/tangkapan',
       EntitasSinkron.jenisIkan: '/nelayan/tangkapan?jenis=x',
       EntitasSinkron.checklist: '/nelayan/pelayaran/p1/checklist',
-      EntitasSinkron.persinggahan: '/nelayan/pelayaran/p1/persinggahan',
+      EntitasSinkron.persinggahan: '/nelayan/pelayaran/p1/persinggahan?ubah=x',
     };
     for (final jenis in EntitasSinkron.values) {
       // Pelayaran dan estimasi tidak punya layar ubah.
@@ -151,6 +161,64 @@ void main() {
     expect(buat['id_lokal'], ditolak['id_lokal']);
     expect(buat['id_operasi'], isNot(ditolak['id_operasi']));
     expect((buat['data'] as Map)['nama_ikan'], 'Tongkol Putih');
+    await tutupLayar(tester, wadah);
+  });
+
+  testWidgets('persinggahan ditolak, diubah dari Sinkron, lalu terkirim', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 1200);
+    addTearDown(tester.view.reset);
+    FlutterSecureStorage.setMockInitialValues({});
+    final klien = _KlienMenolak();
+    final wadah = buatWadah(klien: klien);
+    final db = wadah.read(databaseLokalProvider);
+    final sesi = buatSesi('1');
+    final sekarang = DateTime.now();
+    final berangkat = DateTime(
+      sekarang.year,
+      sekarang.month,
+      sekarang.day,
+    ).subtract(const Duration(days: 5));
+    await db
+        .into(db.pelayaran)
+        .insert(
+          PelayaranCompanion.insert(
+            idLokal: 'p1',
+            idKapal: 'kapal-1',
+            status: 'Berlayar',
+            tglRencanaBerangkat: berangkat.toIso8601String().substring(0, 10),
+            waktuBerangkat: Value(berangkat.toUtc()),
+            estimasiPulang: berangkat.add(const Duration(days: 30)).toUtc(),
+          ),
+        );
+    await db.catatPersinggahan(
+      idLokalPelayaran: 'p1',
+      lokasi: 'Pelabuhan Lama',
+      tglTiba: berangkat,
+      waktuPerubahan: sekarang.toUtc(),
+      sesi: sesi,
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: wadah, child: const Aplikasi()),
+    );
+    wadah.read(peranProvider.notifier).ubah(Peran.nelayan);
+    wadah.read(ruterProvider).go('/nelayan/sinkron');
+    await tester.pumpAndSettle();
+
+    await tekan(tester, find.text('Nama pelabuhan ditolak.'));
+    expect(find.text('Ubah persinggahan'), findsOneWidget);
+    await tester.enterText(kolom('Lokasi pelabuhan'), 'Pelabuhan Baru');
+    await tekan(tester, find.text('Simpan perubahan'));
+
+    expect(find.text('Semua data sudah terkirim.'), findsOneWidget);
+    expect(find.text('Perlu diperbaiki'), findsNothing);
+    final [ditolak, buat, ...] = klien.terkirim;
+    expect(buat['operasi'], 'buat');
+    expect(buat['id_lokal'], ditolak['id_lokal']);
+    expect(buat['id_operasi'], isNot(ditolak['id_operasi']));
+    expect((buat['data'] as Map)['lokasi'], 'Pelabuhan Baru');
     await tutupLayar(tester, wadah);
   });
 }

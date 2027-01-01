@@ -8,6 +8,7 @@ import '../../app/pengirim_antrean.dart';
 import '../../app/sesi_provider.dart';
 import '../../data/database_lokal.dart';
 import '../../data/database_provider.dart';
+import '../../data/sesi.dart';
 import '../../data/tabel_antrean_sinkron.dart';
 import '../catatan/catatan.dart' show bacaGalat;
 import '../catatan/kerangka_catatan.dart';
@@ -69,7 +70,12 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
                   onCobaLagi: () => ref.invalidate(isiSinkronProvider),
                 )
               else
-                ..._daftar(context, ref.read(databaseLokalProvider), isi),
+                ..._daftar(
+                  context,
+                  ref.read(databaseLokalProvider),
+                  ref.read(sesiProvider),
+                  isi,
+                ),
               Tombol(
                 label: 'Sinkron sekarang',
                 memuat: keadaan.mengirim,
@@ -125,6 +131,7 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
   List<Widget> _daftar(
     BuildContext context,
     DatabaseLokal db,
+    Sesi? sesi,
     IsiSinkron isi,
   ) => [
     if (isi.belumTerkirim.isNotEmpty) ...[
@@ -145,6 +152,7 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
             _barisDitolak(
               context,
               db,
+              sesi,
               item,
               bisaDibuang: isi.bisaDibuang.contains(item.idOperasi),
             ),
@@ -158,6 +166,7 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
   Widget _barisDitolak(
     BuildContext context,
     DatabaseLokal db,
+    Sesi? sesi,
     ItemAntreanSinkron item, {
     required bool bisaDibuang,
   }) {
@@ -166,13 +175,15 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
     VoidCallback? aksi;
     if (item.operasi == OperasiSinkron.hapus) {
       label = 'Batalkan hapus';
-      aksi = () => _jalankan(context, () => db.batalkanHapus(id));
+      aksi = () => _jalankan(context, () async {
+        if (sesi != null) await db.batalkanHapus(id, sesi: sesi);
+      });
     } else if (item.entitas == EntitasSinkron.pelayaran) {
       label = 'Kirim ulang';
       aksi = () => _jalankan(context, () => db.kirimUlangPelayaran(id));
     } else if (bisaDibuang) {
       label = 'Buang data ini';
-      aksi = () => _jalankan(context, () => _buang(context, db, item));
+      aksi = () => _jalankan(context, () => _buang(context, db, sesi, item));
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -197,6 +208,7 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
   Future<void> _buang(
     BuildContext context,
     DatabaseLokal db,
+    Sesi? sesi,
     ItemAntreanSinkron item,
   ) async {
     final setuju = await tanyaKonfirmasi(
@@ -208,7 +220,9 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
       labelSetuju: 'Buang',
       bahaya: true,
     );
-    if (setuju) await db.buangDataDitolak(item.idOperasi);
+    if (setuju && sesi != null) {
+      await db.buangDataDitolak(item.idOperasi, sesi: sesi);
+    }
   }
 
   /// Contoh: `Tangkapan (21 Des 2026, 400 kg)`.

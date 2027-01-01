@@ -90,7 +90,8 @@ class LayananHasilLokal implements LayananHasil {
           ),
       ],
       persinggahan: [
-        for (final satu in singgah) (idLokal: satu.idLokal, lokasi: satu.lokasi),
+        for (final satu in singgah)
+          (idLokal: satu.idLokal, lokasi: satu.lokasi),
       ],
     );
   }

@@ -76,8 +76,8 @@ void main() {
       final id = await tolakTerakhir();
       expect(await stok(), 5000);
 
-      expect(await db.batalkanHapus(id), isTrue);
-      expect(await db.batalkanHapus(id), isFalse);
+      expect(await db.batalkanHapus(id, sesi: _sesi), isTrue);
+      expect(await db.batalkanHapus(id, sesi: _sesi), isFalse);
       expect((await layanan.muat()).pembelian, hasLength(1));
       expect(await stok(), 15000);
       expect(await db.ambilAntreanDitolak(), isEmpty);
@@ -88,7 +88,7 @@ void main() {
       final id = await tolakTerakhir();
       await layanan.sesuaikanStok(item, stokBaruX100: 7000, alasan: 'dihitung');
 
-      expect(await db.batalkanHapus(id), isTrue);
+      expect(await db.batalkanHapus(id, sesi: _sesi), isTrue);
       expect((await layanan.muat()).pembelian, hasLength(1));
       expect(await stok(), 7000);
     });
@@ -98,12 +98,15 @@ void main() {
       await layanan.hapusItem(item);
       final idHapusItem = await tolakTerakhir('MASIH_DIPAKAI');
 
-      await expectLater(db.batalkanHapus(id), galat('Es balok sudah dihapus'));
+      await expectLater(
+        db.batalkanHapus(id, sesi: _sesi),
+        galat('Es balok sudah dihapus'),
+      );
       expect((await layanan.muat()).pembelian, isEmpty);
       expect(await db.ambilAntreanDitolak(), hasLength(2));
 
-      await db.batalkanHapus(idHapusItem);
-      expect(await db.batalkanHapus(id), isTrue);
+      await db.batalkanHapus(idHapusItem, sesi: _sesi);
+      expect(await db.batalkanHapus(id, sesi: _sesi), isTrue);
       expect(await stok(), 15000);
     });
 
@@ -172,14 +175,17 @@ void main() {
     final id = await tolakTerakhir();
     await jualSemua();
 
-    await expectLater(db.batalkanHapus(id), galat('Stok Tongkol tidak cukup'));
+    await expectLater(
+      db.batalkanHapus(id, sesi: _sesi),
+      galat('Stok Tongkol tidak cukup'),
+    );
     expect((await layanan.muat()).penjualan, hasLength(1));
     expect((await db.ambilAntreanDitolak()).single.idOperasi, id);
 
     await layanan.hapusPenjualan(
       (await layanan.muat()).penjualan.single.idLokal,
     );
-    expect(await db.batalkanHapus(id), isTrue);
+    expect(await db.batalkanHapus(id, sesi: _sesi), isTrue);
   });
 
   test('batalkan hapus tangkapan mengembalikan stok ikan', () async {
@@ -191,7 +197,7 @@ void main() {
     final id = await tolakTerakhir();
     expect(await bacaStokIkan(db, 'k1', 'p1'), isEmpty);
 
-    expect(await db.batalkanHapus(id), isTrue);
+    expect(await db.batalkanHapus(id, sesi: _sesi), isTrue);
     expect((await bacaStokIkan(db, 'k1', 'p1')).single.stokX100, 40000);
   });
 
@@ -204,7 +210,7 @@ void main() {
     await layanan.tambahJenis(nama: 'tongkol');
 
     await expectLater(
-      db.batalkanHapus(idHapus),
+      db.batalkanHapus(idHapus, sesi: _sesi),
       galat('Jenis ikan sudah ada.'),
     );
     expect(
@@ -230,19 +236,19 @@ void main() {
       final opHapusJenis = await tolakTerakhir('MASIH_DIPAKAI');
 
       await expectLater(
-        db.batalkanHapus(opHapusTangkap),
+        db.batalkanHapus(opHapusTangkap, sesi: _sesi),
         galat('Tongkol sudah dihapus.'),
       );
       await expectLater(
-        db.batalkanHapus(opHapusJual),
+        db.batalkanHapus(opHapusJual, sesi: _sesi),
         galat('Tongkol sudah dihapus.'),
       );
       expect((await layanan.muat()).tangkapan, isEmpty);
       expect((await layanan.muat()).penjualan, isEmpty);
 
-      expect(await db.batalkanHapus(opHapusJenis), isTrue);
-      expect(await db.batalkanHapus(opHapusTangkap), isTrue);
-      expect(await db.batalkanHapus(opHapusJual), isTrue);
+      expect(await db.batalkanHapus(opHapusJenis, sesi: _sesi), isTrue);
+      expect(await db.batalkanHapus(opHapusTangkap, sesi: _sesi), isTrue);
+      expect(await db.batalkanHapus(opHapusJual, sesi: _sesi), isTrue);
     },
   );
 
@@ -277,18 +283,18 @@ void main() {
       expect(await db.hitungDitolakPelayaran('p1'), 2);
       expect(await db.hitungDitolakPelayaran('p2'), 0);
       // Selama masih Berlayar, datanya harus diperbaiki.
-      expect(await db.buangDataDitolak(tangkapan), isFalse);
+      expect(await db.buangDataDitolak(tangkapan, sesi: _sesi), isFalse);
 
       await tutupPelayaran();
       await expectLater(
-        db.buangDataDitolak(tangkapan),
+        db.buangDataDitolak(tangkapan, sesi: _sesi),
         galat('Buang penjualannya lebih dulu'),
       );
       expect(await db.select(db.tangkapan).get(), hasLength(1));
       expect(await db.hitungDitolakPelayaran('p1'), 2);
 
-      expect(await db.buangDataDitolak(penjualan), isTrue);
-      expect(await db.buangDataDitolak(tangkapan), isTrue);
+      expect(await db.buangDataDitolak(penjualan, sesi: _sesi), isTrue);
+      expect(await db.buangDataDitolak(tangkapan, sesi: _sesi), isTrue);
       expect(await db.select(db.tangkapan).get(), isEmpty);
       expect(await db.select(db.penjualan).get(), isEmpty);
       // Yang tersisa hanya jenis ikan, karena tidak terkait pelayaran.
@@ -312,8 +318,8 @@ void main() {
       await tutupPelayaran();
 
       expect(await db.hitungDitolakPelayaran('p1'), 1);
-      expect(await db.buangDataDitolak(ubah), isFalse);
-      expect(await db.buangDataDitolak(hapus), isFalse);
+      expect(await db.buangDataDitolak(ubah, sesi: _sesi), isFalse);
+      expect(await db.buangDataDitolak(hapus, sesi: _sesi), isFalse);
       expect(await db.select(db.tangkapan).get(), hasLength(1));
     });
 
@@ -341,11 +347,14 @@ void main() {
           .write(PerbekalanCompanion(stokX100: Value(stok)));
 
       await isiStok(9000);
-      await expectLater(db.buangDataDitolak(id), galat('Solar tinggal 90.'));
+      await expectLater(
+        db.buangDataDitolak(id, sesi: _sesi),
+        galat('Solar tinggal 90.'),
+      );
       expect((await layanan.muat()).pembelian, hasLength(1));
 
       await isiStok(15000);
-      expect(await db.buangDataDitolak(id), isTrue);
+      expect(await db.buangDataDitolak(id, sesi: _sesi), isTrue);
       expect((await layanan.muat()).item.single.stokX100, 5000);
       expect(await db.select(db.biaya).get(), isEmpty);
     });
@@ -387,7 +396,7 @@ void main() {
       ]);
       await tutupPelayaran();
 
-      expect(await db.buangDataDitolak('singgah'), isTrue);
+      expect(await db.buangDataDitolak('singgah', sesi: _sesi), isTrue);
       expect(await db.select(db.persinggahan).get(), isEmpty);
       expect(await db.select(db.penjualan).get(), isEmpty);
       expect(await db.select(db.tangkapan).get(), hasLength(1));
@@ -417,7 +426,7 @@ void main() {
           ),
       ]);
       // Bukan "hapus", dan turunan bukan pelayaran: tidak mengubah apa pun.
-      expect(await db.batalkanHapus(lama.idOperasi), isFalse);
+      expect(await db.batalkanHapus(lama.idOperasi, sesi: _sesi), isFalse);
       expect(await db.kirimUlangPelayaran(checklist.first.idOperasi), isFalse);
       expect(await db.ambilAntreanSiapKirim(), isEmpty);
 
@@ -431,6 +440,92 @@ void main() {
       );
       expect((await db.select(db.riwayat).getSingle()).idLokal, baru.idOperasi);
       expect(turunan, hasLength(checklist.length));
+    },
+  );
+
+  test(
+    'antrean ditolak, batalkanHapus, dan buangDataDitolak dibatasi kapal sesi',
+    () async {
+      await db
+          .into(db.pelayaran)
+          .insert(
+            PelayaranCompanion.insert(
+              idLokal: 'p-lain',
+              idKapal: 'k2',
+              status: 'Selesai',
+              tglRencanaBerangkat: '2026-12-20',
+              waktuBerangkat: Value(DateTime.utc(2026, 12, 20)),
+              estimasiPulang: DateTime.utc(2027),
+            ),
+          );
+      await db
+          .into(db.persinggahan)
+          .insert(
+            PersinggahanCompanion.insert(
+              idLokal: 's-buat',
+              idLokalPelayaran: 'p-lain',
+              lokasi: 'Rembang',
+              tglTiba: '2026-12-21',
+            ),
+          );
+      await db
+          .into(db.persinggahan)
+          .insert(
+            PersinggahanCompanion.insert(
+              idLokal: 's-hapus',
+              idLokalPelayaran: 'p-lain',
+              lokasi: 'Pati',
+              tglTiba: '2026-12-21',
+              dihapusPada: Value(DateTime.utc(2026, 12, 22)),
+            ),
+          );
+      await db.tambahAntreanSinkron(
+        idOperasi: 'op-buat',
+        entitas: EntitasSinkron.persinggahan,
+        operasi: OperasiSinkron.buat,
+        idLokal: 's-buat',
+        waktuPerubahan: DateTime.utc(2026, 12, 21),
+      );
+      await db.tambahAntreanSinkron(
+        idOperasi: 'op-hapus',
+        entitas: EntitasSinkron.persinggahan,
+        operasi: OperasiSinkron.hapus,
+        idLokal: 's-hapus',
+        waktuPerubahan: DateTime.utc(2026, 12, 22),
+      );
+      await db.terapkanHasilSync(const [
+        HasilSinkronOperasi.ditolak('op-buat'),
+        HasilSinkronOperasi.ditolak('op-hapus'),
+      ]);
+
+      final pengelola = Sesi(
+        token: 't',
+        peran: Peran.pengelola,
+        idPengguna: 'u2',
+        namaLengkap: 'Budi',
+        idKapal: 'k2',
+        kedaluwarsa: DateTime.utc(2100),
+      );
+      final kapal2 = Sesi(
+        token: 't',
+        peran: Peran.nelayan,
+        idPengguna: 'u3',
+        namaLengkap: 'Andi',
+        idKapal: 'k2',
+        kedaluwarsa: DateTime.utc(2100),
+      );
+
+      expect(await db.ambilAntreanDitolak(sesi: _sesi), isEmpty);
+      expect(await db.ambilAntreanDitolak(sesi: pengelola), isEmpty);
+      expect(await db.ambilAntreanDitolak(sesi: kapal2), hasLength(2));
+      expect(await db.buangDataDitolak('op-buat', sesi: _sesi), isFalse);
+      expect(await db.buangDataDitolak('op-buat', sesi: pengelola), isFalse);
+      expect(await db.batalkanHapus('op-hapus', sesi: _sesi), isFalse);
+      expect(await db.batalkanHapus('op-hapus', sesi: pengelola), isFalse);
+
+      expect(await db.batalkanHapus('op-hapus', sesi: kapal2), isTrue);
+      expect(await db.buangDataDitolak('op-buat', sesi: kapal2), isTrue);
+      expect(await db.ambilAntreanDitolak(sesi: kapal2), isEmpty);
     },
   );
 }
