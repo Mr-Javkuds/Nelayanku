@@ -85,8 +85,11 @@ class IsiBerandaNelayan extends ConsumerWidget {
               id != null &&
               data.selisihHari != null)
             BannerPesan(
-              'Estimasi pulang sudah terlewat ${-data.selisihHari!} hari. '
-              'Perbarui estimasi bila ada sinyal.',
+              data.selisihHari == 0
+                  ? 'Estimasi pulang sudah terlewat hari ini. '
+                        'Perbarui estimasi bila ada sinyal.'
+                  : 'Estimasi pulang sudah terlewat ${-data.selisihHari!} hari. '
+                        'Perbarui estimasi bila ada sinyal.',
               nada: NadaBanner.peringatan,
               aksi: 'Perbarui',
               onAksi: () => buka('/nelayan/pelayaran/$id/estimasi'),
@@ -119,14 +122,17 @@ class IsiBerandaNelayan extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  Text(
-                    persiapan
-                        ? 'Rencana berangkat '
-                              '${formatTanggal(DateTime.parse(aktif.tglRencanaBerangkat))}'
-                        : 'Berangkat '
-                              '${formatTanggal((aktif.waktuBerangkat ?? aktif.estimasiPulang).toLocal())}',
-                    style: Huruf.bodyMd,
-                  ),
+                  if (persiapan)
+                    Text(
+                      'Rencana berangkat '
+                      '${formatTanggal(DateTime.parse(aktif.tglRencanaBerangkat))}',
+                      style: Huruf.bodyMd,
+                    )
+                  else if (aktif.waktuBerangkat case final berangkat?)
+                    Text(
+                      'Berangkat ${formatTanggal(berangkat.toLocal())}',
+                      style: Huruf.bodyMd,
+                    ),
                   Text(
                     'Estimasi pulang '
                     '${formatTanggal(aktif.estimasiPulang.toLocal())}'

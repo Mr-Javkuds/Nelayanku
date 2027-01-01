@@ -13,6 +13,7 @@ void main() {
     WidgetTester tester, {
     String? status,
     DateTime? estimasiPulang,
+    bool tanpaWaktuBerangkat = false,
   }) async {
     final dibuka = <String>[];
     final wadah = buatWadah();
@@ -29,7 +30,7 @@ void main() {
               kode: const Value('PLY-2026-014'),
               status: status,
               tglRencanaBerangkat: berangkat.toIso8601String().substring(0, 10),
-              waktuBerangkat: status == 'Persiapan'
+              waktuBerangkat: status == 'Persiapan' || tanpaWaktuBerangkat
                   ? const Value.absent()
                   : Value(berangkat.toUtc()),
               estimasiPulang:
@@ -139,5 +140,32 @@ void main() {
     await tester.tap(find.text('Perbarui'));
     await tester.pumpAndSettle();
     expect(hasil.dibuka, ['/nelayan/pelayaran/p1/estimasi']);
+  });
+
+  testWidgets('estimasi terlewat hari ini tidak menampilkan 0 hari', (
+    tester,
+  ) async {
+    final kini = DateTime.now();
+    await buka(
+      tester,
+      status: 'Berlayar',
+      estimasiPulang: DateTime(kini.year, kini.month, kini.day),
+    );
+    expect(
+      find.text(
+        'Estimasi pulang sudah terlewat hari ini. '
+        'Perbarui estimasi bila ada sinyal.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('0 hari'), findsNothing);
+  });
+
+  testWidgets('Berlayar tanpa waktuBerangkat menyembunyikan baris Berangkat', (
+    tester,
+  ) async {
+    await buka(tester, status: 'Berlayar', tanpaWaktuBerangkat: true);
+    expect(find.textContaining('Berangkat '), findsNothing);
+    expect(find.textContaining('Estimasi pulang '), findsOneWidget);
   });
 }
