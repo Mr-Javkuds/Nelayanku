@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+import '../../app/lencana_antrean.dart';
 import 'kerangka_perbekalan.dart';
 import 'perbekalan.dart';
 
@@ -45,6 +46,7 @@ class _HalamanItemPerbekalanState extends ConsumerState<HalamanItemPerbekalan> {
     return KerangkaFormulir(
       judul: 'Ubah perbekalan',
       onKembali: widget.onKembali,
+      kanan: const [LencanaAntrean()],
       child: const BelumDimuat(),
     );
   }
@@ -149,6 +151,7 @@ class _FormulirState extends ConsumerState<_Formulir>
     return KerangkaFormulir(
       judul: item == null ? 'Tambah perbekalan' : 'Ubah perbekalan',
       onKembali: widget.onKembali,
+      kanan: const [LencanaAntrean()],
       galat: galatUmum,
       aksi: Tombol(
         label: item == null ? 'Tambah perbekalan' : 'Simpan',

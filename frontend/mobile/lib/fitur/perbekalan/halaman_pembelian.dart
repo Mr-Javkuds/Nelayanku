@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+import '../../app/lencana_antrean.dart';
 import 'kerangka_perbekalan.dart';
 import 'perbekalan.dart';
 
@@ -45,6 +46,7 @@ class _HalamanPembelianState extends ConsumerState<HalamanPembelian> {
       return KerangkaFormulir(
         judul: judul,
         onKembali: widget.onKembali,
+        kanan: const [LencanaAntrean()],
         child: KeadaanKosong(
           judul: 'Belum ada perbekalan',
           isi: 'Tambah itemnya dulu, lalu catat pembeliannya.',
@@ -69,6 +71,7 @@ class _HalamanPembelianState extends ConsumerState<HalamanPembelian> {
     return KerangkaFormulir(
       judul: judul,
       onKembali: widget.onKembali,
+      kanan: const [LencanaAntrean()],
       child: const BelumDimuat(),
     );
   }
@@ -226,6 +229,7 @@ class _FormulirState extends ConsumerState<_Formulir>
     return KerangkaFormulir(
       judul: widget.judul,
       onKembali: widget.onKembali,
+      kanan: const [LencanaAntrean()],
       galat: galatUmum,
       aksi: ditutup
           ? null

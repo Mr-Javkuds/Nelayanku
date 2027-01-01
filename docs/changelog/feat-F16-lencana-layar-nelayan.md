@@ -1,0 +1,7 @@
+- Tanggal: 2027-01-01
+- Anggota: Alin
+- Agent: Agent Alin
+- Jenis: feat
+- ID: SRS-F16
+- Perubahan: Layar Perbekalan, Perawatan, Biaya, Rincian laba/rugi, dan formulirnya menampilkan jumlah data yang menunggu sinkron di bar atas
+- Uji: Lulus (Alin)

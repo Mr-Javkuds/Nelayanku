@@ -1,0 +1,7 @@
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: fix
+- ID: SRS-F12, PGL-02
+- Perubahan: Banner koneksi di Beranda Pengelola kini memiliki tombol "Coba lagi" dan mengecek ulang server saat aplikasi dibuka kembali (resume). Saat server pulih banner hilang; saat server masih mati banner tetap tampil tanpa berkedip
+- Uji: Lulus (Zamil). `flutter analyze` bersih. `flutter test` mobile 388 tes lulus, termasuk tes baru "banner koneksi dicek ulang lewat Coba lagi dan saat resume" (menekan "Coba lagi" dan resume aplikasi mengecek ulang server; banner hilang saat server pulih, tetap tampil tanpa berkedip saat server masih mati).

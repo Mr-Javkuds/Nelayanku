@@ -317,6 +317,26 @@ void main() {
     await tutupLayar(tester, wadah);
   });
 
+  testWidgets('checklist kosong menutup dialog dan menawarkan buka checklist', (
+    tester,
+  ) async {
+    await tampilkan(tester);
+    await tester.tap(_tombolMulai);
+    await tester.pumpAndSettle();
+    await tester.tap(_tombolSimpan);
+    await tester.pumpAndSettle();
+    expect(find.byType(DialogMulaiBerlayar), findsNothing);
+    expect(
+      find.text('Checklist masih kosong. Tambahkan minimal 1 item.'),
+      findsOneWidget,
+    );
+    expect((await baca()).status, 'Persiapan');
+    await tester.tap(find.text('Buka checklist').last);
+    await tester.pumpAndSettle();
+    expect(ditekan, ['Buka checklist']);
+    await tutupLayar(tester, wadah);
+  });
+
   testWidgets('penolakan lain tampil sebagai pesan di dialog', (tester) async {
     await tampilkan(tester, isi: itemSiap);
     await tester.tap(_tombolMulai);

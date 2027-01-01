@@ -8,6 +8,7 @@ import '../../app/pengirim_antrean.dart';
 import '../../app/sesi_provider.dart';
 import '../../data/database_lokal.dart';
 import '../../data/database_provider.dart';
+import '../../data/sesi.dart';
 import '../../data/tabel_antrean_sinkron.dart';
 import '../catatan/catatan.dart' show bacaGalat;
 import '../catatan/kerangka_catatan.dart';
@@ -69,7 +70,13 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
                   onCobaLagi: () => ref.invalidate(isiSinkronProvider),
                 )
               else
-                ..._daftar(context, ref.read(databaseLokalProvider), isi),
+                ..._daftar(
+                  context,
+                  ref,
+                  ref.read(databaseLokalProvider),
+                  ref.read(sesiProvider),
+                  isi,
+                ),
               Tombol(
                 label: 'Sinkron sekarang',
                 memuat: keadaan.mengirim,
@@ -124,7 +131,9 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
 
   List<Widget> _daftar(
     BuildContext context,
+    WidgetRef ref,
     DatabaseLokal db,
+    Sesi? sesi,
     IsiSinkron isi,
   ) => [
     if (isi.belumTerkirim.isNotEmpty) ...[
@@ -144,7 +153,9 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
           for (final item in isi.perluDiperbaiki)
             _barisDitolak(
               context,
+              ref,
               db,
+              sesi,
               item,
               bisaDibuang: isi.bisaDibuang.contains(item.idOperasi),
             ),
@@ -157,7 +168,9 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
   /// Data dari pelayaran yang sudah ditutup hanya bisa dibuang.
   Widget _barisDitolak(
     BuildContext context,
+    WidgetRef ref,
     DatabaseLokal db,
+    Sesi? sesi,
     ItemAntreanSinkron item, {
     required bool bisaDibuang,
   }) {
@@ -166,13 +179,19 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
     VoidCallback? aksi;
     if (item.operasi == OperasiSinkron.hapus) {
       label = 'Batalkan hapus';
-      aksi = () => _jalankan(context, () => db.batalkanHapus(id));
+      aksi = () => _jalankan(context, () async {
+        if (sesi != null) await db.batalkanHapus(id, sesi: sesi);
+      });
     } else if (item.entitas == EntitasSinkron.pelayaran) {
       label = 'Kirim ulang';
-      aksi = () => _jalankan(context, () => db.kirimUlangPelayaran(id));
+      aksi = () => _jalankan(
+        context,
+        () => ref.read(databaseLokalProvider).kirimUlangPelayaran(id),
+      );
     } else if (bisaDibuang) {
       label = 'Buang data ini';
-      aksi = () => _jalankan(context, () => _buang(context, db, item));
+      aksi = () =>
+          _jalankan(context, () => _buang(context, ref, db, sesi, item));
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -181,7 +200,7 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
           ikon: Ikon.error,
           judul: _namaJenis(item.entitas),
           keterangan: item.pesanPenolakan ?? 'Data ditolak server.',
-          onTekan: onUbah(item),
+          onTekan: bisaDibuang ? null : onUbah(item),
         ),
         if (label != null)
           Tombol(
@@ -196,9 +215,13 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
 
   Future<void> _buang(
     BuildContext context,
+    WidgetRef ref,
     DatabaseLokal db,
+    Sesi? sesi,
     ItemAntreanSinkron item,
   ) async {
+    final idPenggunaAwal = ref.read(sesiProvider)?.idPengguna;
+    if (idPenggunaAwal == null) return;
     final setuju = await tanyaKonfirmasi(
       context,
       judul: 'Buang data ini?',
@@ -208,7 +231,11 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
       labelSetuju: 'Buang',
       bahaya: true,
     );
-    if (setuju) await db.buangDataDitolak(item.idOperasi);
+    if (!setuju || !context.mounted) return;
+    if (sesi == null || ref.read(sesiProvider)?.idPengguna != idPenggunaAwal) {
+      return;
+    }
+    await db.buangDataDitolak(item.idOperasi, sesi: sesi);
   }
 
   /// Contoh: `Tangkapan (21 Des 2026, 400 kg)`.

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+import '../../app/lencana_antrean.dart';
 import '../catatan/kerangka_catatan.dart';
 import 'perawatan.dart';
 
@@ -28,7 +29,11 @@ class HalamanPerawatan extends ConsumerWidget {
     void muatUlang() => ref.invalidate(isiPerawatanProvider);
 
     return Scaffold(
-      appBar: BarAtas(judul: 'Perawatan', onKembali: onKembali),
+      appBar: BarAtas(
+        judul: 'Perawatan',
+        onKembali: onKembali,
+        kanan: const [LencanaAntrean()],
+      ),
       floatingActionButton: isi == null
           ? null
           : TombolTambah(label: 'Catat perawatan', onTekan: onCatat),

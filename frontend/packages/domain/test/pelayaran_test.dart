@@ -16,17 +16,20 @@ Penolakan? buka(DateTime estimasi, {bool aktif = false}) =>
       estimasiPulang: estimasi,
     );
 
-Penolakan? mulai(DateTime? waktu, int belumSiap) => periksaUbahStatus(
-  dari: persiapan,
-  ke: berlayar,
-  itemBelumSiap: belumSiap,
-  sekarang: sekarang,
-  waktuBerangkat: waktu,
-);
+Penolakan? mulai(DateTime? waktu, int belumSiap, {int total = 1}) =>
+    periksaUbahStatus(
+      dari: persiapan,
+      ke: berlayar,
+      totalItem: total,
+      itemBelumSiap: belumSiap,
+      sekarang: sekarang,
+      waktuBerangkat: waktu,
+    );
 
 Penolakan? tutup(DateTime? pulang) => periksaUbahStatus(
   dari: berlayar,
   ke: selesai,
+  totalItem: 1,
   itemBelumSiap: 0,
   sekarang: sekarang,
   waktuBerangkat: berangkat,
@@ -67,6 +70,7 @@ void main() {
         final hasil = periksaUbahStatus(
           dari: dari,
           ke: ke,
+          totalItem: 1,
           itemBelumSiap: 0,
           sekarang: sekarang,
           alasan: 'cuaca buruk',
@@ -92,6 +96,7 @@ void main() {
       final hasil = periksaUbahStatus(
         dari: persiapan,
         ke: dibatalkan,
+        totalItem: 3,
         itemBelumSiap: 3,
         sekarang: sekarang,
         alasan: alasan,
@@ -108,6 +113,13 @@ void main() {
       hasil?.pesan,
       '3 item belum siap. Tandai siap atau kecualikan dengan alasan.',
     );
+    expect(mulai(berangkat, 0), isNull);
+  });
+
+  test('berlayar ditolak bila checklist kosong, 1 item siap diterima', () {
+    final kosong = mulai(berangkat, 0, total: 0);
+    expect(kosong?.kode, 'CHECKLIST_BELUM_SIAP');
+    expect(kosong?.pesan, 'Checklist masih kosong. Tambahkan minimal 1 item.');
     expect(mulai(berangkat, 0), isNull);
   });
 
@@ -141,6 +153,7 @@ void main() {
     final hasil = periksaUbahStatus(
       dari: berlayar,
       ke: selesai,
+      totalItem: 1,
       itemBelumSiap: 0,
       sekarang: sekarang,
       waktuBerangkat: DateTime(2026, 6, 3, 5, 10, 45),

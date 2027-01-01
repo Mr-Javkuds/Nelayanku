@@ -161,6 +161,7 @@ class _Tangkapan extends StatelessWidget {
               ))
                 BarisDaftar(
                   ikon: Ikon.setMeal,
+                  warnaIkon: warnaJenisIkan(satu.namaIkan),
                   judul: '${satu.namaIkan} ${tulisBerat(satu.beratX100)}',
                   keterangan: [
                     formatTanggal(satu.tanggal),

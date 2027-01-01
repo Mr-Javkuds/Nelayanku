@@ -32,6 +32,9 @@ void main() {
       'tanda Terlambat': (Warna.warning, Warna.warningContainer),
       'galat di kartu': (Warna.error, Warna.surfaceContainerLowest),
       'galat di wadah': (Warna.onErrorContainer, Warna.errorContainer),
+      'ikon Cakalang': (Warna.primary, Warna.surfaceContainerHigh),
+      'ikon Tongkol': (Warna.tertiary, Warna.surfaceContainerHigh),
+      'ikon ikan lain': (Warna.secondary, Warna.surfaceContainerHigh),
       'snackbar': (Warna.inverseOnSurface, Warna.inverseSurface),
     };
 
@@ -40,6 +43,21 @@ void main() {
         expect(kontras(warna.$1, warna.$2), greaterThanOrEqualTo(4.5));
       });
     });
+  });
+
+  test('tiap jenis ikan punya warna tetap', () {
+    expect(warnaJenisIkan('Cakalang'), Warna.primary);
+    expect(warnaJenisIkan('Tongkol'), Warna.tertiary);
+    expect(warnaJenisIkan('Tuna sirip kuning'), Warna.secondary);
+  });
+
+  test('warna ikan tidak terpengaruh huruf besar dan spasi di tepi', () {
+    expect(warnaJenisIkan(' cakalang '), Warna.primary);
+    expect(warnaJenisIkan('TONGKOL'), Warna.tertiary);
+  });
+
+  test('nama ikan kosong memakai warna ikan lain', () {
+    expect(warnaJenisIkan(''), Warna.secondary);
   });
 
   test('tanda Terlambat tidak memakai warna error (D05)', () {

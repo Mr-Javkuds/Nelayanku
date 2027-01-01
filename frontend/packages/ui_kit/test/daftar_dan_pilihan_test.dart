@@ -22,6 +22,39 @@ void main() {
     expect(jumlah, 1);
   });
 
+  testWidgets('warna ikon bisa diganti, lingkarannya tetap abu-abu', (
+    tester,
+  ) async {
+    await pasang(
+      tester,
+      const KartuDaftar(
+        baris: [
+          BarisDaftar(judul: 'Solar', ikon: Ikon.localGasStation),
+          BarisDaftar(
+            judul: 'Cakalang 500 kg',
+            ikon: Ikon.setMeal,
+            warnaIkon: Warna.primary,
+          ),
+        ],
+      ),
+    );
+
+    Color? warna(IconData ikon) => tester.widget<Icon>(find.byIcon(ikon)).color;
+    Color? lingkaran(IconData ikon) {
+      final wadah = tester.widget<Container>(
+        find
+            .ancestor(of: find.byIcon(ikon), matching: find.byType(Container))
+            .first,
+      );
+      return (wadah.decoration! as BoxDecoration).color;
+    }
+
+    expect(warna(Ikon.localGasStation), Warna.onSurfaceVariant);
+    expect(warna(Ikon.setMeal), Warna.primary);
+    expect(lingkaran(Ikon.localGasStation), Warna.surfaceContainerHigh);
+    expect(lingkaran(Ikon.setMeal), Warna.surfaceContainerHigh);
+  });
+
   testWidgets('judul panjang bisa dibatasi barisnya', (tester) async {
     await pasang(
       tester,

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/sesi_provider.dart' show butuhSesiPengelola;
 import 'layanan_kapal_tiruan.dart';
 
 /// Pangkalan bila tidak diisi (SRS-F02).
@@ -42,12 +43,16 @@ abstract interface class LayananKapal {
 }
 
 /// Masih data tiruan. Ganti di sini setelah klien API kapal tersedia.
-final layananKapalProvider = Provider<LayananKapal>(
-  (ref) => LayananKapalTiruan(),
-);
+final layananKapalProvider = Provider<LayananKapal>((ref) {
+  butuhSesiPengelola(ref);
+  return LayananKapalTiruan();
+});
 
 final daftarKapalProvider = FutureProvider.autoDispose<List<KapalSaya>>(
-  (ref) => ref.watch(layananKapalProvider).daftar(),
+  (ref) {
+    butuhSesiPengelola(ref);
+    return ref.watch(layananKapalProvider).daftar();
+  },
   // Pengguna mencoba lagi lewat tombol, bukan otomatis di belakang layar.
   retry: (_, _) => null,
 );

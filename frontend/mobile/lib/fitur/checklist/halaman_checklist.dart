@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+import '../../app/lencana_antrean.dart';
 import '../../data/database_lokal.dart';
 import '../../data/layanan_checklist_lokal.dart';
 import '../../data/tabel_pelayaran.dart';
@@ -30,7 +31,11 @@ class HalamanChecklist extends ConsumerWidget {
     final item = ref.watch(itemChecklistProvider(idLokalPelayaran));
 
     return Scaffold(
-      appBar: BarAtas(judul: 'Checklist', onKembali: onKembali),
+      appBar: BarAtas(
+        judul: 'Checklist',
+        onKembali: onKembali,
+        kanan: const [LencanaAntrean()],
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
           Jarak.tepiLayar,
@@ -122,8 +127,8 @@ class _BarisItemState extends ConsumerState<_BarisItem> {
     text: widget.item.alasanPengecualian,
   );
 
-  /// Pilihan yang belum tersimpan. Dikecualikan baru disimpan setelah
-  /// alasannya diisi.
+  /// Pilihan yang belum tersimpan. Dikecualikan tanpa alasan disimpan dulu
+  /// sebagai Belum siap sampai alasannya diisi.
   String? _pilihan;
   String? _galatAlasan;
   String? _galat;
@@ -132,8 +137,13 @@ class _BarisItemState extends ConsumerState<_BarisItem> {
   void didUpdateWidget(_BarisItem lama) {
     super.didUpdateWidget(lama);
     if (widget.item == lama.item) return;
-    _pilihan = null;
-    _alasan.text = widget.item.alasanPengecualian ?? '';
+    final menungguAlasan =
+        _pilihan == NilaiStatusChecklist.dikecualikan &&
+        widget.item.status == NilaiStatusChecklist.belumSiap;
+    if (!menungguAlasan) {
+      _pilihan = null;
+      _alasan.text = widget.item.alasanPengecualian ?? '';
+    }
   }
 
   @override
@@ -171,7 +181,12 @@ class _BarisItemState extends ConsumerState<_BarisItem> {
       _pilihan = status;
       _galatAlasan = null;
     });
-    if (status != NilaiStatusChecklist.dikecualikan) _simpan(status);
+    if (status != NilaiStatusChecklist.dikecualikan) {
+      _simpan(status);
+    } else if (_alasan.text.trim().isEmpty &&
+        widget.item.status != NilaiStatusChecklist.belumSiap) {
+      _simpan(NilaiStatusChecklist.belumSiap);
+    }
   }
 
   void _simpanAlasan() {
