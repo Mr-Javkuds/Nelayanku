@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nelayanku/data/database_provider.dart';
+import 'package:nelayanku/data/tabel_antrean_sinkron.dart';
 import 'package:nelayanku/fitur/biaya/biaya.dart';
 import 'package:nelayanku/fitur/biaya/halaman_biaya.dart';
 import 'package:nelayanku/fitur/biaya/halaman_form_biaya.dart';
@@ -92,7 +93,13 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          jumlahMenungguProvider.overrideWith((_) => Stream.value(menunggu)),
+          isiSinkronProvider.overrideWith(
+            (_) => Stream.value((
+              belumTerkirim: {if (menunggu > 0) EntitasSinkron.biaya: menunggu},
+              perluDiperbaiki: const [],
+              bisaDibuang: const {},
+            )),
+          ),
           layananPerbekalanProvider.overrideWithValue(
             perbekalan ?? LayananPerbekalanPalsu(),
           ),

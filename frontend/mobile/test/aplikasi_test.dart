@@ -45,7 +45,13 @@ void main() {
     final wadah = ProviderContainer(
       overrides: [
         sesiProvider.overrideWith(_SesiAplikasi.new),
-        jumlahMenungguProvider.overrideWith((_) => Stream.value(0)),
+        isiSinkronProvider.overrideWith(
+          (_) => Stream.value((
+            belumTerkirim: const {},
+            perluDiperbaiki: const [],
+            bisaDibuang: const {},
+          )),
+        ),
         cekKoneksiProvider.overrideWithValue(() async => true),
         layananKapalProvider.overrideWithValue(
           LayananKapalTiruan(jeda: Duration.zero),

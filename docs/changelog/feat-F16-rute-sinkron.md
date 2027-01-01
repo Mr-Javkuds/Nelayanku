@@ -113,5 +113,15 @@
 - Agent: Addin
 - Jenis: fix
 - ID: SRS-F10, SRS-F16, SYS-DATA-5
-- Perubahan: Pesan penolakan stok perbekalan negatif pada alur perbekalan disamakan dengan pesan saat membuang pembelian ditolak dengan mencantumkan satuan item (`Stok [item] tinggal [x] [satuan]. Sesuaikan stok lebih dulu.`). Catatan: `SRD_NelayanKU.md:189` (SYS-DATA-5) belum menentukan satuan pada kalimat pesan stok
+- Perubahan: Pesan penolakan stok perbekalan negatif pada alur perbekalan disamakan dengan pesan saat membuang pembelian ditolak dengan mencantumkan satuan item (`Stok [item] tinggal [x] [satuan]. Sesuaikan stok lebih dulu.`). Catatan: SYS-DATA-5 belum menentukan satuan pada kalimat pesan stok
+- Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: chore
+- ID: SRS-F03, SRS-F08, SRS-F10, SRS-F16, NEL-03, NEL-07, NEL-11, NEL-12, NEL-16
+- Perubahan: Tahap 3 (`feat/F16-rute-sinkron`) digabung dengan PR 61 (`84c070d`, NEL-07) dan `origin/develop` (`6436307`). Tiga bentrok diselesaikan (`feat-F16-klien-sinkron.md`, `klien_login_dummy.dart`, `rute.dart`) dengan mempertahankan seluruh perubahan tahap 3, PR 61, dan PR 56
 - Uji: Belum
