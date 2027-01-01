@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+import '../../app/lencana_antrean.dart';
 import '../../app/sesi_provider.dart';
 import '../../data/database_provider.dart';
 import '../catatan/kerangka_catatan.dart';
@@ -99,6 +100,7 @@ class _HalamanBukaPelayaranState extends ConsumerState<HalamanBukaPelayaran>
       return KerangkaFormulir(
         judul: 'Buka pelayaran',
         onKembali: widget.onKembali,
+        kanan: const [LencanaAntrean()],
         child: const KeadaanKosong(
           judul: 'Akun belum dapat digunakan. Hubungi Admin.',
         ),
@@ -108,6 +110,7 @@ class _HalamanBukaPelayaranState extends ConsumerState<HalamanBukaPelayaran>
     return KerangkaFormulir(
       judul: 'Buka pelayaran',
       onKembali: widget.onKembali,
+      kanan: const [LencanaAntrean()],
       galat: galatUmum,
       aksi: Tombol(
         label: 'Buka pelayaran',
