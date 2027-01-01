@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart'
     show DatabaseConnection, Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
@@ -36,6 +38,8 @@ class _SesiTes extends SesiNotifier {
     namaLengkap: 'Nelayan $idPengguna',
     kedaluwarsa: DateTime.utc(2027, 1, 30),
   );
+
+  void kosongkan() => state = null;
 }
 
 /// Pengirim dengan keadaan tetap yang hanya mencatat tekanan tombol.
@@ -316,55 +320,118 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets(
-    'akun berganti saat dialog "Buang data ini" terbuka: data akun lain aman',
-    (tester) async {
-      driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-      final wadah = ProviderContainer(
-        overrides: [
-          sesiProvider.overrideWith(() => sesi = _SesiTes()),
-          pembukaDatabaseProvider.overrideWithValue(
-            (_) => DatabaseConnection(
-              NativeDatabase.memory(),
-              closeStreamsSynchronously: true,
-            ),
-          ),
-          pengirimAntreanProvider.overrideWith(
-            () => _PengirimTes(const KeadaanPengirim(serverTerjangkau: true)),
-          ),
-        ],
-      );
-      await tambahBiayaDitolak(wadah.read(databaseLokalProvider));
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: wadah,
-          child: MaterialApp(
-            home: HalamanStatusSinkronisasi(
-              onPilihTab: (_) {},
-              onUbah: (_) => null,
-            ),
+  Future<({ProviderContainer wadah, VoidCallback tutup})> bukaPerAkun(
+    WidgetTester tester,
+  ) async {
+    final peringatanAwal = driftRuntimeOptions.dontWarnAboutMultipleDatabases;
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    addTearDown(() {
+      driftRuntimeOptions.dontWarnAboutMultipleDatabases = peringatanAwal;
+    });
+
+    final dir = Directory.systemTemp.createTempSync();
+    addTearDown(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      if (dir.existsSync()) dir.deleteSync(recursive: true);
+    });
+    File berkas(String id) =>
+        File('${dir.path}/${namaBerkasDatabase(id)}.sqlite');
+
+    final wadah = ProviderContainer(
+      overrides: [
+        sesiProvider.overrideWith(() => sesi = _SesiTes()),
+        pembukaDatabaseProvider.overrideWithValue(
+          (id) => DatabaseConnection(
+            NativeDatabase(berkas(id)),
+            closeStreamsSynchronously: true,
           ),
         ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 10));
+        pengirimAntreanProvider.overrideWith(
+          () => _PengirimTes(const KeadaanPengirim(serverTerjangkau: true)),
+        ),
+      ],
+    );
+    var ditutup = false;
+    void tutup() {
+      if (!ditutup) {
+        ditutup = true;
+        wadah.dispose();
+      }
+    }
+
+    addTearDown(tutup);
+
+    await tambahBiayaDitolak(wadah.read(databaseLokalProvider));
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: wadah,
+        child: MaterialApp(
+          home: HalamanStatusSinkronisasi(
+            onPilihTab: (_) {},
+            onUbah: (_) => null,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 10));
+    return (wadah: wadah, tutup: tutup);
+  }
+
+  testWidgets(
+    'akun berganti saat dialog "Buang data ini" terbuka: kedua akun aman',
+    (tester) async {
+      final (:wadah, :tutup) = await bukaPerAkun(tester);
 
       await tester.tap(find.text('Buang data ini'));
       await tester.pumpAndSettle();
 
       sesi.ganti('b');
-      final dbLain = wadah.read(databaseLokalProvider);
-      await tambahBiayaDitolak(dbLain);
+      final dbB = wadah.read(databaseLokalProvider);
+      await tambahBiayaDitolak(dbB);
       await tester.pump();
 
       await tester.tap(find.text('Buang'));
       await tester.pumpAndSettle();
 
-      expect(await dbLain.select(dbLain.biaya).get(), hasLength(1));
-      expect(await dbLain.ambilAntreanDitolak(), hasLength(1));
+      expect(find.textContaining('Terjadi gangguan'), findsNothing);
+      expect(await dbB.select(dbB.biaya).get(), hasLength(1));
+      expect(await dbB.ambilAntreanDitolak(), hasLength(1));
+
+      sesi.ganti('a');
+      final dbA = wadah.read(databaseLokalProvider);
+      expect(await dbA.select(dbA.biaya).get(), hasLength(1));
+      expect(await dbA.ambilAntreanDitolak(), hasLength(1));
 
       await tester.pumpWidget(const SizedBox());
-      wadah.dispose();
+      tutup();
+      await tester.pump(const Duration(seconds: 1));
+    },
+  );
+
+  testWidgets(
+    'keluar saat dialog "Buang data ini" terbuka: data akun awal tetap utuh',
+    (tester) async {
+      final (:wadah, :tutup) = await bukaPerAkun(tester);
+
+      await tester.tap(find.text('Buang data ini'));
+      await tester.pumpAndSettle();
+
+      sesi.kosongkan();
+      await tester.pump();
+
+      await tester.tap(find.text('Buang'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Terjadi gangguan'), findsNothing);
+
+      sesi.ganti('a');
+      final dbA = wadah.read(databaseLokalProvider);
+      expect(await dbA.select(dbA.biaya).get(), hasLength(1));
+      expect(await dbA.ambilAntreanDitolak(), hasLength(1));
+
+      await tester.pumpWidget(const SizedBox());
+      tutup();
       await tester.pump(const Duration(seconds: 1));
     },
   );

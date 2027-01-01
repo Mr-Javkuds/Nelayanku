@@ -69,7 +69,7 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
                   onCobaLagi: () => ref.invalidate(isiSinkronProvider),
                 )
               else
-                ..._daftar(context, ref.read(databaseLokalProvider), isi),
+                ..._daftar(context, ref, isi),
               Tombol(
                 label: 'Sinkron sekarang',
                 memuat: keadaan.mengirim,
@@ -122,11 +122,7 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
     return null;
   }
 
-  List<Widget> _daftar(
-    BuildContext context,
-    DatabaseLokal db,
-    IsiSinkron isi,
-  ) => [
+  List<Widget> _daftar(BuildContext context, WidgetRef ref, IsiSinkron isi) => [
     if (isi.belumTerkirim.isNotEmpty) ...[
       _judul('Data menunggu'),
       KartuDaftar(
@@ -144,7 +140,7 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
           for (final item in isi.perluDiperbaiki)
             _barisDitolak(
               context,
-              db,
+              ref,
               item,
               bisaDibuang: isi.bisaDibuang.contains(item.idOperasi),
             ),
@@ -157,7 +153,7 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
   /// Data dari pelayaran yang sudah ditutup hanya bisa dibuang.
   Widget _barisDitolak(
     BuildContext context,
-    DatabaseLokal db,
+    WidgetRef ref,
     ItemAntreanSinkron item, {
     required bool bisaDibuang,
   }) {
@@ -166,13 +162,19 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
     VoidCallback? aksi;
     if (item.operasi == OperasiSinkron.hapus) {
       label = 'Batalkan hapus';
-      aksi = () => _jalankan(context, () => db.batalkanHapus(id));
+      aksi = () => _jalankan(
+        context,
+        () => ref.read(databaseLokalProvider).batalkanHapus(id),
+      );
     } else if (item.entitas == EntitasSinkron.pelayaran) {
       label = 'Kirim ulang';
-      aksi = () => _jalankan(context, () => db.kirimUlangPelayaran(id));
+      aksi = () => _jalankan(
+        context,
+        () => ref.read(databaseLokalProvider).kirimUlangPelayaran(id),
+      );
     } else if (bisaDibuang) {
       label = 'Buang data ini';
-      aksi = () => _jalankan(context, () => _buang(context, db, item));
+      aksi = () => _jalankan(context, () => _buang(context, ref, item));
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -196,9 +198,11 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
 
   Future<void> _buang(
     BuildContext context,
-    DatabaseLokal db,
+    WidgetRef ref,
     ItemAntreanSinkron item,
   ) async {
+    final idPenggunaAwal = ref.read(sesiProvider)?.idPengguna;
+    if (idPenggunaAwal == null) return;
     final setuju = await tanyaKonfirmasi(
       context,
       judul: 'Buang data ini?',
@@ -208,7 +212,9 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
       labelSetuju: 'Buang',
       bahaya: true,
     );
-    if (setuju) await db.buangDataDitolak(item.idOperasi);
+    if (!setuju || !context.mounted) return;
+    if (ref.read(sesiProvider)?.idPengguna != idPenggunaAwal) return;
+    await ref.read(databaseLokalProvider).buangDataDitolak(item.idOperasi);
   }
 
   /// Contoh: `Tangkapan (21 Des 2026, 400 kg)`.
