@@ -55,10 +55,13 @@ Penolakan? periksaBukaPelayaran({
 
 /// Mengembalikan `null` bila status boleh diubah dari [dari] ke [ke].
 ///
-/// [itemBelumSiap] ikut menghitung item Dikecualikan tanpa alasan (D04).
+/// [totalItem] adalah jumlah item checklist yang belum dihapus; Berlayar
+/// butuh minimal 1. [itemBelumSiap] ikut menghitung item Dikecualikan tanpa
+/// alasan (D04).
 Penolakan? periksaUbahStatus({
   required StatusPelayaran dari,
   required StatusPelayaran ke,
+  required int totalItem,
   required int itemBelumSiap,
   required DateTime sekarang,
   String? alasan,
@@ -78,6 +81,9 @@ Penolakan? periksaUbahStatus({
           ? 'Perubahan status tidak diperbolehkan.'
           : 'Pelayaran sudah Selesai/Dibatalkan dan hanya dapat dibaca.',
     );
+  }
+  if (ke == StatusPelayaran.berlayar && totalItem == 0) {
+    return _isianSalah('Checklist masih kosong. Tambahkan minimal 1 item.');
   }
 
   if (ke == StatusPelayaran.dibatalkan) {

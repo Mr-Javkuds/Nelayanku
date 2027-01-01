@@ -1,4 +1,5 @@
 import 'package:domain/domain.dart';
+import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nelayanku/app/peran.dart';
 import 'package:nelayanku/data/database_lokal.dart';
@@ -33,15 +34,20 @@ void main() {
       StatusPelayaran status, {
       DateTime? waktu,
       String? alasan,
-    }) => db.ubahStatusPelayaran(
-      idLokalPelayaran: id,
-      statusBaru: status,
-      itemBelumSiap: 0,
-      waktu: waktu ?? t0,
-      waktuPerubahan: t0,
-      sesi: sesi('kapal-1'),
-      alasan: alasan,
-    );
+    }) async {
+      // Item bawaan ditandai siap supaya bisa mulai berlayar.
+      await db
+          .update(db.checklist)
+          .write(const ChecklistCompanion(status: Value('Siap')));
+      return db.ubahStatusPelayaran(
+        idLokalPelayaran: id,
+        statusBaru: status,
+        waktu: waktu ?? t0,
+        waktuPerubahan: t0,
+        sesi: sesi('kapal-1'),
+        alasan: alasan,
+      );
+    }
 
     Future<String> idTerakhir() async =>
         (await db.select(db.pelayaran).get()).last.idLokal;
@@ -154,7 +160,7 @@ void main() {
       expect(p.single.status, StatusPelayaran.persiapan.teks);
       expect(p.single.estimasiPulang, est1);
       expect(await db.select(db.riwayat).get(), hasLength(1));
-      expect(await db.select(db.antreanSinkron).get(), hasLength(1));
+      expect(await db.select(db.antreanSinkron).get(), hasLength(9));
     });
   });
 }
