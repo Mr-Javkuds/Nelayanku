@@ -112,6 +112,19 @@ void main() {
     expect(find.text('1 menunggu'), findsOneWidget);
   });
 
+  testWidgets('turunan yang tertahan ikut dihitung', (tester) async {
+    await buka(tester, 'akun-a');
+    await tambah('op-1');
+    await tambah('op-2');
+    await wadah.read(databaseLokalProvider).terapkanHasilSync(const [
+      HasilSinkronOperasi.ditolak('op-1', kodePenolakan: 'ISIAN_TIDAK_SAH'),
+      HasilSinkronOperasi.ditolak('op-2', kodePenolakan: 'INDUK_DITOLAK'),
+    ]);
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 menunggu'), findsOneWidget);
+  });
+
   testWidgets('akun lain tidak melihat jumlah akun sebelumnya', (tester) async {
     await buka(tester, 'akun-a');
     await tambah('op-1');

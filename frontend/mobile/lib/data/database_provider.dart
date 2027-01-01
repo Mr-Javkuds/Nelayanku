@@ -22,7 +22,11 @@ final databaseLokalProvider = Provider<DatabaseLokal>((ref) {
   return db;
 });
 
-/// Jumlah data yang menunggu sinkron milik akun yang sedang masuk (SRS-F16).
+/// Jumlah data yang belum terkirim milik akun yang sedang masuk (SRS-F16).
+/// Sumbernya sama dengan layar NEL-16, jadi turunan tertahan ikut dihitung.
 final jumlahMenungguProvider = StreamProvider.autoDispose<int>(
-  (ref) => ref.watch(databaseLokalProvider).pantauJumlahMenunggu(),
+  (ref) => ref
+      .watch(databaseLokalProvider)
+      .pantauBelumTerkirim()
+      .map((jenis) => jenis.values.fold(0, (total, n) => total + n)),
 );
