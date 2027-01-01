@@ -1,0 +1,7 @@
+- Tanggal: 2027-01-01
+- Anggota: Alin
+- Agent: Agent Alin
+- Jenis: feat
+- ID: SRS-F12, D05, API-17
+- Perubahan: Layar beranda Pengelola (PGL-02); datanya masih data tiruan, status izin notifikasi dan koneksi menunggu integrasi, dan layar belum terpasang di rute
+- Uji: Lulus (Alin)

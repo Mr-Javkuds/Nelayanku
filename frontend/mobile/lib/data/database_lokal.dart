@@ -437,12 +437,6 @@ class DatabaseLokal extends _$DatabaseLokal {
                   t.dihapusPada.isNull(),
             ))
             .get();
-    if (berlayar && item.isEmpty) {
-      return const Penolakan(
-        'ISIAN_TIDAK_SAH',
-        'Checklist masih kosong. Tambahkan minimal 1 item.',
-      );
-    }
     bool dikecualikan(DataChecklist i) =>
         i.status == NilaiStatusChecklist.dikecualikan &&
         (i.alasanPengecualian ?? '').trim().isNotEmpty;
@@ -452,6 +446,7 @@ class DatabaseLokal extends _$DatabaseLokal {
     final penolakan = periksaUbahStatus(
       dari: StatusPelayaran.values.firstWhere((s) => s.teks == lama.status),
       ke: statusBaru,
+      totalItem: item.length,
       itemBelumSiap: itemBelumSiap,
       sekarang: waktuPerubahan,
       alasan: alasan,
