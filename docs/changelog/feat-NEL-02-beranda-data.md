@@ -1,0 +1,7 @@
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: feat
+- ID: SRS-F12, D05, N07, NEL-02
+- Perubahan: Tambah `bacaBerandaNelayan` di `lib/data/beranda_nelayan_lokal.dart` beserta `KeadaanBeranda` dan `DataBerandaNelayan` untuk membaca data Beranda Nelayan khusus kapal pada sesi (keadaan kosong/persiapan/berlayar/estimasiTerlewat, selisih hari, checklist belum siap, stok ikan, perbekalan stok rendah, perawatan terdekat, dan laba/rugi sementara termasuk pembelian perbekalan) dengan memakai ulang fungsi yang sudah ada. Menolak peran selain Nelayan dan akun tanpa kapal.
+- Uji: Belum
