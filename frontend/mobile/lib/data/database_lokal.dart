@@ -944,7 +944,6 @@ class DatabaseLokal extends _$DatabaseLokal {
                   t.dihapusPada.isNull(),
             ))
             .get();
-
     bool dikecualikan(DataChecklist i) =>
         i.status == NilaiStatusChecklist.dikecualikan &&
         (i.alasanPengecualian ?? '').trim().isNotEmpty;

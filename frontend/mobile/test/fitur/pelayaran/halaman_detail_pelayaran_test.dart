@@ -336,6 +336,7 @@ void main() {
     expect(ditekan, ['Buka checklist']);
     await tutupLayar(tester, wadah);
   });
+
   testWidgets('penolakan lain tampil sebagai pesan di dialog', (tester) async {
     await tampilkan(tester, isi: itemSiap);
     await tester.tap(_tombolMulai);

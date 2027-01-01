@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import '../catatan/kerangka_catatan.dart';
-import '../pantauan/riwayat_estimasi.dart';
+import '../pantauan/pantauan.dart' show PerubahanEstimasi;
+import '../pantauan/riwayat_estimasi.dart' show DaftarEstimasi;
 
 /// Simpan estimasi pulang baru. Mengembalikan `null` bila berhasil, atau pesan
 /// galat bila ditolak.
@@ -22,6 +23,7 @@ class HalamanPerbaruiEstimasi extends StatefulWidget {
     required this.rencanaBerangkat,
     required this.onKembali,
     required this.onSimpan,
+    this.riwayat = const [],
     this.sekarang,
   });
 
@@ -32,6 +34,7 @@ class HalamanPerbaruiEstimasi extends StatefulWidget {
   final DateTime rencanaBerangkat;
   final VoidCallback onKembali;
   final SimpanEstimasi onSimpan;
+  final List<PerubahanEstimasi> riwayat;
   final DateTime? sekarang;
 
   @override
@@ -166,7 +169,7 @@ class _HalamanPerbaruiEstimasiState extends State<HalamanPerbaruiEstimasi> {
             header: true,
             child: Text('Riwayat estimasi', style: Huruf.titleMd),
           ),
-          RiwayatEstimasi(widget.idPelayaran),
+          DaftarEstimasi(widget.riwayat),
         ],
       ),
     );

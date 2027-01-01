@@ -4,7 +4,7 @@
 - Jenis: feat
 - ID: SRS-F04, D08, N06, NEL-06
 - Perubahan: Perbaiki `ubahEstimasiPelayaran` di `database_lokal.dart`: menerima `sesi`, menolak peran selain Nelayan (`AKSES_DITOLAK`), kapal lain/tidak ada (`TIDAK_DITEMUKAN`), pelayaran tidak Berlayar (`PELAYARAN_TIDAK_BERLAYAR` / `PELAYARAN_SUDAH_DITUTUP`), dan alasan kosong (`ISIAN_TIDAK_SAH` "Alasan perubahan wajib diisi."). Estimasi yang sudah lewat tetap diterima. Mencatat riwayat `ESTIMASI` dan mengantre operasi `buat` entitas `estimasi` sesuai `contracts/openapi.yaml` dalam satu transaksi.
-- Uji: Lulus (Zamil). flutter analyze bersih; mobile 596 lulus; domain 29 lulus (commit 230187b). Zadine 1 mencocokkan kode: alasan wajib (database_lokal.dart:1119-1125), penolakan peran/kapal/status (database_lokal.dart:1095-1118), estimasi lewat tetap diterima (database_lokal.dart:1087-1158), riwayat dan antrean sinkron sesuai openapi.yaml (database_lokal.dart:1132-1157) — semua Sesuai, tanpa bloker.
+- Uji: Lulus (Zamil, commit 69d5471). dart format 0 berubah (mobile 190, domain 9); flutter analyze dan dart analyze bersih; tes mobile 673 lulus, domain 30 lulus; build APK debug lulus (`app-dev-debug.apk`). Zadine 1: alasan wajib (`database_lokal.dart:1132-1138`), penolakan peran/kapal/status (`database_lokal.dart:1108-1131`), estimasi lewat diterima (`database_lokal.dart:1100-1172`), riwayat dan antrean sinkron sesuai `contracts/openapi.yaml` (`database_lokal.dart:1140-1171`) — Sesuai. Catatan cakupan rendah: status `Dibatalkan` belum diuji eksplisit di `tabel_pelayaran_test.dart`.
 
 ---
 
@@ -14,7 +14,7 @@
 - Jenis: feat
 - ID: SRS-F04, D08, NEL-06
 - Perubahan: Menambah layar Perbarui estimasi pulang untuk Nelayan (`HalamanPerbaruiEstimasi`) dengan aksi simpan lewat callback `onSimpan`. Menampilkan estimasi saat ini dan lama terlambat bila terlewat, kalender mulai dari rencana berangkat tanpa batas atas durasi (D08) termasuk menerima estimasi yang sudah lewat, validasi alasan perubahan wajib diisi, serta riwayat memakai `RiwayatEstimasi` apa adanya.
-- Uji: Lulus (Zamil). flutter analyze bersih; mobile 596 lulus; domain 29 lulus (commit 230187b). Zadine 1 mencocokkan: form mencegat alasan kosong sebelum `onSimpan` (halaman_perbarui_estimasi.dart:76,81-83,89); `palingAkhir: DateTime(2100,12,31)` dan `palingAwal: rencanaBerangkat` sehingga estimasi lewat tetap bisa dipilih — Sesuai. Catatan kecil: pemilih tanggal UI tidak mengizinkan tanggal sebelum `rencanaBerangkat`, padahal DB menerimanya (bukan bloker, D08 hanya mensyaratkan tanpa batas atas).
+- Uji: Lulus (Zamil, commit 1f74cbc; temuan tinggi pada 69d5471 sudah diperbaiki di entri Addin 2027-01-02). dart format 0 berubah (mobile 190, domain 9); flutter analyze dan dart analyze bersih; tes mobile 674 lulus, domain 30 lulus; build APK debug lulus (`app-dev-debug.apk`). Validasi alasan kosong, rentang tanggal tanpa batas atas (D08), teks/tampilan form, serta tampilan `DaftarEstimasi` tanpa provider Pengelola Sesuai (Zadine 1).
 
 ---
 
@@ -24,4 +24,14 @@
 - Jenis: feat
 - ID: SRS-F04, D08, NEL-06
 - Perubahan: Layar Perbarui estimasi pulang disambungkan ke rute `/nelayan/pelayaran/:id/estimasi`, tombol "Perbarui estimasi" di detail pelayaran (Berlayar), `DatabaseLokal.ubahEstimasiPelayaran`, dan tawaran "Perbarui estimasi pulang?" setelah persinggahan tersimpan.
-- Uji: Lulus (Zamil). flutter analyze bersih; mobile 596 lulus; domain 29 lulus (commit 230187b). Zadine 1 mencocokkan: tombol "Perbarui estimasi" tampil saat Berlayar (halaman_detail_pelayaran.dart:149-150); dialog tawaran tampil setelah simpan persinggahan sukses (persinggahan.dart:166-181); merge dari feat/NEL-13-persinggahan tidak menghilangkan tombol ubah data ditolak (rute.dart:220-226,288-292; persinggahan.dart:97-98,107,191-212) — semua Sesuai. Catatan kecil: pada mode ubah persinggahan (idDiubah dari NEL-16), tawaran estimasi batal karena `pop()` meng-unmount widget sebelum callback-nya jalan (!context.mounted); bukan bloker, hanya berlaku di jalur ubah, bukan catat baru.
+- Uji: Lulus (Zamil, commit 1f74cbc; temuan tinggi pada 69d5471 sudah diperbaiki di entri Addin 2027-01-02). dart format 0 berubah (mobile 190, domain 9); flutter analyze dan dart analyze bersih; tes mobile 674 lulus, domain 30 lulus; build APK debug lulus (`app-dev-debug.apk`). Tombol "Perbarui estimasi" di detail pelayaran, tawaran "Perbarui estimasi pulang?" setelah simpan persinggahan baru, serta tombol ubah data ditolak di persinggahan Sesuai; `rute.dart` sudah memakai `dataEstimasiLokalProvider` tanpa `invalidate(riwayatEstimasiProvider)`. Catatan kecil non-bloker: pada mode ubah persinggahan (`idDiubah != null` dari NEL-16), tawaran estimasi batal karena `pop()` di `halaman_persinggahan.dart:270` meng-unmount widget (`!context.mounted`).
+
+---
+
+- Tanggal: 2027-01-02
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: fix
+- ID: SRS-F04, D08, NEL-06
+- Perubahan: Ganti sumber "Riwayat estimasi" di layar NEL-06 dari `riwayatEstimasiProvider` (Pengelola) ke `dataEstimasiLokalProvider` yang memantau tabel `riwayat` jenis `ESTIMASI` lewat `DatabaseLokal.pantauPelayaran` (`estimasi.dart`, `halaman_perbarui_estimasi.dart`, `rute.dart`). Hapus `invalidate(riwayatEstimasiProvider)` di `rute.dart` dan override provider Pengelola di `halaman_perbarui_estimasi_test.dart`. Tambah tes rute tanpa override di `rute_estimasi_test.dart` (filter `STATUS`, tampil dan bertambah setelah simpan) serta kasus status `Dibatalkan` di `tabel_pelayaran_test.dart`.
+- Uji: Lulus (Zamil, commit 1f74cbc). dart format 0 berubah (mobile 190, domain 9); flutter analyze dan dart analyze bersih; tes mobile 674 lulus, domain 30 lulus; build APK debug lulus (`app-dev-debug.apk`, 13,1s). Zadine 1 memeriksa `67807fb..1f74cbc` (7/7 butir Sesuai, tanpa regresi): selisih hanya 7 berkas perbaikan (`origin/develop...1f74cbc` 9 berkas murni NEL-06); layar NEL-06 sesi Nelayan memuat riwayat tanpa galat "Terjadi gangguan" (`rute.dart:499-539`, `estimasi.dart:14-46`, `halaman_perbarui_estimasi.dart:26,37,172`); riwayat bertambah otomatis setelah simpan via `StreamProvider`; hanya baris `ESTIMASI` milik kapal sesi yang tampil (`database_lokal.dart:1077-1080`, `estimasi.dart:30`); tes baru tanpa override `riwayatEstimasiProvider` maupun `layananPantauanProvider` (`rute_estimasi_test.dart:79-126`, `halaman_perbarui_estimasi_test.dart:23-33`); tidak ada jalur Nelayan yang memanggil `butuhSesiPengelola`; status `Dibatalkan` diuji eksplisit (`tabel_pelayaran_test.dart:210-218`). Catatan cakupan kecil non-bloker: urutan visual terbaru di atas dan isolasi kapal langsung via `dataEstimasiLokalProvider` belum punya asersi eksplisit di `rute_estimasi_test.dart`.

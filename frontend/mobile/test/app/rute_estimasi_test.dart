@@ -7,6 +7,7 @@ import 'package:nelayanku/app/peran.dart';
 import 'package:nelayanku/app/rute.dart';
 import 'package:nelayanku/data/database_lokal.dart';
 import 'package:nelayanku/data/database_provider.dart';
+import 'package:nelayanku/data/tabel_pelayaran.dart' show JenisRiwayat;
 import 'package:ui_kit/ui_kit.dart';
 
 import '../fitur/pelayaran/bantuan_pelayaran.dart';
@@ -59,6 +60,8 @@ void main() {
     await tester.tap(find.widgetWithText(Tombol, 'Perbarui estimasi'));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(BarAtas, 'Perbarui estimasi'), findsOneWidget);
+    expect(find.text('Terjadi gangguan. Coba lagi nanti.'), findsNothing);
+    expect(find.text('Belum ada riwayat estimasi'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(Tombol, 'Simpan'));
     await tester.pumpAndSettle();
@@ -70,6 +73,55 @@ void main() {
     await tester.pumpAndSettle();
     expect(await db.ambilAntreanMenunggu(), hasLength(1));
     expect(find.widgetWithText(BarAtas, 'Perbarui estimasi'), findsNothing);
+    await tutupLayar(tester, wadah);
+  });
+
+  testWidgets('riwayat estimasi lokal tampil dan bertambah tanpa override', (
+    tester,
+  ) async {
+    final wadah = await buka(tester, '/nelayan/pelayaran/p1/estimasi');
+    final db = wadah.read(databaseLokalProvider);
+    // Baris STATUS tidak boleh ikut tampil di riwayat estimasi.
+    await db
+        .into(db.riwayat)
+        .insert(
+          RiwayatCompanion.insert(
+            idLokal: 'riw-status',
+            idLokalPelayaran: 'p1',
+            jenis: JenisRiwayat.status,
+            nilaiBaru: 'Berlayar',
+            alasan: const Value('Alasan status'),
+            waktuPerubahan: DateTime.utc(2026, 12, 1),
+            namaPelaku: 'Sutrisno',
+            peranPelaku: 'NELAYAN',
+            sumber: 'offline',
+          ),
+        );
+    await tester.pumpAndSettle();
+    expect(find.text('Terjadi gangguan. Coba lagi nanti.'), findsNothing);
+    expect(find.text('Belum ada riwayat estimasi'), findsOneWidget);
+    expect(find.text('Alasan status'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'Cuaca buruk');
+    await tester.tap(find.widgetWithText(Tombol, 'Simpan'));
+    await tester.pumpAndSettle();
+    wadah.read(ruterProvider).go('/nelayan/pelayaran/p1/estimasi');
+    await tester.pumpAndSettle();
+    expect(find.text('Cuaca buruk'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Ombak besar');
+    await tester.tap(find.widgetWithText(Tombol, 'Simpan'));
+    await tester.pumpAndSettle();
+    wadah.read(ruterProvider).go('/nelayan/pelayaran/p1/estimasi');
+    await tester.pumpAndSettle();
+    expect(find.text('Ombak besar'), findsOneWidget);
+    expect(find.text('Cuaca buruk'), findsOneWidget);
+    expect(
+      (await db.select(db.riwayat).get()).where(
+        (r) => r.jenis == JenisRiwayat.estimasi,
+      ),
+      hasLength(2),
+    );
     await tutupLayar(tester, wadah);
   });
 
