@@ -1,0 +1,7 @@
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: feat
+- ID: SRS-F03, D02, NEL-07
+- Perubahan: Layar tutup pelayaran digabung di atas detail pelayaran (PR 57) beserta sambungan tombol dan rute `/nelayan/pelayaran/:id/tutup`. Pemanggilan `periksaUbahStatus` dilengkapi `totalItem` agar sesuai aturan checklist kosong terbaru. Tes layar tutup memakai bantuan tes bersama dari NEL-05 dan rute tutup ikut diuji untuk pengguna yang belum masuk
+- Uji: Belum
