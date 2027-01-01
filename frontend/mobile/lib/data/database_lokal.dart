@@ -6,6 +6,7 @@ import 'package:domain/domain.dart'
         StatusPelayaran,
         periksaBukaPelayaran,
         periksaNamaJenisIkan,
+        periksaTanggalHasil,
         periksaUbahStatus;
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
@@ -14,6 +15,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:ui_kit/ui_kit.dart' show formatAngka;
 import 'package:uuid/uuid.dart';
 
+import '../app/peran.dart';
 import '../fitur/catatan/catatan.dart' show GalatCatatan;
 import 'sesi.dart';
 import 'stok_ikan_lokal.dart';
@@ -665,6 +667,24 @@ class DatabaseLokal extends _$DatabaseLokal {
                       t.data.contains(ditolak.idLokal)),
             ))
             .get();
+    if (ditolak.entitas == EntitasSinkron.persinggahan) {
+      final idDibuang = {for (final b in dibuang) b.idLokal};
+      final pemakai =
+          await (select(penjualan)..where(
+                (t) =>
+                    t.idLokalPersinggahan.equals(ditolak.idLokal) &
+                    t.dihapusPada.isNull(),
+              ))
+              .get();
+      if (pemakai.any((p) => !idDibuang.contains(p.idLokal))) {
+        final singgah = await (select(
+          persinggahan,
+        )..where((t) => t.idLokal.equals(ditolak.idLokal))).getSingle();
+        throw GalatCatatan(
+          '${singgah.lokasi} sudah dipakai dan tidak bisa dihapus.',
+        );
+      }
+    }
     for (final buat in dibuang) {
       if (buat.entitas == EntitasSinkron.pembelian) {
         await _ubahStokPembelian(buat, -1);
@@ -1064,11 +1084,208 @@ class DatabaseLokal extends _$DatabaseLokal {
     return berubah > 0;
   });
 
-  /// Menandai persinggahan terhapus bila tak dipakai penjualan aktif.
-  Future<bool> hapusPersinggahan({
+  /// Memeriksa akses Nelayan, keberadaan data, kepemilikan kapal, dan status
+  /// Berlayar untuk persinggahan (SRS-F05, SYS-AUTH-2, SYS-AUTH-3).
+  Future<({DataPelayaran? pelayaran, DataPersinggahan? lama, Penolakan? galat})>
+  _aksesPersinggahan(Sesi sesi, {String? idLokal, String? idPelayaran}) async {
+    if (sesi.peran != Peran.nelayan || sesi.idKapal == null) {
+      return (
+        pelayaran: null,
+        lama: null,
+        galat: const Penolakan('AKSES_DITOLAK', 'Hak akses tidak mencukupi.'),
+      );
+    }
+    DataPersinggahan? lama;
+    var idInduk = idPelayaran;
+    if (idLokal != null) {
+      lama =
+          await (select(persinggahan)..where(
+                (t) => t.idLokal.equals(idLokal) & t.dihapusPada.isNull(),
+              ))
+              .getSingleOrNull();
+      if (lama == null) {
+        return (
+          pelayaran: null,
+          lama: null,
+          galat: const Penolakan('TIDAK_DITEMUKAN', 'Data tidak ditemukan.'),
+        );
+      }
+      idInduk = lama.idLokalPelayaran;
+    }
+    final induk = await (select(
+      pelayaran,
+    )..where((t) => t.idLokal.equals(idInduk!))).getSingleOrNull();
+    // Kapal lain dijawab sama dengan data yang tidak ada (SYS-AUTH-3).
+    if (induk == null || induk.idKapal != sesi.idKapal) {
+      return (
+        pelayaran: null,
+        lama: null,
+        galat: const Penolakan('TIDAK_DITEMUKAN', 'Data tidak ditemukan.'),
+      );
+    }
+    if (induk.status != StatusPelayaran.berlayar.teks) {
+      final ditutup =
+          induk.status == StatusPelayaran.selesai.teks ||
+          induk.status == StatusPelayaran.dibatalkan.teks;
+      return (
+        pelayaran: null,
+        lama: null,
+        galat: ditutup
+            ? const Penolakan(
+                'PELAYARAN_SUDAH_DITUTUP',
+                'Pelayaran sudah Selesai/Dibatalkan dan hanya dapat dibaca.',
+              )
+            : const Penolakan(
+                'PELAYARAN_TIDAK_BERLAYAR',
+                'Persinggahan hanya dapat dicatat saat pelayaran Berlayar.',
+              ),
+      );
+    }
+    return (pelayaran: induk, lama: lama, galat: null);
+  }
+
+  /// Mencatat persinggahan baru saat pelayaran Berlayar (SRS-F05, D02).
+  Future<Penolakan?> catatPersinggahan({
+    required String idLokalPelayaran,
+    required String lokasi,
+    required DateTime tglTiba,
+    DateTime? tglBerangkat,
+    String? catatan,
+    bool konfirmasiTanggal = false,
+    required DateTime waktuPerubahan,
+    required Sesi sesi,
+    String? idLokal,
+  }) => _simpanPersinggahan(
+    idLokal: idLokal ?? const Uuid().v4(),
+    idPelayaran: idLokalPelayaran,
+    lokasi: lokasi,
+    tglTiba: tglTiba,
+    tglBerangkat: tglBerangkat,
+    catatan: catatan,
+    konfirmasiTanggal: konfirmasiTanggal,
+    waktuPerubahan: waktuPerubahan,
+    sesi: sesi,
+  );
+
+  /// Mengubah persinggahan saat pelayaran Berlayar (SRS-F05, D02).
+  Future<Penolakan?> ubahPersinggahan({
+    required String idLokal,
+    required String lokasi,
+    required DateTime tglTiba,
+    DateTime? tglBerangkat,
+    String? catatan,
+    bool konfirmasiTanggal = false,
+    required DateTime waktuPerubahan,
+    required Sesi sesi,
+  }) => _simpanPersinggahan(
+    idLokal: idLokal,
+    lokasi: lokasi,
+    tglTiba: tglTiba,
+    tglBerangkat: tglBerangkat,
+    catatan: catatan,
+    konfirmasiTanggal: konfirmasiTanggal,
+    waktuPerubahan: waktuPerubahan,
+    sesi: sesi,
+  );
+
+  Future<Penolakan?> _simpanPersinggahan({
+    required String idLokal,
+    String? idPelayaran,
+    required String lokasi,
+    required DateTime tglTiba,
+    DateTime? tglBerangkat,
+    String? catatan,
+    required bool konfirmasiTanggal,
+    required DateTime waktuPerubahan,
+    required Sesi sesi,
+  }) => _transaksiAman(() async {
+    final baru = idPelayaran != null;
+    final cek = await _aksesPersinggahan(
+      sesi,
+      idLokal: baru ? null : idLokal,
+      idPelayaran: idPelayaran,
+    );
+    if (cek.galat != null) return cek.galat;
+
+    final lokasiBersih = lokasi.trim();
+    if (lokasiBersih.isEmpty || lokasiBersih.length > 100) {
+      return const Penolakan(
+        'ISIAN_TIDAK_SAH',
+        'Lokasi wajib diisi (maks. 100 karakter).',
+      );
+    }
+    final tiba = DateTime(tglTiba.year, tglTiba.month, tglTiba.day);
+    final berangkat = tglBerangkat == null
+        ? null
+        : DateTime(tglBerangkat.year, tglBerangkat.month, tglBerangkat.day);
+    if (berangkat != null && berangkat.isBefore(tiba)) {
+      return const Penolakan(
+        'ISIAN_TIDAK_SAH',
+        'Tanggal berangkat tidak boleh sebelum tanggal tiba.',
+      );
+    }
+    final mulai = cek.pelayaran!.waktuBerangkat;
+    if (mulai != null) {
+      for (final tanggal in [tiba, ?berangkat]) {
+        final tolak = periksaTanggalHasil(
+          tanggal: tanggal,
+          waktuBerangkat: mulai,
+          sekarang: waktuPerubahan,
+          dikonfirmasi: konfirmasiTanggal,
+        );
+        if (tolak != null) return tolak;
+      }
+    }
+
+    String iso(DateTime d) => d.toIso8601String().substring(0, 10);
+    final idInduk = cek.pelayaran!.idLokal;
+    final tibaIso = iso(tiba);
+    final berangkatIso = berangkat == null ? null : iso(berangkat);
+    final catatanBersih = (catatan?.trim().isEmpty ?? true)
+        ? null
+        : catatan!.trim();
+    final baris = PersinggahanCompanion.insert(
+      idLokal: idLokal,
+      idLokalPelayaran: idInduk,
+      lokasi: lokasiBersih,
+      tglTiba: tibaIso,
+      tglBerangkat: Value(berangkatIso),
+      catatan: Value(catatanBersih),
+    );
+    if (baru) {
+      await into(persinggahan).insert(baris);
+    } else {
+      await (update(
+        persinggahan,
+      )..where((t) => t.idLokal.equals(idLokal))).write(baris);
+    }
+    await tambahAntreanSinkron(
+      idOperasi: const Uuid().v4(),
+      entitas: EntitasSinkron.persinggahan,
+      operasi: baru ? OperasiSinkron.buat : OperasiSinkron.ubah,
+      idLokal: idLokal,
+      waktuPerubahan: waktuPerubahan,
+      data: jsonEncode({
+        'id_lokal_pelayaran': idInduk,
+        'lokasi': lokasiBersih,
+        'tgl_tiba': tibaIso,
+        'tgl_berangkat': berangkatIso,
+        'catatan': catatanBersih,
+        'konfirmasi_tanggal': konfirmasiTanggal,
+      }),
+    );
+    return null;
+  });
+
+  /// Menandai persinggahan terhapus bila tak dipakai penjualan aktif
+  /// (SRS-F05, SYS-DATA-2, SYS-DATA-3).
+  Future<Penolakan?> hapusPersinggahan({
     required String idLokal,
     required DateTime dihapusPada,
-  }) => transaction(() async {
+    required Sesi sesi,
+  }) => _transaksiAman(() async {
+    final cek = await _aksesPersinggahan(sesi, idLokal: idLokal);
+    if (cek.galat != null) return cek.galat;
     final dipakai =
         await (select(penjualan)
               ..where(
@@ -1078,16 +1295,28 @@ class DatabaseLokal extends _$DatabaseLokal {
               )
               ..limit(1))
             .getSingleOrNull();
-    if (dipakai != null) return false;
-
-    final berubah =
-        await (update(
-              persinggahan,
-            )..where((t) => t.idLokal.equals(idLokal) & t.dihapusPada.isNull()))
-            .write(
-              PersinggahanCompanion(dihapusPada: Value(dihapusPada.toUtc())),
-            );
-    return berubah > 0;
+    if (dipakai != null) {
+      return Penolakan(
+        'MASIH_DIPAKAI',
+        '${cek.lama!.lokasi} sudah dipakai dan tidak bisa dihapus.',
+      );
+    }
+    final waktuUtc = dihapusPada.toUtc();
+    await (update(
+      persinggahan,
+    )..where((t) => t.idLokal.equals(idLokal))).write(
+      PersinggahanCompanion(dihapusPada: Value(waktuUtc)),
+    );
+    if (await bersihkanAntreanSebelumHapus(idLokal)) {
+      await tambahAntreanSinkron(
+        idOperasi: const Uuid().v4(),
+        entitas: EntitasSinkron.persinggahan,
+        operasi: OperasiSinkron.hapus,
+        idLokal: idLokal,
+        waktuPerubahan: waktuUtc,
+      );
+    }
+    return null;
   });
 
   /// Menandai perbekalan terhapus bila tak dipakai pembelian aktif.
