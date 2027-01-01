@@ -30,8 +30,9 @@ class LayananKapalApi implements LayananKapal {
     ),
     // Kapalnya mungkin sudah tersimpan dan tidak bisa dihapus, jadi pengguna
     // tidak diminta langsung mencoba lagi.
-    pesanWaktuHabis:
-        'Waktu tunggu habis. Periksa daftar kapal sebelum menyimpan lagi.',
+    pesanTanpaJawaban:
+        'Jawaban server tidak diterima. '
+        'Periksa daftar kapal sebelum menyimpan lagi.',
   );
 
   @override
@@ -40,9 +41,11 @@ class LayananKapalApi implements LayananKapal {
         () async => _keKapal(await _klien.ubah(id, perubahan, token: _token)),
       );
 
+  /// [pesanTanpaJawaban] menggantikan pesan saat waktu habis, koneksi putus,
+  /// atau jawaban tidak terbaca, karena server mungkin sudah menyimpan data.
   Future<T> _jalankan<T>(
     Future<T> Function() permintaan, {
-    String? pesanWaktuHabis,
+    String? pesanTanpaJawaban,
   }) async {
     try {
       return await permintaan();
@@ -52,10 +55,8 @@ class LayananKapalApi implements LayananKapal {
           pesan,
           kolom: kolom,
         ),
-        api.GalatKomunikasi(:final jenis, :final pesan) => GalatKapal(
-          jenis == api.JenisGalatKomunikasi.batasWaktuHabis
-              ? pesanWaktuHabis ?? pesan
-              : pesan,
+        api.GalatKomunikasi(:final pesan) => GalatKapal(
+          pesanTanpaJawaban ?? pesan,
         ),
         api.GalatPermintaan(:final pesan) => GalatKapal(pesan),
       };

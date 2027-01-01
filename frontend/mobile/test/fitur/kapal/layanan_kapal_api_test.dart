@@ -24,7 +24,8 @@ import '../pantauan/bantuan_pantauan.dart' show LayananPantauanPalsu;
 import 'bantuan_kapal.dart';
 
 const _pesanPeriksaDaftar =
-    'Waktu tunggu habis. Periksa daftar kapal sebelum menyimpan lagi.';
+    'Jawaban server tidak diterima. '
+    'Periksa daftar kapal sebelum menyimpan lagi.';
 
 Map<String, Object?> _json({
   String id = 'kpl-1',
@@ -190,39 +191,40 @@ void main() {
       await expectLater(layanan.buat(_profil), _galat(pesan, kolom));
     });
 
-    test('server tidak terjangkau atau jawabannya tidak terbaca', () async {
-      await expectLater(
-        LayananKapalApi(
-          _klien((_) => throw http.ClientException('putus')),
-          'token-a',
-        ).daftar(),
-        _galat('Server tidak dapat dijangkau. Periksa koneksi jaringan.'),
-      );
-      await expectLater(
-        LayananKapalApi(
-          _klien((_) async => http.Response('<html>', 200)),
-          'token-a',
-        ).daftar(),
-        _galat('Jawaban server tidak dapat dibaca.'),
-      );
-    });
-
-    test('waktu habis: hanya buat yang meminta periksa daftar', () async {
-      final layanan = LayananKapalApi(
-        _klien((_) => Completer<http.Response>().future),
-        'token-a',
-      );
-      await expectLater(layanan.buat(_profil), _galat(_pesanPeriksaDaftar));
-      for (final permintaan in [
-        layanan.daftar,
-        () => layanan.ubah('kpl-1', {'catatan': ''}),
-      ]) {
+    // Kapal mungkin sudah tersimpan walau jawabannya tidak sampai.
+    final tanpaJawaban = <(String, MockClientHandler, String)>[
+      (
+        'koneksi putus',
+        (_) => throw http.ClientException('putus'),
+        'Server tidak dapat dijangkau. Periksa koneksi jaringan.',
+      ),
+      (
+        'waktu habis',
+        (_) => Completer<http.Response>().future,
+        'Waktu tunggu habis. Coba lagi.',
+      ),
+      (
+        'jawaban 201 tidak terbaca',
+        (_) async => http.Response('<html>', 201),
+        'Jawaban server tidak dapat dibaca.',
+      ),
+      (
+        'galat 502 dari perantara',
+        (_) async => http.Response('<html>', 502),
+        'Jawaban server tidak dapat dibaca.',
+      ),
+    ];
+    for (final (nama, server, pesan) in tanpaJawaban) {
+      test('$nama: hanya buat yang meminta periksa daftar', () async {
+        final layanan = LayananKapalApi(_klien(server), 'token-a');
+        await expectLater(layanan.buat(_profil), _galat(_pesanPeriksaDaftar));
+        await expectLater(layanan.daftar(), _galat(pesan));
         await expectLater(
-          permintaan(),
-          _galat('Waktu tunggu habis. Coba lagi.'),
+          layanan.ubah('kpl-1', {'catatan': ''}),
+          _galat(pesan),
         );
-      }
-    });
+      });
+    }
   });
 
   test('data tiruan hanya untuk dev debug tanpa alamat server', () {

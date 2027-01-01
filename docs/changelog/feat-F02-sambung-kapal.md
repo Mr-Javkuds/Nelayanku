@@ -3,5 +3,5 @@
 - Agent: Agent Alin
 - Jenis: feat
 - ID: SRS-F02, API-12, API-13, PGL-03, PGL-04
-- Perubahan: Layar Kapal memuat, menambah, dan mengubah kapal lewat server. Data contoh hanya dipakai di dev debug tanpa `ALAMAT_SERVER`. Layar Kapal dan Pelayaran Pengelola tidak lagi menampilkan kapal akun sebelumnya, dan pesan penolakan server tampil apa adanya
+- Perubahan: Layar Kapal memuat, menambah, dan mengubah kapal lewat server. Data contoh hanya dipakai di dev debug tanpa `ALAMAT_SERVER`. Layar Kapal dan Pelayaran Pengelola tidak lagi menampilkan kapal akun sebelumnya, dan pesan penolakan server tampil apa adanya. Bila jawaban server tidak sampai saat menambah kapal, pengguna diminta memeriksa daftar kapal dulu supaya kapalnya tidak tercatat dua kali
 - Uji: Lulus (Alin)
