@@ -243,6 +243,68 @@ void main() {
       expect((await db.ambilAntreanDitolak()).single, sebelum[2]);
     });
 
+    test('"ubah" pada "buat" yang ditolak melengkapi "buat" itu', () async {
+      await tambah('buat', 'a', data: '{"berat_x100":0,"lokasi":"Banda"}');
+      await tambah(
+        'menunggu',
+        'a',
+        operasi: OperasiSinkron.ubah,
+        data: '{"lokasi":"Seram"}',
+      );
+      await db.terapkanHasilSync(const [HasilSinkronOperasi.ditolak('buat')]);
+
+      await db.tambahAntreanSinkron(
+        idOperasi: 'baru',
+        entitas: EntitasSinkron.tangkapan,
+        operasi: OperasiSinkron.ubah,
+        idLokal: 'a',
+        waktuPerubahan: waktuDasar.add(const Duration(hours: 1)),
+        data: '{"berat_x100":500}',
+      );
+
+      expect(await db.ambilAntreanDitolak(), isEmpty);
+      final [buat, menunggu, baru] = await db.ambilAntreanSiapKirim();
+      expect(buat.idOperasi, isNot('buat'));
+      expect(buat.operasi, OperasiSinkron.buat);
+      expect(buat.data, '{"berat_x100":500,"lokasi":"Banda"}');
+      // Waktu lama: "ubah lokasi" yang sudah menunggu tidak kalah waktu.
+      expect(buat.waktuPerubahan, waktuDasar);
+      expect(menunggu.idOperasi, 'menunggu');
+      expect(baru.idOperasi, 'baru');
+      expect(baru.waktuPerubahan.isAfter(menunggu.waktuPerubahan), isTrue);
+    });
+
+    test('"ubah" tidak mengganti "hapus", pelayaran, dan turunan yang '
+        'ditolak', () async {
+      for (final (entitas, operasi, kode) in [
+        (EntitasSinkron.biaya, OperasiSinkron.hapus, 'MASIH_DIPAKAI'),
+        (EntitasSinkron.pelayaran, OperasiSinkron.buat, 'PELAYARAN_AKTIF_ADA'),
+        (EntitasSinkron.biaya, OperasiSinkron.buat, 'INDUK_DITOLAK'),
+      ]) {
+        final id = '${entitas.nilai}-$kode';
+        Future<int> antre(String idOperasi, OperasiSinkron jenis) =>
+            db.tambahAntreanSinkron(
+              idOperasi: idOperasi,
+              entitas: entitas,
+              operasi: jenis,
+              idLokal: id,
+              waktuPerubahan: waktuDasar,
+              data: jenis == OperasiSinkron.hapus ? null : '{"catatan":"x"}',
+            );
+        await antre(id, operasi);
+        await db.terapkanHasilSync([
+          HasilSinkronOperasi.ditolak(id, kodePenolakan: kode),
+        ]);
+        await antre('ubah-$id', OperasiSinkron.ubah);
+
+        final baris = await (db.select(
+          db.antreanSinkron,
+        )..where((t) => t.idLokal.equals(id))).get();
+        expect(baris.map((b) => b.idOperasi), [id, 'ubah-$id']);
+        expect(baris.first.status, StatusSinkron.ditolak);
+      }
+    });
+
     test('turunan dilepas setelah induk yang ditolak dihapus', () async {
       await tambah('induk', 'lokal-a');
       await tambah('turunan', 'lokal-b');

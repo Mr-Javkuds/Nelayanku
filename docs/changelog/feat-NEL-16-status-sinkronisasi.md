@@ -25,3 +25,13 @@
 - ID: SRS-F16
 - Perubahan: Tes antrean memastikan turunan tidak terkirim sebelum induknya diperbaiki, dan dilepas setelah induk yang ditolak dihapus. Kasus flavor `prod` dengan debug dan flavor `dev` tanpa debug dikembalikan di tes klien sinkron contoh. Kode aplikasi tidak berubah
 - Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: feat
+- ID: NEL-16, SRS-F16, API-7
+- Perubahan: Mengubah catatan yang ditolak server kini memperbaiki operasi yang ditolak itu: `id_operasi` baru, waktu lama, dan nilai baru untuk kolom yang sudah ada di dalamnya. Operasi "ubah" tetap diantre di akhir, supaya perubahan lain yang sudah menunggu tidak kalah waktu. Simpan item perbekalan tanpa perubahan juga mengirim ulang. Pelayaran dan "hapus" yang ditolak belum bisa diperbaiki dengan cara ini. Lencana di bilah atas kini ikut menghitung turunan yang tertahan
+- Uji: Belum

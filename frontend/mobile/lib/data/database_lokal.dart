@@ -128,6 +128,7 @@ class DatabaseLokal extends _$DatabaseLokal {
   );
 
   /// Menambahkan satu operasi ke antrean sinkronisasi dengan status `menunggu`.
+  /// "Ubah" pada catatan yang ditolak juga memperbaiki operasi yang ditolak.
   Future<int> tambahAntreanSinkron({
     required String idOperasi,
     required EntitasSinkron entitas,
@@ -135,7 +136,14 @@ class DatabaseLokal extends _$DatabaseLokal {
     required String idLokal,
     required DateTime waktuPerubahan,
     String? data,
-  }) {
+  }) => transaction(() async {
+    if (operasi == OperasiSinkron.ubah && data != null) {
+      await perbaikiCatatanDitolak(
+        entitas,
+        idLokal,
+        jsonDecode(data) as Map<String, dynamic>,
+      );
+    }
     return into(antreanSinkron).insert(
       AntreanSinkronCompanion.insert(
         idOperasi: idOperasi,
@@ -146,7 +154,39 @@ class DatabaseLokal extends _$DatabaseLokal {
         data: Value(data),
       ),
     );
-  }
+  });
+
+  /// Mengisi operasi yang ditolak milik satu catatan dengan nilai dari
+  /// [dataBaru], lalu mengantrenya lagi dengan `id_operasi` baru.
+  ///
+  /// Waktunya tetap waktu lama, dan "ubah" yang baru tetap diantre di akhir.
+  /// Server memakai perubahan dengan waktu terbaru (API-7). Bila operasi ini
+  /// diberi waktu sekarang, "ubah" lain yang sudah menunggu akan kalah.
+  Future<void> perbaikiCatatanDitolak(
+    EntitasSinkron entitas,
+    String idLokal,
+    Map<String, dynamic> dataBaru,
+  ) => transaction(() async {
+    // `id_operasi` pelayaran dipakai riwayat status, jadi tidak diganti.
+    if (entitas == EntitasSinkron.pelayaran) return;
+    for (final lama in await ambilAntreanDitolak()) {
+      if (lama.entitas != entitas || lama.idLokal != idLokal) continue;
+      // "Hapus" tidak punya isi dan tidak boleh menjadi "ubah".
+      if (lama.operasi == OperasiSinkron.hapus || lama.data == null) continue;
+
+      final dataLama = jsonDecode(lama.data!) as Map<String, dynamic>;
+      await perbaikiOperasiDitolak(
+        idOperasiLama: lama.idOperasi,
+        idOperasiBaru: const Uuid().v4(),
+        waktuPerubahan: lama.waktuPerubahan,
+        // Hanya kolom yang sudah ada, karena isi "buat" dan "ubah" bisa beda.
+        data: jsonEncode({
+          for (final MapEntry(:key, :value) in dataLama.entries)
+            key: dataBaru.containsKey(key) ? dataBaru[key] : value,
+        }),
+      );
+    }
+  });
 
   /// Membaca operasi yang masih `menunggu` sesuai urutan dibuat (FIFO).
   Future<List<ItemAntreanSinkron>> ambilAntreanMenunggu() {
