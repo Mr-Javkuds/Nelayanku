@@ -1,4 +1,7 @@
 import 'package:api_client/api_client.dart' as api;
+
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -75,11 +78,99 @@ void main() {
     );
   });
 
+  test('data lokal dipancarkan sebelum jawaban server diterima', () async {
+    final db = DatabaseLokal(NativeDatabase.memory());
+    addTearDown(db.close);
+    await db
+        .into(db.kapal)
+        .insert(
+          KapalCompanion.insert(
+            idKapal: 'dummy-kapal',
+            namaKapal: 'Lokal',
+            pangkalan: 'Juwana',
+            namaPengelola: 'Pengelola',
+          ),
+        );
+    final klien = _KlienTunda();
+    final container = ProviderContainer(
+      overrides: [
+        sesiProvider.overrideWith(_Sesi.new),
+        databaseLokalProvider.overrideWithValue(db),
+        klienKapalProvider.overrideWithValue(klien),
+      ],
+    );
+    addTearDown(container.dispose);
+    final nilai = <DataKapal?>[];
+    final langganan = container.listen(
+      profilKapalProvider,
+      (_, berikut) => berikut.whenData(nilai.add),
+    );
+    addTearDown(langganan.close);
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    expect(nilai.single?.namaKapal, 'Lokal');
+    expect(klien.jawaban.isCompleted, isFalse);
+    klien.jawaban.complete([_kapal(id: 'dummy-kapal')]);
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    expect(nilai.last?.namaKapal, 'Contoh');
+  });
+
   test('klien dummy hanya aktif dengan syarat pakaiKlienDummy', () {
-    expect(kapalDummyAktif('dev', true, ''), isTrue);
-    expect(kapalDummyAktif('demo', true, ''), isFalse);
-    expect(kapalDummyAktif('dev', false, ''), isFalse);
-    expect(kapalDummyAktif('dev', true, 'https://server.example'), isFalse);
+    expect(
+      pilihKlienKapal('dev', true, '', _buatKlien) is KlienKapalDummy,
+      isTrue,
+    );
+    expect(
+      pilihKlienKapal('demo', true, '', _buatKlien) is KlienKapalDummy,
+      isFalse,
+    );
+    expect(
+      pilihKlienKapal('dev', false, '', _buatKlien) is KlienKapalDummy,
+      isFalse,
+    );
+    expect(
+      pilihKlienKapal('dev', true, 'https://server.example', _buatKlien)
+          is KlienKapalDummy,
+      isFalse,
+    );
+  });
+
+  test('kapal lain dari jawaban server tidak disimpan', () async {
+    final db = DatabaseLokal(NativeDatabase.memory());
+    addTearDown(db.close);
+    final kapalLain = _kapal(id: 'kapal-lain');
+    final container = ProviderContainer(
+      overrides: [
+        sesiProvider.overrideWith(_Sesi.new),
+        databaseLokalProvider.overrideWithValue(db),
+        klienKapalProvider.overrideWithValue(_Klien([kapalLain])),
+      ],
+    );
+    addTearDown(container.dispose);
+    final langganan = container.listen(profilKapalProvider, (_, _) {});
+    addTearDown(langganan.close);
+    await container.read(profilKapalProvider.future);
+    expect(await db.select(db.kapal).get(), isEmpty);
+  });
+
+  test('jawaban lama dibuang setelah sesi berganti', () async {
+    final db = DatabaseLokal(NativeDatabase.memory());
+    addTearDown(db.close);
+    final klien = _KlienTunda();
+    final container = ProviderContainer(
+      overrides: [
+        sesiProvider.overrideWith(_SesiBisaBerubah.new),
+        databaseLokalProvider.overrideWithValue(db),
+        klienKapalProvider.overrideWithValue(klien),
+      ],
+    );
+    addTearDown(container.dispose);
+    final langganan = container.listen(profilKapalProvider, (_, _) {});
+    addTearDown(langganan.close);
+    await Future<void>.delayed(Duration.zero);
+    (container.read(sesiProvider.notifier) as _SesiBisaBerubah).keluarSesi();
+    klien.jawaban.complete([_kapal(id: 'dummy-kapal')]);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(await db.select(db.kapal).get(), isEmpty);
   });
 
   testWidgets(
@@ -87,6 +178,7 @@ void main() {
     (tester) async {
       final db = DatabaseLokal(NativeDatabase.memory());
       addTearDown(db.close);
+      var kembali = 0;
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -94,8 +186,8 @@ void main() {
             databaseLokalProvider.overrideWithValue(db),
             klienKapalProvider.overrideWithValue(const KlienKapalDummy()),
           ],
-          child: const MaterialApp(
-            home: HalamanProfilKapalNelayan(onKembali: _abaikan),
+          child: MaterialApp(
+            home: HalamanProfilKapalNelayan(onKembali: () => kembali++),
           ),
         ),
       );
@@ -106,6 +198,8 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Simpan'), findsNothing);
+      await tester.tap(find.byTooltip('Kembali'));
+      expect(kembali, 1);
 
       await tester.pumpWidget(const SizedBox());
       await db.close();
@@ -118,9 +212,7 @@ void main() {
             databaseLokalProvider.overrideWithValue(dbKosong),
             klienKapalProvider.overrideWithValue(_Luring()),
           ],
-          child: const MaterialApp(
-            home: HalamanProfilKapalNelayan(onKembali: _abaikan),
-          ),
+          child: MaterialApp(home: HalamanProfilKapalNelayan(onKembali: () {})),
         ),
       );
       await tester.pumpAndSettle();
@@ -133,9 +225,73 @@ void main() {
   );
 }
 
-void _abaikan() {}
+api.KlienKapal _buatKlien() => _Klien([]);
 
-class _Luring {
+api.Kapal _kapal({required String id}) => api.Kapal(
+  idKapal: id,
+  namaKapal: 'Contoh',
+  nomorRegistrasi: null,
+  pangkalan: 'Juwana',
+  catatan: null,
+  namaPengelola: 'Pengelola',
+  namaNakhoda: 'Nakhoda',
+  statusPelayaran: api.StatusPelayaranAktif.berlayar,
+  terlambat: true,
+  sinkronTerakhir: DateTime.utc(2027),
+);
+
+class _Klien implements api.KlienKapal {
+  _Klien(this.kapal);
+  final List<api.Kapal> kapal;
+  @override
+  String get alamatServer => 'https://server.example';
+  @override
+  api.PlatformLogin get platform => api.PlatformLogin.android;
+  @override
+  Duration get batasWaktu => const Duration(seconds: 1);
+  @override
+  Future<List<api.Kapal>> daftar({String? token}) async => kapal;
+  @override
+  Future<api.Kapal> buat({
+    String? token,
+    required String namaKapal,
+    String? nomorRegistrasi,
+    String? pangkalan,
+    String? catatan,
+  }) => throw UnimplementedError();
+  @override
+  Future<api.Kapal> ubah(
+    String id,
+    Map<String, String?> perubahan, {
+    String? token,
+  }) => throw UnimplementedError();
+}
+
+class _KlienTunda extends _Klien {
+  _KlienTunda() : super([]);
+  final jawaban = Completer<List<api.Kapal>>();
+  @override
+  Future<List<api.Kapal>> daftar({String? token}) => jawaban.future;
+}
+
+class _SesiBisaBerubah extends SesiNotifier {
+  @override
+  Sesi? build() => _sesi;
+  static final _sesi = Sesi(
+    token: 'lama',
+    peran: Peran.nelayan,
+    idPengguna: 'u1',
+    namaLengkap: 'Nelayan',
+    idKapal: 'dummy-kapal',
+    kedaluwarsa: DateTime.utc(2028),
+  );
+  void keluarSesi() => state = null;
+}
+
+class _Luring extends _Klien {
+  _Luring() : super([]);
+
+  @override
   Future<List<api.Kapal>> daftar({String? token}) async =>
       throw api.GalatServer(status: 503, kode: 'OFFLINE', pesan: 'offline');
 }

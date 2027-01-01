@@ -1,13 +1,23 @@
 import 'package:api_client/api_client.dart' as api;
 
-import 'klien_login_dummy.dart' show pakaiKlienDummy;
+import 'klien_login_dummy.dart' show awalanTokenDummy, pakaiKlienDummy;
 
 /// Klien kapal lokal untuk akun nelayan dummy.
-class KlienKapalDummy {
+class KlienKapalDummy implements api.KlienKapal {
   const KlienKapalDummy();
 
+  @override
+  String get alamatServer => 'http://localhost';
+
+  @override
+  api.PlatformLogin get platform => api.PlatformLogin.android;
+
+  @override
+  Duration get batasWaktu => const Duration(seconds: 15);
+
+  @override
   Future<List<api.Kapal>> daftar({String? token}) async {
-    if (token != 'dummy-token-dummy-nelayan') {
+    if (token != '${awalanTokenDummy}dummy-nelayan') {
       throw api.GalatServer(
         status: 401,
         kode: 'SESI_HABIS',
@@ -25,13 +35,29 @@ class KlienKapalDummy {
         namaNakhoda: null,
         statusPelayaran: null,
         terlambat: false,
-        sinkronTerakhir: null,
+        sinkronTerakhir: DateTime.utc(2027, 1, 1),
       ),
     ];
   }
+
+  @override
+  Future<api.Kapal> buat({
+    String? token,
+    required String namaKapal,
+    String? nomorRegistrasi,
+    String? pangkalan,
+    String? catatan,
+  }) => throw UnsupportedError('Klien dummy hanya mendukung baca kapal.');
+
+  @override
+  Future<api.Kapal> ubah(
+    String id,
+    Map<String, String?> perubahan, {
+    String? token,
+  }) => throw UnsupportedError('Klien dummy hanya mendukung baca kapal.');
 }
 
-Object pilihKlienKapal(
+api.KlienKapal pilihKlienKapal(
   String? flavor,
   bool debug,
   String alamatServer,

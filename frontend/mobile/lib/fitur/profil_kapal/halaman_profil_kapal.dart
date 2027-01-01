@@ -18,7 +18,7 @@ class HalamanProfilKapalNelayan extends ConsumerWidget {
       _ => null,
     };
     return Scaffold(
-      appBar: const BarAtas(judul: 'Profil Kapal'),
+      appBar: BarAtas(judul: 'Profil Kapal', onKembali: onKembali),
       body: Padding(
         padding: const EdgeInsets.all(Jarak.tepiLayar),
         child: kapal == null
