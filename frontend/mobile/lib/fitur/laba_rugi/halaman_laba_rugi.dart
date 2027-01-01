@@ -20,7 +20,11 @@ class HalamanLabaRugi extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final hasil = ref.watch(labaRugiProvider(id));
-    final isi = hasil.value;
+    // Bukan `hasil.value`, yang masih memuat angka akun lama saat memuat.
+    final isi = switch (hasil) {
+      AsyncData(:final value) => value,
+      _ => null,
+    };
 
     void muatUlang() => ref
       ..invalidate(isiPerbekalanProvider)
@@ -38,7 +42,7 @@ class HalamanLabaRugi extends ConsumerWidget {
           Jarak.xl,
         ),
         // Angka lama tidak ditampilkan bila yang baru gagal dihitung.
-        child: isi == null || hasil.hasError
+        child: isi == null
             ? KeadaanBelumDimuat(
                 hasil,
                 jumlah: 2,

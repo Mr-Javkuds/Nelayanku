@@ -8,6 +8,7 @@ import '../fitur/biaya/halaman_form_biaya.dart';
 import '../fitur/checklist/halaman_checklist.dart';
 import '../fitur/kapal/halaman_kapal.dart';
 import '../fitur/kapal/halaman_profil_kapal.dart';
+import '../fitur/laba_rugi/halaman_laba_rugi.dart';
 import '../fitur/nelayan/halaman_nelayan.dart';
 import '../fitur/nelayan/menu_catatan.dart';
 import '../fitur/pelayaran/halaman_buka_pelayaran.dart';
@@ -184,6 +185,13 @@ List<RouteBase> _ruteCatatan() {
 
   // Di tiap daftar, "tambah" ditulis sebelum `:id` supaya tidak dibaca id.
   return [
+    GoRoute(
+      path: '/nelayan/laba-rugi/:id',
+      builder: (context, state) => HalamanLabaRugi(
+        id: state.pathParameters['id']!,
+        onKembali: () => _kembali(context, '/nelayan/beranda'),
+      ),
+    ),
     GoRoute(
       path: perbekalan,
       builder: (context, _) => HalamanPerbekalan(

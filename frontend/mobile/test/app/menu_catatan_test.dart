@@ -6,6 +6,9 @@ import 'package:nelayanku/app/peran.dart';
 import 'package:nelayanku/app/rute.dart';
 import 'package:nelayanku/data/database_provider.dart';
 import 'package:nelayanku/fitur/biaya/biaya.dart';
+import 'package:nelayanku/fitur/laba_rugi/laba_rugi.dart'
+    show layananLabaRugiProvider;
+import 'package:nelayanku/fitur/laba_rugi/layanan_laba_rugi_tiruan.dart';
 import 'package:nelayanku/fitur/nelayan/menu_catatan.dart';
 import 'package:nelayanku/fitur/perawatan/perawatan.dart';
 import 'package:nelayanku/fitur/perbekalan/perbekalan.dart';
@@ -26,6 +29,9 @@ void main() {
         layananPerbekalanProvider.overrideWithValue(LayananPerbekalanPalsu()),
         layananPerawatanProvider.overrideWithValue(LayananPerawatanPalsu()),
         layananBiayaProvider.overrideWithValue(LayananBiayaPalsu()),
+        layananLabaRugiProvider.overrideWithValue(
+          LayananLabaRugiTiruan(jeda: Duration.zero, rilis: false),
+        ),
       ],
     );
     addTearDown(wadah.dispose);
@@ -125,6 +131,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('belum siap'), findsNothing);
     await pelayaran.tutupLayar(tester, wadah);
+  });
+
+  testWidgets('laba/rugi dibuka Nelayan, Pengelola dialihkan', (tester) async {
+    final wadah = await buka(tester, Peran.nelayan);
+    final ruter = wadah.read(ruterProvider);
+    const alamat = '/nelayan/laba-rugi/${LayananLabaRugiTiruan.idContoh}';
+
+    ruter.go(alamat);
+    await tester.pumpAndSettle();
+    expect(judul('Rincian laba/rugi'), findsOneWidget);
+    await tekan(tester, find.byTooltip('Kembali'));
+    expect(ruter.state.uri.path, '/nelayan/beranda');
+
+    wadah.read(peranProvider.notifier).ubah(Peran.pengelola);
+    await tester.pumpAndSettle();
+    ruter.go(alamat);
+    await tester.pumpAndSettle();
+    expect(ruter.state.uri.path, '/pengelola/beranda');
   });
 
   testWidgets('Pengelola tidak bisa membuka menu Nelayan', (tester) async {

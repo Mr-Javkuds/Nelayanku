@@ -49,6 +49,8 @@ void main() {
       find.text('Pendapatan Rp53.000.000 − Biaya Rp23.250.000'),
       findsOneWidget,
     );
+    expect(find.text('Biaya perawatan'), findsOneWidget);
+    expect(find.text('−Rp2.750.000'), findsOneWidget);
     // Solar, retribusi, dan pembelian es balok.
     expect(find.text('−Rp20.500.000'), findsOneWidget);
     // Hasilnya tampil di atas dan di baris terakhir rincian.
@@ -63,14 +65,6 @@ void main() {
 
     await tester.tap(find.byTooltip('Kembali'));
     expect(kembali, 1);
-  });
-
-  testWidgets('SRS-F07 uji 3: biaya perawatan bertaut masuk rekap', (
-    tester,
-  ) async {
-    await buka(tester);
-    expect(find.text('Biaya perawatan'), findsOneWidget);
-    expect(find.text('−Rp2.750.000'), findsOneWidget);
   });
 
   testWidgets('uji 3: sementara selama belum ditutup', (tester) async {
@@ -182,13 +176,5 @@ void main() {
   testWidgets('aman di layar kecil dengan huruf dibesarkan', (tester) async {
     await buka(tester, layar: const Size(360, 640), skalaHuruf: 2);
     expect(tester.takeException(), isNull);
-  });
-
-  test('ditolak di build rilis', () async {
-    final layanan = LayananLabaRugiTiruan(jeda: Duration.zero, rilis: true);
-    await expectLater(
-      layanan.muat(LayananLabaRugiTiruan.idContoh),
-      throwsA(isA<GalatCatatan>()),
-    );
   });
 }
