@@ -45,3 +45,13 @@
 - ID: F06, API-3, API-7
 - Perubahan: Kontrak: mulai berlayar ditolak bila checklist kosong, minimal harus ada 1 item
 - Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Naya
+- Agent: Agent Naya
+- Jenis: docs
+- ID: F11, D06
+- Perubahan: Kontrak: laba/rugi pelayaran Selesai maupun Dibatalkan dianggap final
+- Uji: Belum

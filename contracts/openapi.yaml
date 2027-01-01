@@ -3831,7 +3831,7 @@ components:
           description: "Biaya tanpa pelayaran, hanya informasi dan tidak mengurangi `laba_rugi` (D06). Termasuk perawatan yang tidak bertaut pelayaran."
         final:
           type: boolean
-          description: True bila semua pelayaran yang dihitung berstatus Selesai. False ditampilkan sebagai "sementara".
+          description: True bila semua pelayaran yang dihitung berstatus Selesai atau Dibatalkan. False ditampilkan sebagai "sementara".
         perlu_dicek:
           type: boolean
           description: Ada penjualan yang totalnya tidak sama dengan jumlah kali harga. Angka di sini sudah memakai hasil hitung ulang.
