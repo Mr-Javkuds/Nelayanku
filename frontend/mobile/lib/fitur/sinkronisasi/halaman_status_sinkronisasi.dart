@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
@@ -7,6 +9,7 @@ import '../../app/sesi_provider.dart';
 import '../../data/database_lokal.dart';
 import '../../data/database_provider.dart';
 import '../../data/tabel_antrean_sinkron.dart';
+import '../catatan/catatan.dart' show bacaGalat;
 import '../catatan/kerangka_catatan.dart';
 import '../nelayan/halaman_nelayan.dart';
 
@@ -14,6 +17,9 @@ import '../nelayan/halaman_nelayan.dart';
 typedef IsiSinkron = ({
   Map<EntitasSinkron, int> belumTerkirim,
   List<ItemAntreanSinkron> perluDiperbaiki,
+
+  /// `id_operasi` di [perluDiperbaiki] yang datanya boleh dibuang.
+  Set<String> bisaDibuang,
 });
 
 /// Dibaca ulang setiap kali antrean berubah atau akun berganti.
@@ -22,12 +28,17 @@ final isiSinkronProvider = StreamProvider.autoDispose<IsiSinkron>((ref) {
   // Baru saja keluar: tidak ada yang ditampilkan sampai pindah ke Masuk.
   if (idPengguna == null) return const Stream.empty();
   final db = ref.watch(databaseLokalProvider);
-  return db.pantauBelumTerkirim().asyncMap(
-    (belumTerkirim) async => (
+  return db.pantauBelumTerkirim().asyncMap((belumTerkirim) async {
+    final ditolak = await db.ambilAntreanDitolak();
+    return (
       belumTerkirim: belumTerkirim,
-      perluDiperbaiki: await db.ambilAntreanDitolak(),
-    ),
-  );
+      perluDiperbaiki: ditolak,
+      bisaDibuang: {
+        for (final item in ditolak)
+          if (await db.bisaDibuang(item)) item.idOperasi,
+      },
+    );
+  });
 }, retry: (_, _) => null);
 
 /// Status Sinkronisasi (NEL-16).
@@ -86,7 +97,7 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
                   onCobaLagi: () => ref.invalidate(isiSinkronProvider),
                 )
               else
-                ..._daftar(ref.read(databaseLokalProvider), isi),
+                ..._daftar(context, ref.read(databaseLokalProvider), isi),
               Tombol(
                 label: 'Sinkron sekarang',
                 memuat: keadaan.mengirim,
@@ -139,7 +150,11 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
     return null;
   }
 
-  List<Widget> _daftar(DatabaseLokal db, IsiSinkron isi) => [
+  List<Widget> _daftar(
+    BuildContext context,
+    DatabaseLokal db,
+    IsiSinkron isi,
+  ) => [
     if (isi.belumTerkirim.isNotEmpty) ...[
       _judul('Data menunggu'),
       KartuDaftar(
@@ -154,23 +169,38 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
       _judul('Perlu diperbaiki'),
       KartuDaftar(
         baris: [
-          for (final item in isi.perluDiperbaiki) _barisDitolak(db, item),
+          for (final item in isi.perluDiperbaiki)
+            _barisDitolak(
+              context,
+              db,
+              item,
+              bisaDibuang: isi.bisaDibuang.contains(item.idOperasi),
+            ),
         ],
       ),
     ],
   ];
 
   /// "Hapus" dan pelayaran tidak punya layar ubah, jadi diberi tombol.
-  Widget _barisDitolak(DatabaseLokal db, ItemAntreanSinkron item) {
+  /// Data dari pelayaran yang sudah ditutup hanya bisa dibuang.
+  Widget _barisDitolak(
+    BuildContext context,
+    DatabaseLokal db,
+    ItemAntreanSinkron item, {
+    required bool bisaDibuang,
+  }) {
     final id = item.idOperasi;
     String? label;
     VoidCallback? aksi;
     if (item.operasi == OperasiSinkron.hapus) {
       label = 'Batalkan hapus';
-      aksi = () => db.batalkanHapus(id);
+      aksi = () => _jalankan(context, () => db.batalkanHapus(id));
     } else if (item.entitas == EntitasSinkron.pelayaran) {
       label = 'Kirim ulang';
-      aksi = () => db.kirimUlangPelayaran(id);
+      aksi = () => _jalankan(context, () => db.kirimUlangPelayaran(id));
+    } else if (bisaDibuang) {
+      label = 'Buang data ini';
+      aksi = () => _jalankan(context, () => _buang(context, db, item));
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -190,6 +220,56 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
           ),
       ],
     );
+  }
+
+  Future<void> _buang(
+    BuildContext context,
+    DatabaseLokal db,
+    ItemAntreanSinkron item,
+  ) async {
+    final setuju = await tanyaKonfirmasi(
+      context,
+      judul: 'Buang data ini?',
+      isi:
+          '${_sebutData(item)} akan dihapus dari HP dan tidak dikirim ke '
+          'server. Tindakan ini tidak bisa dibatalkan.',
+      labelSetuju: 'Buang',
+      bahaya: true,
+    );
+    if (setuju) await db.buangDataDitolak(item.idOperasi);
+  }
+
+  /// Contoh: `Tangkapan (21 Des 2026, 400 kg)`.
+  String _sebutData(ItemAntreanSinkron item) {
+    final data = jsonDecode(item.data!) as Map<String, dynamic>;
+    final rincian = [
+      if (data['nama_item'] ?? data['lokasi'] case final String nama) nama,
+      if (data['tanggal'] ?? data['tgl_tiba'] case final String tanggal)
+        formatTanggal(DateTime.parse(tanggal)),
+      if (data['berat_x100'] ?? data['jumlah_x100'] case final int berat)
+        '${formatAngka(berat, desimal: 2)} kg',
+      if (data['kuantitas_x100'] case final int kuantitas)
+        'jumlah ${formatAngka(kuantitas, desimal: 2)}',
+      if (data['jumlah'] ?? data['biaya'] case final int rupiah)
+        formatRupiah(rupiah),
+    ];
+    // Penjualan di persinggahan ikut dibuang bersama persinggahannya.
+    final turunan = item.entitas == EntitasSinkron.persinggahan
+        ? ' beserta penjualannya'
+        : '';
+    return '${_namaJenis(item.entitas)} (${rincian.join(', ')})$turunan';
+  }
+
+  /// Penolakan ditampilkan sebagai pesan singkat.
+  Future<void> _jalankan(
+    BuildContext context,
+    Future<void> Function() aksi,
+  ) async {
+    try {
+      await aksi();
+    } catch (galat) {
+      if (context.mounted) tampilkanPesanSingkat(context, bacaGalat(galat));
+    }
   }
 
   Widget _judul(String teks) =>
