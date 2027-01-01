@@ -269,7 +269,7 @@ void main() {
       await isiStok(9000);
       await expectLater(
         db.buangDataDitolak(id),
-        galat('Solar tinggal 90 liter.'),
+        galat('Stok Solar tinggal 90 liter. Sesuaikan stok lebih dulu.'),
       );
       expect((await layanan.muat()).pembelian, hasLength(1));
 

@@ -105,3 +105,13 @@
 - ID: NEL-16, SRS-F16
 - Perubahan: Dialog "Buang data ini" memeriksa apakah akun pengguna masih sama sebelum membuang data ditolak, sehingga pergantian akun atau keluar saat dialog terbuka membatalkan penghapusan. Tes diperbarui memakai berkas SQLite sementara terpisah per akun untuk memastikan data kedua akun tetap utuh serta memulihkan pengaturan peringatan Drift di akhir tes
 - Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: fix
+- ID: SRS-F10, SRS-F16, SYS-DATA-5
+- Perubahan: Pesan penolakan stok perbekalan negatif pada alur perbekalan disamakan dengan pesan saat membuang pembelian ditolak dengan mencantumkan satuan item (`Stok [item] tinggal [x] [satuan]. Sesuaikan stok lebih dulu.`). Catatan: `SRD_NelayanKU.md:189` (SYS-DATA-5) belum menentukan satuan pada kalimat pesan stok
+- Uji: Belum
