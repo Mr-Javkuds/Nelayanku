@@ -15,6 +15,7 @@ import (
 // BasisData adalah bagian koneksi yang dibutuhkan /ready.
 type BasisData interface {
 	Ping(ctx context.Context) error
+	MigrasiCocok(ctx context.Context) (bool, error)
 }
 
 // Router menyusun semua rute server.
@@ -57,12 +58,17 @@ func cekSiap(log *slog.Logger, bd BasisData) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx, batal := context.WithTimeout(r.Context(), 3*time.Second)
 		defer batal()
-		// Migrasi dan Penjadwal belum diperiksa. Keduanya bernilai true sampai
-		// perintah migrate dan penjadwal keterlambatan tersedia (SRD 14).
-		k := kesiapan{BasisData: true, Migrasi: true, Penjadwal: true}
-		if err := bd.Ping(ctx); err != nil {
-			k.BasisData = false
-			log.Warn("basis data tidak terjangkau", "id_permintaan", httpx.IDPermintaan(r.Context()), "galat", err)
+		// Penjadwal belum diperiksa. Nilainya true sampai penjadwal
+		// keterlambatan tersedia (SRD 14).
+		k := kesiapan{Penjadwal: true}
+		err := bd.Ping(ctx)
+		if k.BasisData = err == nil; k.BasisData {
+			k.Migrasi, err = bd.MigrasiCocok(ctx)
+		}
+		if err != nil {
+			log.Warn("pemeriksaan basis data gagal", "id_permintaan", httpx.IDPermintaan(r.Context()), "galat", err)
+		} else if !k.Migrasi {
+			log.Warn("migrasi basis data belum lengkap", "id_permintaan", httpx.IDPermintaan(r.Context()))
 		}
 		k.Siap = k.BasisData && k.Migrasi && k.Penjadwal
 		status := http.StatusOK

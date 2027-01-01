@@ -1,0 +1,7 @@
+- Tanggal: 2027-01-01
+- Anggota: Radit
+- Agent: Agent Radit
+- Jenis: chore
+- ID: SYS-AUTH-7, SEC-9, API-20, SRD 9, SRD 11.1, SRD 11.4
+- Perubahan: Perintah `migrate`, `seed` (hanya `local` dan `demo`), dan `buat-admin`. `/ready` kini memeriksa apakah semua migrasi yang dibutuhkan server sudah berjalan. Berkas migrasi dan seed disematkan ke program lewat `backend/db/db.go`
+- Uji: Lulus (Radit)
