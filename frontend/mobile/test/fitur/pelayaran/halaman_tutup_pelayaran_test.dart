@@ -3,8 +3,6 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:nelayanku/app/peran.dart';
 import 'package:nelayanku/app/sesi_provider.dart';
 import 'package:nelayanku/data/database_lokal.dart';
 import 'package:nelayanku/data/database_provider.dart';
@@ -25,17 +23,11 @@ import '../biaya/bantuan_biaya.dart' show buatBiaya;
 import '../laba_rugi/bantuan_laba_rugi.dart';
 import '../perawatan/bantuan_perawatan.dart' show buatIsian;
 import '../perbekalan/bantuan_perbekalan.dart' show LayananPerbekalanPalsu;
+import 'bantuan_pelayaran.dart' show buatSesi, bukaLayar, tutupLayar;
 
 class _SesiPalsu extends SesiNotifier {
   @override
-  Sesi? build() => Sesi(
-    token: 'token',
-    peran: Peran.nelayan,
-    idPengguna: 'pengguna-1',
-    namaLengkap: 'Sutrisno',
-    idKapal: 'kapal-1',
-    kedaluwarsa: DateTime.utc(2028),
-  );
+  Sesi? build() => buatSesi('1');
 }
 
 final _tombol = find.widgetWithText(Tombol, 'Tutup pelayaran');
@@ -54,9 +46,6 @@ void main() {
     List<PenjualanDihitung>? penjualan,
     bool stokGagal = false,
   }) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(390, 1400);
-    addTearDown(tester.view.reset);
     selesai = 0;
     wadah = ProviderContainer(
       overrides: [
@@ -106,28 +95,20 @@ void main() {
     if (stokGagal) {
       await db.customStatement('ALTER TABLE tangkapan RENAME TO disimpan');
     }
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: wadah,
-        child: MaterialApp(
-          theme: temaTerang(),
-          home: HalamanTutupPelayaran(
-            idLokal: 'p1',
-            onKembali: () {},
-            onSelesai: () => selesai++,
-          ),
-        ),
+    await bukaLayar(
+      tester,
+      wadah,
+      HalamanTutupPelayaran(
+        idLokal: 'p1',
+        onKembali: () {},
+        onSelesai: () => selesai++,
       ),
+      tinggi: 1400,
     );
     await tungguMuat(tester);
   }
 
-  /// Menutup layar dan database, supaya tidak ada timer drift yang tersisa.
-  Future<void> tutup(WidgetTester tester) async {
-    await tester.pumpWidget(const SizedBox());
-    wadah.dispose();
-    await tester.pump(const Duration(seconds: 1));
-  }
+  Future<void> tutup(WidgetTester tester) => tutupLayar(tester, wadah);
 
   Future<void> pilihWaktu(WidgetTester tester, DateTime waktu) async {
     tester.widget<IsianTanggal>(find.byType(IsianTanggal)).onPilih(waktu);

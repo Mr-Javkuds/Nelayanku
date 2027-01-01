@@ -122,8 +122,8 @@ class _BarisItemState extends ConsumerState<_BarisItem> {
     text: widget.item.alasanPengecualian,
   );
 
-  /// Pilihan yang belum tersimpan. Dikecualikan baru disimpan setelah
-  /// alasannya diisi.
+  /// Pilihan yang belum tersimpan. Dikecualikan tanpa alasan disimpan dulu
+  /// sebagai Belum siap sampai alasannya diisi.
   String? _pilihan;
   String? _galatAlasan;
   String? _galat;
@@ -132,8 +132,13 @@ class _BarisItemState extends ConsumerState<_BarisItem> {
   void didUpdateWidget(_BarisItem lama) {
     super.didUpdateWidget(lama);
     if (widget.item == lama.item) return;
-    _pilihan = null;
-    _alasan.text = widget.item.alasanPengecualian ?? '';
+    final menungguAlasan =
+        _pilihan == NilaiStatusChecklist.dikecualikan &&
+        widget.item.status == NilaiStatusChecklist.belumSiap;
+    if (!menungguAlasan) {
+      _pilihan = null;
+      _alasan.text = widget.item.alasanPengecualian ?? '';
+    }
   }
 
   @override
@@ -171,7 +176,12 @@ class _BarisItemState extends ConsumerState<_BarisItem> {
       _pilihan = status;
       _galatAlasan = null;
     });
-    if (status != NilaiStatusChecklist.dikecualikan) _simpan(status);
+    if (status != NilaiStatusChecklist.dikecualikan) {
+      _simpan(status);
+    } else if (_alasan.text.trim().isEmpty &&
+        widget.item.status != NilaiStatusChecklist.belumSiap) {
+      _simpan(NilaiStatusChecklist.belumSiap);
+    }
   }
 
   void _simpanAlasan() {

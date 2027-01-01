@@ -62,3 +62,12 @@ abstract final class Warna {
   static const inverseOnSurface = Color(0xFFE9EDF1);
   static const inversePrimary = Color(0xFFA8C3E8);
 }
+
+/// Warna ikon untuk satu jenis ikan. Nama ikannya harus tetap tertulis, karena
+/// warna saja tidak cukup untuk membedakan.
+Color warnaJenisIkan(String namaIkan) =>
+    switch (namaIkan.trim().toLowerCase()) {
+      'cakalang' => Warna.primary,
+      'tongkol' => Warna.tertiary,
+      _ => Warna.secondary,
+    };

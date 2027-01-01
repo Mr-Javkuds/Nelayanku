@@ -1,3 +1,4 @@
+import 'package:domain/domain.dart' show StatusPelayaran;
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -118,6 +119,33 @@ void main() {
     final tersimpan = await item();
     expect(tersimpan.status, 'Dikecualikan');
     expect(tersimpan.alasanPengecualian, 'Dibeli di pelabuhan');
+  });
+
+  testWidgets('item Siap ke Dikecualikan tanpa alasan disimpan Belum siap', (
+    tester,
+  ) async {
+    await buka(tester);
+    await tekan(tester, find.text('Siap'));
+    expect((await item()).status, 'Siap');
+
+    await tekan(tester, find.text('Dikecualikan'));
+    expect((await item()).status, 'Belum siap');
+    expect(find.text('1 item belum siap.'), findsOneWidget);
+    final ditolak = await db.ubahStatusPelayaran(
+      idLokalPelayaran: 'p1',
+      statusBaru: StatusPelayaran.berlayar,
+      waktu: DateTime.utc(2027, 1, 5),
+      waktuPerubahan: DateTime.utc(2027, 1, 5),
+      sesi: _SesiNelayan().build()!,
+    );
+    expect(ditolak?.kode, 'CHECKLIST_BELUM_SIAP');
+
+    await tester.enterText(find.byType(TextField), 'Dibeli di pelabuhan');
+    await tekan(tester, find.text('Simpan alasan'));
+    final tersimpan = await item();
+    expect(tersimpan.status, 'Dikecualikan');
+    expect(tersimpan.alasanPengecualian, 'Dibeli di pelabuhan');
+    expect(find.text('Semua item siap atau dikecualikan.'), findsOneWidget);
   });
 
   testWidgets('tambah item dan hapus dengan konfirmasi', (tester) async {

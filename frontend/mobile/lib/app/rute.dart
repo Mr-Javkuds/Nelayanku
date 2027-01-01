@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/database_lokal.dart' show ItemAntreanSinkron;
 import '../data/tabel_antrean_sinkron.dart';
 import '../fitur/akun/halaman_masuk.dart';
+import '../fitur/beranda_pengelola/halaman_beranda_pengelola.dart';
 import '../fitur/biaya/halaman_biaya.dart';
 import '../fitur/biaya/halaman_form_biaya.dart';
 import '../fitur/checklist/halaman_checklist.dart';
@@ -35,6 +36,8 @@ import 'peran.dart';
 const String ruteMasuk = '/masuk';
 const String _ruteHasil = '/nelayan/tangkapan';
 const String _ruteProfilKapal = '/nelayan/profil-kapal';
+const String _ruteBerandaPengelola = '/pengelola/beranda';
+const String _ruteAkunPengelola = '/pengelola/akun';
 const String _ruteKapal = '/pengelola/kapal';
 
 /// Alamat dan judul halaman tiap tab. Urutannya sama dengan `TujuanMenu`.
@@ -112,8 +115,30 @@ final ruterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       ..._ruteCatatan(),
+      GoRoute(
+        path: _ruteBerandaPengelola,
+        builder: (context, _) => HalamanBerandaPengelola(
+          onPilihTab: (i) => bukaTabPengelola(context, i),
+          onIsiProfilKapal: () => context.go('$_ruteKapal/tambah'),
+          // Detail pelayaran, estimasi, keterlambatan, dan Tentang belum
+          // disambungkan pada tahap ini.
+          onBukaPelayaran: (_) {},
+          onPerbaruiEstimasi: (_) {},
+          onBukaKeterlambatan: (_) {},
+          onBukaAkun: () => context.push(_ruteAkunPengelola),
+          onBukaTentang: () {},
+        ),
+      ),
+      GoRoute(
+        path: _ruteAkunPengelola,
+        builder: (context, _) => HalamanAkunPengelola(
+          onKembali: () => context.canPop()
+              ? context.pop()
+              : context.go(_ruteBerandaPengelola),
+        ),
+      ),
       for (final (urutan, (tab, judul)) in tabPengelola.indexed)
-        if (tab != 'kapal')
+        if (tab != 'beranda' && tab != 'kapal')
           GoRoute(
             path: '/pengelola/$tab',
             builder: (context, _) => HalamanPengelola(

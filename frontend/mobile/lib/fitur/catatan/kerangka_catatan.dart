@@ -15,6 +15,7 @@ class KerangkaFormulir extends StatelessWidget {
     required this.judul,
     required this.onKembali,
     required this.child,
+    this.kanan = const [],
     this.galat,
     this.aksi,
   });
@@ -22,6 +23,10 @@ class KerangkaFormulir extends StatelessWidget {
   final String judul;
   final VoidCallback onKembali;
   final Widget child;
+
+  /// Isi kanan bar atas. Layar Nelayan mengisinya dengan lencana antrean,
+  /// sedangkan layar Pengelola tidak punya antrean.
+  final List<Widget> kanan;
 
   /// Penolakan yang tidak menunjuk salah satu kolom. Tampil di atas [aksi]
   /// supaya terlihat tanpa menggulir layar.
@@ -34,7 +39,7 @@ class KerangkaFormulir extends StatelessWidget {
     final aksi = this.aksi;
 
     return Scaffold(
-      appBar: BarAtas(judul: judul, onKembali: onKembali),
+      appBar: BarAtas(judul: judul, onKembali: onKembali, kanan: kanan),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
           Jarak.tepiLayar,

@@ -14,6 +14,7 @@ class BarisDaftar extends StatelessWidget {
     this.barisJudul,
     this.keterangan,
     this.ikon,
+    this.warnaIkon = Warna.onSurfaceVariant,
     this.nilai,
     this.kanan,
     this.onTekan,
@@ -25,6 +26,9 @@ class BarisDaftar extends StatelessWidget {
   final int? barisJudul;
   final String? keterangan;
   final IconData? ikon;
+
+  /// Warna gambar ikonnya saja. Lingkaran di belakangnya tetap abu-abu.
+  final Color warnaIkon;
 
   /// Tulisan di kanan, misalnya jumlah rupiah.
   final String? nilai;
@@ -61,7 +65,7 @@ class BarisDaftar extends StatelessWidget {
                     color: Warna.surfaceContainerHigh,
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(ikon, size: 20, color: Warna.onSurfaceVariant),
+                  child: Icon(ikon, size: 20, color: warnaIkon),
                 ),
               Expanded(
                 child: Column(
