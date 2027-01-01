@@ -54,7 +54,7 @@
 - Jenis: chore
 - ID: SRS-F12, D05, NEL-02
 - Perubahan: Menggabungkan `origin/develop` (`19786c9`) ke `feat/NEL-02-beranda` dan menyelesaikan 14 berkas bentrok. Pada `frontend/mobile/lib/app/rute.dart`, `pageBuilder` dan `_idPelayaranDariData` dari `develop` digabung dengan isi Beranda Nelayan dan rute/aksi estimasi (`NEL-06`) dari cabang ini. Pada `frontend/mobile/lib/fitur/persinggahan/persinggahan.dart`, `onPerbaruiEstimasi` dipertahankan. Pada `database_lokal.dart`, `halaman_tutup_pelayaran.dart`, `halaman_status_sinkronisasi.dart`, `domain.dart`, 5 berkas tes bentrok, dan 3 berkas changelog cabang lain diambil versi `develop` (`ubahEstimasiPelayaran` dari `NEL-06` tetap dipertahankan karena tergabung otomatis).
-- Uji: Belum
+- Uji: Lulus (Zamil) - dart format 0 berubah (mobile 196 berkas, domain 9 berkas), flutter analyze dan dart analyze bersih, tes mobile 687 lulus, tes domain 30 lulus, build APK debug lulus (app-dev-debug.apk) pada commit 195d00d. Pemeriksaan ulang Zadine 1 sesuai (keadaan Beranda, D05, isolasi sesi/kapal, kartu, rute.dart, dan integrasi NEL-06 utuh tanpa regresi). N07 belum terukur (tidak ada perangkat/emulator Android/iOS; hanya Windows, Chrome, Edge).
 
 ---
 
@@ -64,4 +64,4 @@
 - Jenis: chore
 - ID: SRS-F12, D05, NEL-02, NEL-06
 - Perubahan: Menggabungkan `origin/feat/NEL-06-estimasi` (`4498d85`) ke `feat/NEL-02-beranda` agar memuat perbaikan riwayat estimasi lokal Nelayan (`dataEstimasiLokalProvider`, tanpa provider Pengelola). Bentrok di `frontend/mobile/lib/app/rute.dart` diselesaikan dengan mempertahankan impor `dataEstimasiLokalProvider` dari `NEL-06` dan pemasangan `IsiBerandaNelayan` dari `NEL-02`.
-- Uji: Belum
+- Uji: Lulus (Zamil) - dart format 0 berubah (mobile 196 berkas, domain 9 berkas), flutter analyze dan dart analyze bersih, tes mobile 687 lulus, tes domain 30 lulus, build APK debug lulus (app-dev-debug.apk) pada commit 195d00d. Zadine 1: `_LayarEstimasi` hanya memakai `dataEstimasiLokalProvider` (tanpa provider Pengelola), `rute.dart` hasil gabungan utuh, dan tidak ada regresi. N07 belum terukur (tidak ada perangkat/emulator Android/iOS; hanya Windows, Chrome, Edge).
