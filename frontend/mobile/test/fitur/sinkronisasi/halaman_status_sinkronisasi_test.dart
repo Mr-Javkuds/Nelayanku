@@ -25,6 +25,7 @@ class _SesiTes extends SesiNotifier {
     peran: Peran.nelayan,
     idPengguna: 'a',
     namaLengkap: 'Sutrisno',
+    idKapal: 'k1',
     kedaluwarsa: DateTime.utc(2027, 1, 30),
   );
 
@@ -202,6 +203,17 @@ void main() {
   testWidgets('tombol hanya ada di "hapus" dan pelayaran yang ditolak', (
     tester,
   ) async {
+    await db
+        .into(db.pelayaran)
+        .insert(
+          PelayaranCompanion.insert(
+            idLokal: 'p-1',
+            idKapal: 'k1',
+            status: 'Persiapan',
+            tglRencanaBerangkat: '2026-12-20',
+            estimasiPulang: DateTime.utc(2027),
+          ),
+        );
     await tambah('p-1', EntitasSinkron.pelayaran, kode: 'PELAYARAN_AKTIF_ADA');
     await tambah('j-1', EntitasSinkron.penjualan, kode: 'STOK_TIDAK_CUKUP');
     await db.tambahAntreanSinkron(

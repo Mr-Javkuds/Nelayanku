@@ -125,3 +125,13 @@
 - ID: SRS-F03, SRS-F08, SRS-F10, SRS-F16, NEL-03, NEL-07, NEL-11, NEL-12, NEL-16
 - Perubahan: Tahap 3 (`feat/F16-rute-sinkron`) digabung dengan PR 61 (`84c070d`, NEL-07) dan `origin/develop` (`6436307`). Tiga bentrok diselesaikan (`feat-F16-klien-sinkron.md`, `klien_login_dummy.dart`, `rute.dart`) dengan mempertahankan seluruh perubahan tahap 3, PR 61, dan PR 56
 - Uji: Lulus (Zamil) — dart format, flutter analyze, flutter test (mobile/domain/api_client), dan build APK dev semua lulus pada hash akhir; lihat temuan Zadine 1 pada entri NEL-16 lain di berkas ini untuk celah SRS yang masih Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: fix
+- ID: SYS-AUTH-3, NEL-16, SRS-F16
+- Perubahan: Membawa perbaikan `925f901` (`fix/antrean-ditolak-kapal`) agar `ambilAntreanDitolak`, `batalkanHapus`, dan `buangDataDitolak` menyaring data menurut kapal sesi, serta mengganti pencocokan `contains` di `buangDataDitolak` menjadi kecocokan nilai JSON persis pada kunci `id_lokal*`. Penjaga pergantian akun di dialog "Buang data ini" tetap dipertahankan, dan ditambah tes dua kapal serta tes anti salah cocok substring `idLokal`. PR 63 (NEL-13) tidak ikut berubah
+- Uji: Belum
