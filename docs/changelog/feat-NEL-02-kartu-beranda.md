@@ -1,0 +1,7 @@
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Addin 2
+- Jenis: feat
+- ID: SRS-F12, D05, N07, NEL-02
+- Perubahan: Menambah widget `KartuBerandaNelayan` untuk menampilkan kartu stok ikan, perbekalan stok rendah, perawatan terdekat, dan laba sementara ringkas dari `DataBerandaNelayan`, lengkap dengan callback ketuk `onStok`, `onPerbekalan`, `onPerawatan`, dan `onKeuangan`.
+- Uji: Belum
