@@ -1,0 +1,7 @@
+- Tanggal: 2027-01-01
+- Anggota: Alin
+- Agent: Agent Alin
+- Jenis: feat
+- ID: SRS-F14, D06, API-18, PGL-10
+- Perubahan: Pengelola bisa melihat laporan laba/rugi satu kapal per pelayaran, bulan, atau tahun, lengkap dengan rincian dan biaya umum yang belum dialokasikan. Periode kosong menampilkan "Tidak ada data". Datanya masih contoh, layarnya belum dipasang di tab Laporan, dan ekspor PDF/Excel menyusul
+- Uji: Lulus (Alin)
