@@ -13,34 +13,6 @@ import '../catatan/catatan.dart' show bacaGalat;
 import '../catatan/kerangka_catatan.dart';
 import '../nelayan/halaman_nelayan.dart';
 
-/// Data yang belum sampai ke server.
-typedef IsiSinkron = ({
-  Map<EntitasSinkron, int> belumTerkirim,
-  List<ItemAntreanSinkron> perluDiperbaiki,
-
-  /// `id_operasi` di [perluDiperbaiki] yang datanya boleh dibuang.
-  Set<String> bisaDibuang,
-});
-
-/// Dibaca ulang setiap kali antrean berubah atau akun berganti.
-final isiSinkronProvider = StreamProvider.autoDispose<IsiSinkron>((ref) {
-  final idPengguna = ref.watch(sesiProvider.select((s) => s?.idPengguna));
-  // Baru saja keluar: tidak ada yang ditampilkan sampai pindah ke Masuk.
-  if (idPengguna == null) return const Stream.empty();
-  final db = ref.watch(databaseLokalProvider);
-  return db.pantauBelumTerkirim().asyncMap((belumTerkirim) async {
-    final ditolak = await db.ambilAntreanDitolak();
-    return (
-      belumTerkirim: belumTerkirim,
-      perluDiperbaiki: ditolak,
-      bisaDibuang: {
-        for (final item in ditolak)
-          if (await db.bisaDibuang(item)) item.idOperasi,
-      },
-    );
-  });
-}, retry: (_, _) => null);
-
 /// Status Sinkronisasi (NEL-16).
 class HalamanStatusSinkronisasi extends ConsumerWidget {
   const HalamanStatusSinkronisasi({

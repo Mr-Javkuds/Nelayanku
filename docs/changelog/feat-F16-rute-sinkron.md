@@ -75,3 +75,13 @@
 - ID: NEL-07, NEL-16, SRS-F03, SRS-F16
 - Perubahan: Menutup pelayaran yang masih punya data ditolak menampilkan jumlahnya dan menjelaskan bahwa data itu tidak bisa diperbaiki lagi setelah ditutup; Nelayan bisa kembali atau tetap menutup. Cabang ini juga menggabungkan `feat/NEL-16-tombol-ubah` terbaru. Batasan: (a) perubahan ("ubah") yang ditolak dari pelayaran tertutup belum bisa diselesaikan dari HP, menunggu `GET /sync`; (b) "Batalkan hapus" penjualan bisa tertahan bila pelayarannya sudah ditutup dan penjualan penggantinya sudah diterima server; (c) bila stok perbekalan disesuaikan setelah pembelian dicatat, membuang pembelian tidak mengubah stok, dan bila pembelian itu diubah lagi sesudahnya, stok di HP bisa selisih dari server
 - Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: refactor
+- ID: NEL-16, SRS-F16
+- Perubahan: Lencana di bilah atas dan layar Status Sinkronisasi memakai satu provider data sinkron, yang dipindahkan ke berkas provider database. Tampilannya tetap
+- Uji: Belum

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nelayanku/data/database_provider.dart';
 import 'package:nelayanku/fitur/hasil/halaman_hasil.dart';
 import 'package:nelayanku/fitur/hasil/hasil.dart';
 import 'package:nelayanku/fitur/hasil/lembar_jenis_ikan.dart';
@@ -72,7 +71,6 @@ Future<void> _buka(
     ProviderScope(
       overrides: [
         layananHasilProvider.overrideWithValue(layanan),
-        jumlahMenungguProvider.overrideWith((ref) => Stream.value(0)),
         // Hanya mencatat kapan dimuat.
         hasilPelayaranProvider.overrideWith((ref, _) {
           dimuat?.add('hasil');
