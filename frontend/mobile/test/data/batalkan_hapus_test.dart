@@ -209,7 +209,7 @@ void main() {
     await layanan.tambahJenis(nama: 'tongkol');
 
     await expectLater(
-      db.batalkanHapus(idHapus),
+      db.batalkanHapus(idHapus, sesi: _sesi),
       galat('Jenis ikan sudah ada.'),
     );
     expect(
@@ -235,19 +235,19 @@ void main() {
       final opHapusJenis = await tolakTerakhir('MASIH_DIPAKAI');
 
       await expectLater(
-        db.batalkanHapus(opHapusTangkap),
+        db.batalkanHapus(opHapusTangkap, sesi: _sesi),
         galat('Tongkol sudah dihapus.'),
       );
       await expectLater(
-        db.batalkanHapus(opHapusJual),
+        db.batalkanHapus(opHapusJual, sesi: _sesi),
         galat('Tongkol sudah dihapus.'),
       );
       expect((await layanan.muat()).tangkapan, isEmpty);
       expect((await layanan.muat()).penjualan, isEmpty);
 
-      expect(await db.batalkanHapus(opHapusJenis), isTrue);
-      expect(await db.batalkanHapus(opHapusTangkap), isTrue);
-      expect(await db.batalkanHapus(opHapusJual), isTrue);
+      expect(await db.batalkanHapus(opHapusJenis, sesi: _sesi), isTrue);
+      expect(await db.batalkanHapus(opHapusTangkap, sesi: _sesi), isTrue);
+      expect(await db.batalkanHapus(opHapusJual, sesi: _sesi), isTrue);
     },
   );
 
