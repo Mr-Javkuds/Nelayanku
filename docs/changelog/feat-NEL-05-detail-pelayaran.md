@@ -55,3 +55,33 @@
 - ID: SRS-F03, SRS-F06, D04
 - Perubahan: Detail pelayaran digabung dengan aturan baru: mulai berlayar ditolak bila checklist masih kosong. Tes layar detail kini mengisi satu item Siap sebelum berlayar
 - Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: chore
+- ID: SRS-F03, SRS-F06, NEL-04, NEL-05, NEL-08
+- Perubahan: Cabang detail pelayaran digabung dengan origin/develop terbaru (termasuk aturan minimal satu item checklist di domain dan data laba/rugi) dengan rute daftar, detail, dan checklist tetap tersambung
+- Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: fix
+- ID: SRS-F06, D04, NEL-08
+- Perubahan: Item checklist yang diganti ke Dikecualikan tanpa alasan langsung disimpan sebagai Belum siap sampai alasannya diisi, sehingga kapal tidak bisa mulai berlayar sebelum pengecualian beralasan
+- Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: fix
+- ID: SRS-F06, API-3, NEL-05, NEL-08
+- Perubahan: Penolakan mulai berlayar saat checklist kosong memakai kode CHECKLIST_BELUM_SIAP agar sama dengan server; dialog mulai berlayar ditutup dan layar detail menampilkan pesan checklist kosong beserta tawaran buka checklist
+- Uji: Belum
