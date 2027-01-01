@@ -135,3 +135,13 @@
 - ID: SYS-AUTH-3, NEL-16, SRS-F16
 - Perubahan: Membawa perbaikan `925f901` (`fix/antrean-ditolak-kapal`) agar `ambilAntreanDitolak`, `batalkanHapus`, dan `buangDataDitolak` menyaring data menurut kapal sesi, serta mengganti pencocokan `contains` di `buangDataDitolak` menjadi kecocokan nilai JSON persis pada kunci `id_lokal*`. Penjaga pergantian akun di dialog "Buang data ini" tetap dipertahankan, dan ditambah tes dua kapal serta tes anti salah cocok substring `idLokal`. PR 63 (NEL-13) tidak ikut berubah
 - Uji: Lulus (Zamil) — dart format, flutter analyze, flutter test (561 lulus) pada commit 8ee2a8e. Zadine 1 meninjau selisih 587023e..8ee2a8e: ketiga fungsi sudah menyaring per kapal/sesi dan pencocokan idLokal sudah nilai persis (Sesuai). Catatan kecil Zadine 1: `ambilAntreanDitolak` masih punya `{Sesi? sesi}` opsional (pemanggil tanpa sesi tetap dapat semua baris); `kirimUlangPelayaran` belum menerima sesi; `jsonDecode` di buangDataDitolak belum dibungkus try/catch; guard persinggahan-dipakai-penjualan belum ada sampai NEL-13 digabung
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: fix
+- ID: NEL-16, SRS-F16
+- Perubahan: Pindah tab menu bawah Nelayan dan Pengelola memakai `NoTransitionPage` tanpa animasi geser agar bilah navigasi tetap diam, beserta tes perpindahan tab
+- Uji: Belum
