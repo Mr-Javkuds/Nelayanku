@@ -8,7 +8,11 @@ import '../catatan/catatan.dart';
 export '../catatan/catatan.dart';
 
 /// Jenis ikan milik kapal (SRS-F08).
-typedef JenisIkanKapal = ({String idLokal, String namaIkan});
+typedef JenisIkanKapal = ({
+  String idLokal,
+  String namaIkan,
+  String? keterangan,
+});
 
 /// Mengikuti skema `IsianTangkapan` di `contracts/openapi.yaml`.
 typedef IsianTangkapan = ({
@@ -71,6 +75,18 @@ abstract interface class LayananHasil {
   /// Menghasilkan id lokal jenis yang baru. Nama yang sudah ada ditolak tanpa
   /// membedakan huruf besar.
   Future<String> tambahJenis({required String nama, String? keterangan});
+
+  /// Mengubah nama dan keterangan jenis ikan. Nama duplikat ditolak tanpa
+  /// membedakan huruf besar.
+  Future<void> ubahJenis(
+    String idLokal, {
+    required String nama,
+    String? keterangan,
+  });
+
+  /// Menandai jenis ikan terhapus. Ditolak bila masih dipakai tangkapan atau
+  /// penjualan yang belum dihapus (SYS-DATA-2).
+  Future<void> hapusJenis(String idLokal);
 
   Future<void> catatTangkapan(IsianTangkapan isian);
 

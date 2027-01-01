@@ -380,6 +380,8 @@ void main() {
       for (final aksi in [
         () => lain.muat(),
         () => lain.tambahJenis(nama: 'Cakalang'),
+        () => lain.ubahJenis(tongkol, nama: 'Tuna'),
+        () => lain.hapusJenis(tongkol),
         () => lain.catatTangkapan(tangkap(tongkol, 1)),
         () => lain.hapusTangkapan(id),
         () => lain.catatPenjualan(jual(tongkol, 1), tanggalDikonfirmasi: true),
@@ -445,8 +447,86 @@ void main() {
     );
     addTearDown(wadah.dispose);
     final isi = await wadah.read(isiHasilProvider.future);
-    expect(isi.jenis, [(idLokal: tongkol, namaIkan: 'Tongkol')]);
+    expect(isi.jenis, [
+      (idLokal: tongkol, namaIkan: 'Tongkol', keterangan: null),
+    ]);
     expect(isi.waktuBerangkat, berangkat.toUtc());
+  });
+
+  group('ubah dan hapus jenis ikan (SRS-F08, SYS-DATA-2)', () {
+    test('ubah nama dan keterangan masuk antrean dan perbarui hasil', () async {
+      await catatTangkapan(400);
+      await layanan.ubahJenis(
+        tongkol,
+        nama: ' Tongkol Putih ',
+        keterangan: ' Ukuran sedang ',
+      );
+
+      final isi = await layanan.muat();
+      expect(isi.jenis, [
+        (
+          idLokal: tongkol,
+          namaIkan: 'Tongkol Putih',
+          keterangan: 'Ukuran sedang',
+        ),
+      ]);
+      expect(isi.tangkapan.single.namaIkan, 'Tongkol Putih');
+      expect(await stokKg(), 400);
+      final ubah = (await db.ambilAntreanMenunggu()).last;
+      expect(
+        (ubah.entitas, ubah.operasi, ubah.idLokal),
+        (EntitasSinkron.jenisIkan, OperasiSinkron.ubah, tongkol),
+      );
+      expect(jsonDecode(ubah.data!), {
+        'nama_ikan': 'Tongkol Putih',
+        'keterangan': 'Ukuran sedang',
+      });
+    });
+
+    test('ubah ke nama duplikat ditolak tanpa beda huruf besar', () async {
+      final cakalang = await layanan.tambahJenis(nama: 'Cakalang');
+      await pastikanDitolak(
+        () => layanan.ubahJenis(cakalang, nama: 'TONGKOL'),
+        'Jenis ikan sudah ada.',
+      );
+      // Nama sendiri tetap boleh saat memperbarui keterangan atau kapitalisasi.
+      await layanan.ubahJenis(cakalang, nama: 'cakalang', keterangan: 'Segar');
+      expect((await layanan.muat()).jenis.first.keterangan, 'Segar');
+    });
+
+    test(
+      'hapus yang belum dipakai masuk antrean dan hilang dari pilihan',
+      () async {
+        final cakalang = await layanan.tambahJenis(nama: 'Cakalang');
+        await layanan.hapusJenis(cakalang);
+
+        expect((await layanan.muat()).jenis.map((j) => j.idLokal), [tongkol]);
+        final hapus = (await db.ambilAntreanMenunggu()).last;
+        expect(
+          (hapus.entitas, hapus.operasi, hapus.idLokal, hapus.data),
+          (EntitasSinkron.jenisIkan, OperasiSinkron.hapus, cakalang, null),
+        );
+      },
+    );
+
+    test(
+      'hapus yang dipakai ditolak; catatan terhapus tidak dihitung',
+      () async {
+        final idTangkapan = await catatTangkapan(400);
+        final idPenjualan = await catatPenjualan(200);
+        const pesan = 'Tongkol sudah dipakai dan tidak bisa dihapus.';
+
+        await pastikanDitolak(() => layanan.hapusJenis(tongkol), pesan);
+
+        await layanan.hapusPenjualan(idPenjualan);
+        // Masih dipakai tangkapan aktif.
+        await pastikanDitolak(() => layanan.hapusJenis(tongkol), pesan);
+
+        await layanan.hapusTangkapan(idTangkapan);
+        await layanan.hapusJenis(tongkol);
+        expect((await layanan.muat()).jenis, isEmpty);
+      },
+    );
   });
 
   group('isi lama tidak tertinggal di antrean', () {
