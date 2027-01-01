@@ -35,3 +35,13 @@
 - ID: NEL-03, NEL-16, SRS-F02, SRS-F16, SYS-AUTH-3
 - Perubahan: Lencana di bilah atas menampilkan "Gagal sinkron" bila ada data yang ditolak server. Profil kapal yang tersimpan di HP tidak lagi tampil setelah server menolak permintaan atau tidak lagi memberikan kapal itu; pesannya mengikuti penyebabnya. Kalimat "Profil kapal dikelola oleh pengelola." memakai gaya keterangan
 - Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: fix
+- ID: NEL-03, SRS-F02
+- Perubahan: Profil kapal yang tersimpan di HP tetap tampil saat server terganggu (5xx), sama seperti saat server tidak terjangkau. Batasan: baris kapal lama tidak dihapus dari database, sehingga bisa tampil lagi saat HP kembali offline
+- Uji: Belum

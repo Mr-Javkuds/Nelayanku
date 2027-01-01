@@ -124,6 +124,16 @@ void main() {
     expect(find.text('Coba lagi'), findsOneWidget);
   });
 
+  testWidgets('503: salinan lokal tetap tampil', (tester) async {
+    final klien = _Menolak(503, 'Server sedang terganggu.');
+    final fixture = await _Fixture.buat(klien, isiLokal: true);
+    addTearDown(fixture.tutup);
+    await tester.pumpWidget(fixture.layar(() {}, klien));
+    await tester.pumpAndSettle();
+    expect(find.text('Lokal'), findsOneWidget);
+    expect(find.text('Server sedang terganggu.'), findsNothing);
+  });
+
   // Semua kasus punya salinan lokal, yang tidak boleh tetap tampil.
   for (final (nama, klien, idKapal, pesan) in [
     ('401', _Menolak(401, 'Sesi habis.'), 'dummy-kapal', 'Sesi habis.'),
@@ -265,7 +275,7 @@ class _KlienTunda extends _Klien {
   }
 }
 
-/// Server terjangkau, tetapi menolak permintaan.
+/// Server menjawab dengan galat [status].
 class _Menolak extends _Klien {
   _Menolak(this.status, this.pesan) : super([]);
   final int status;

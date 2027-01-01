@@ -25,7 +25,8 @@ final klienKapalProvider = Provider<api.KlienKapal>((ref) {
 });
 
 /// Profil kapal milik akun yang sedang masuk (NEL-03). Salinan lokal tampil
-/// sambil menunggu server, dan tetap dipakai bila server tidak terjangkau.
+/// sambil menunggu server, dan tetap dipakai bila server tidak terjangkau
+/// atau sedang terganggu (5xx).
 final profilKapalProvider = StreamProvider.autoDispose<DataKapal?>((
   ref,
 ) async* {
@@ -74,10 +75,15 @@ final profilKapalProvider = StreamProvider.autoDispose<DataKapal?>((
     }
   } on api.GalatApi catch (galat) {
     if (!ref.mounted || !identical(ref.read(sesiProvider), sesi)) return;
-    final tidakTerjangkau =
-        galat is api.GalatKomunikasi &&
-        galat.jenis != api.JenisGalatKomunikasi.jawabanTidakSah;
-    if (tidakTerjangkau && lokal != null) return;
+    final serverTerganggu = switch (galat) {
+      api.GalatServer(:final status) => status >= 500,
+      // Galat 5xx dari perantara bisa berisi jawaban yang bukan JSON.
+      api.GalatKomunikasi(:final jenis, :final status) =>
+        jenis != api.JenisGalatKomunikasi.jawabanTidakSah ||
+            (status ?? 0) >= 500,
+      api.GalatPermintaan() => false,
+    };
+    if (serverTerganggu && lokal != null) return;
     throw GalatCatatan(switch (galat) {
       api.GalatServer(:final pesan) => pesan,
       api.GalatKomunikasi(:final pesan) => pesan,
