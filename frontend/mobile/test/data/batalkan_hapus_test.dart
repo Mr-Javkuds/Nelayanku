@@ -6,6 +6,7 @@ import 'package:nelayanku/data/layanan_hasil_lokal.dart';
 import 'package:nelayanku/data/layanan_perbekalan_lokal.dart';
 import 'package:nelayanku/data/sesi.dart';
 import 'package:nelayanku/data/stok_ikan_lokal.dart';
+import 'package:nelayanku/data/tabel_antrean_sinkron.dart';
 import 'package:nelayanku/fitur/catatan/catatan.dart';
 
 final _sesi = Sesi(
@@ -145,16 +146,23 @@ void main() {
     return (layanan, idJenis);
   }
 
+  Future<void> jual(LayananHasilLokal layanan, String idJenis) =>
+      layanan.catatPenjualan((
+        idJenis: idJenis,
+        tanggal: DateTime(2026, 12, 21),
+        lokasi: 'Ambon',
+        jumlahX100: 40000,
+        hargaPerKg: 20000,
+        pembeli: null,
+      ), tanggalDikonfirmasi: true);
+
+  Future<void> tutupPelayaran() => db
+      .update(db.pelayaran)
+      .write(const PelayaranCompanion(status: Value('Selesai')));
+
   test('batalkan hapus penjualan ditolak bila stok ikan minus (D03)', () async {
     final (layanan, idJenis) = await tangkap();
-    Future<void> jualSemua() => layanan.catatPenjualan((
-      idJenis: idJenis,
-      tanggal: DateTime(2026, 12, 21),
-      lokasi: 'Ambon',
-      jumlahX100: 40000,
-      hargaPerKg: 20000,
-      pembeli: null,
-    ), tanggalDikonfirmasi: true);
+    Future<void> jualSemua() => jual(layanan, idJenis);
     await jualSemua();
     await terimaSemua();
     await layanan.hapusPenjualan(
@@ -184,6 +192,133 @@ void main() {
 
     expect(await db.batalkanHapus(id), isTrue);
     expect((await bacaStokIkan(db, 'k1', 'p1')).single.stokX100, 40000);
+  });
+
+  group('buang data ditolak', () {
+    test('tangkapan dan penjualan dari pelayaran yang ditutup', () async {
+      final (layanan, idJenis) = await tangkap();
+      final tangkapan = await tolakTerakhir();
+      await jual(layanan, idJenis);
+      final penjualan = await tolakTerakhir('STOK_TIDAK_CUKUP');
+      expect(await db.hitungDitolakPelayaran('p1'), 2);
+      expect(await db.hitungDitolakPelayaran('p2'), 0);
+      // Selama masih Berlayar, datanya harus diperbaiki.
+      expect(await db.buangDataDitolak(tangkapan), isFalse);
+
+      await tutupPelayaran();
+      await expectLater(
+        db.buangDataDitolak(tangkapan),
+        galat('Buang penjualannya lebih dulu'),
+      );
+      expect(await db.select(db.tangkapan).get(), hasLength(1));
+      expect(await db.hitungDitolakPelayaran('p1'), 2);
+
+      expect(await db.buangDataDitolak(penjualan), isTrue);
+      expect(await db.buangDataDitolak(tangkapan), isTrue);
+      expect(await db.select(db.tangkapan).get(), isEmpty);
+      expect(await db.select(db.penjualan).get(), isEmpty);
+      // Yang tersisa hanya jenis ikan, karena tidak terkait pelayaran.
+      final sisa = await db.select(db.antreanSinkron).get();
+      expect(sisa.single.entitas, EntitasSinkron.jenisIkan);
+    });
+
+    test('"ubah" dan "hapus" yang ditolak tidak bisa dibuang', () async {
+      final (layanan, idJenis) = await tangkap();
+      await terimaSemua();
+      final id = (await layanan.muat()).tangkapan.single.idLokal;
+      await layanan.ubahTangkapan(id, (
+        idJenis: idJenis,
+        tanggal: DateTime(2026, 12, 21),
+        lokasiPerairan: null,
+        beratX100: 50000,
+      ));
+      final ubah = await tolakTerakhir();
+      await layanan.hapusTangkapan(id);
+      final hapus = await tolakTerakhir();
+      await tutupPelayaran();
+
+      expect(await db.hitungDitolakPelayaran('p1'), 1);
+      expect(await db.buangDataDitolak(ubah), isFalse);
+      expect(await db.buangDataDitolak(hapus), isFalse);
+      expect(await db.select(db.tangkapan).get(), hasLength(1));
+    });
+
+    test('pembelian mengurangi stok, dan ditolak bila stok minus', () async {
+      await tangkap();
+      final layanan = LayananPerbekalanLokal(db, 'Sutrisno');
+      await layanan.tambahItem((
+        nama: 'Solar',
+        kategori: 'BBM',
+        satuan: 'liter',
+        minimumX100: 0,
+      ), stokAwalX100: 5000);
+      await layanan.catatPembelian((
+        idItem: (await layanan.muat()).item.single.idLokal,
+        pemasok: null,
+        kuantitasX100: 10000,
+        hargaSatuan: 6800,
+        tanggal: DateTime(2026, 12, 21),
+        pelayaran: (idLokal: 'p1', kode: null, ditutup: false),
+      ));
+      final id = await tolakTerakhir();
+      await tutupPelayaran();
+      Future<void> isiStok(int stok) => db
+          .update(db.perbekalan)
+          .write(PerbekalanCompanion(stokX100: Value(stok)));
+
+      await isiStok(9000);
+      await expectLater(db.buangDataDitolak(id), galat('Solar tinggal 90.'));
+      expect((await layanan.muat()).pembelian, hasLength(1));
+
+      await isiStok(15000);
+      expect(await db.buangDataDitolak(id), isTrue);
+      expect((await layanan.muat()).item.single.stokX100, 5000);
+      expect(await db.select(db.biaya).get(), isEmpty);
+    });
+
+    test('turunan yang belum sampai ke server ikut dibuang', () async {
+      final (layanan, idJenis) = await tangkap();
+      await jual(layanan, idJenis);
+      final antrean = await db.ambilAntreanMenunggu();
+      await db
+          .into(db.persinggahan)
+          .insert(
+            PersinggahanCompanion.insert(
+              idLokal: 'id-singgah',
+              idLokalPelayaran: 'p1',
+              lokasi: 'Ambon',
+              tglTiba: '2026-12-21',
+            ),
+          );
+      await db.tambahAntreanSinkron(
+        idOperasi: 'singgah',
+        entitas: EntitasSinkron.persinggahan,
+        operasi: OperasiSinkron.buat,
+        idLokal: 'id-singgah',
+        waktuPerubahan: DateTime.utc(2026, 12, 21),
+      );
+      await (db.update(
+        db.antreanSinkron,
+      )..where((t) => t.idOperasi.equals(antrean.last.idOperasi))).write(
+        const AntreanSinkronCompanion(
+          data: Value('{"id_lokal_persinggahan":"id-singgah"}'),
+        ),
+      );
+      await db.terapkanHasilSync([
+        const HasilSinkronOperasi.ditolak('singgah'),
+        HasilSinkronOperasi.ditolak(
+          antrean.last.idOperasi,
+          kodePenolakan: 'INDUK_DITOLAK',
+        ),
+      ]);
+      await tutupPelayaran();
+
+      expect(await db.buangDataDitolak('singgah'), isTrue);
+      expect(await db.select(db.persinggahan).get(), isEmpty);
+      expect(await db.select(db.penjualan).get(), isEmpty);
+      expect(await db.select(db.tangkapan).get(), hasLength(1));
+      expect(await db.select(db.antreanSinkron).get(), hasLength(2));
+    });
   });
 
   test(

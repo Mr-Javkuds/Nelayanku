@@ -1,4 +1,4 @@
-import 'package:drift/drift.dart' show DatabaseConnection;
+import 'package:drift/drift.dart' show DatabaseConnection, Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -210,6 +210,79 @@ void main() {
     final ditolak = await db.ambilAntreanDitolak();
     expect(ditolak.single.idOperasi, 'j-1');
     expect((await db.ambilAntreanMenunggu()).single.idLokal, 'p-1');
+  });
+
+  testWidgets('"Buang data ini" bertanya dulu, lalu menghapus barisnya', (
+    tester,
+  ) async {
+    await db
+        .into(db.pelayaran)
+        .insert(
+          PelayaranCompanion.insert(
+            idLokal: 'p1',
+            idKapal: 'k1',
+            status: 'Selesai',
+            tglRencanaBerangkat: '2026-12-20',
+            waktuBerangkat: Value(DateTime.utc(2026, 12, 20)),
+            estimasiPulang: DateTime.utc(2027),
+          ),
+        );
+    await db.tambahAntreanSinkron(
+      idOperasi: 'b-1',
+      entitas: EntitasSinkron.biaya,
+      operasi: OperasiSinkron.buat,
+      idLokal: 'b-1',
+      waktuPerubahan: DateTime.utc(2027),
+      data: '{"id_lokal_pelayaran":"p1","tanggal":"2026-12-21","jumlah":50000}',
+    );
+    await db
+        .into(db.biaya)
+        .insert(
+          BiayaCompanion.insert(
+            idLokal: 'b-1',
+            idLokalPelayaran: const Value('p1'),
+            kategori: 'Pelabuhan',
+            tanggal: '2026-12-21',
+            jumlah: 50000,
+          ),
+        );
+    // Penjualannya tidak ada di HP, jadi membatalkan hapusnya pasti gagal.
+    await db.tambahAntreanSinkron(
+      idOperasi: 'h-1',
+      entitas: EntitasSinkron.penjualan,
+      operasi: OperasiSinkron.hapus,
+      idLokal: 'h-1',
+      waktuPerubahan: DateTime.utc(2027),
+    );
+    await db.terapkanHasilSync(const [
+      HasilSinkronOperasi.ditolak('b-1'),
+      HasilSinkronOperasi.ditolak('h-1'),
+    ]);
+    await buka(tester, const KeadaanPengirim(serverTerjangkau: true));
+
+    Future<void> pilih(String jawaban) async {
+      await tester.tap(find.text('Buang data ini'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Biaya (21 Des 2026, Rp50.000)'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('tidak bisa dibatalkan'), findsOneWidget);
+      await tester.tap(find.text(jawaban));
+      await tester.pumpAndSettle();
+    }
+
+    await pilih('Kembali');
+    expect(await db.ambilAntreanDitolak(), hasLength(2));
+    await pilih('Buang');
+    expect(find.text('Buang data ini'), findsNothing);
+    expect(await db.select(db.biaya).get(), isEmpty);
+    expect((await db.ambilAntreanDitolak()).single.idOperasi, 'h-1');
+
+    await tester.tap(find.text('Batalkan hapus'));
+    await tester.pump();
+    expect(find.textContaining('Terjadi gangguan'), findsOneWidget);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('hanya turunan tersisa: dihitung menunggu dan tombol aktif', (

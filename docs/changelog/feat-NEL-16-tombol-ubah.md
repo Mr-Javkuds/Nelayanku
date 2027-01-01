@@ -55,3 +55,13 @@
 - ID: NEL-16, SRS-F16
 - Perubahan: Perbaikan catatan yang ditolak memakai satu pembaruan untuk semua operasinya, dan pemilihan layar ubah diringkas. Perilakunya tetap
 - Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: feat
+- ID: NEL-16, SRS-F16, D03, SYS-DATA-5
+- Perubahan: Data baru yang ditolak server dari pelayaran yang sudah ditutup punya tombol "Buang data ini". Setelah dikonfirmasi, data, turunannya, dan operasinya dihapus dari HP; ditolak dengan pesan bila stok menjadi minus. Perubahan ("ubah") yang ditolak dari pelayaran yang sudah ditutup belum bisa dibuang, karena HP tidak menyimpan isi lamanya. Tersedia juga fungsi `hitungDitolakPelayaran` untuk peringatan saat menutup pelayaran
+- Uji: Belum
