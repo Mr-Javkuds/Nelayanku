@@ -144,4 +144,4 @@
 - Jenis: fix
 - ID: NEL-16, SRS-F16
 - Perubahan: Pindah tab menu bawah Nelayan dan Pengelola memakai `NoTransitionPage` tanpa animasi geser agar bilah navigasi tetap diam, beserta tes perpindahan tab
-- Uji: Belum
+- Uji: Sesuai (catatan kecil, Zadine 1): tab aktif berpindah benar dan tombol kembali wajar di semua tab (rute.dart:81-94,99-107,117-126,131-145,157-166,169-176,204-212,254-261; aplikasi_test.dart:209-237); catatan: tes NoTransitionPage baru hanya mencakup tab Nelayan, belum Pengelola, dan tombol kembali perangkat langsung keluar aplikasi dari tab mana pun (perilaku lama, bukan dari perubahan ini). Belum (Zadine 1): perubahan ini hanya mengganti builder GoRoute ke NoTransitionPage, bukan StatefulShellRoute.indexedStack, jadi data di database/provider aman tapi state UI lokal yang belum tersimpan hilang saat pindah tab lalu kembali - input form di FormTangkapan/FormPenjualan, tab aktif di HalamanHasil, dan posisi scroll (rute.dart:78-176,204-212). dart format, flutter analyze, flutter test (mobile 562, domain 29, api_client 47 lulus), dan build APK debug dev semua lulus (Zamil) pada commit 867140c
