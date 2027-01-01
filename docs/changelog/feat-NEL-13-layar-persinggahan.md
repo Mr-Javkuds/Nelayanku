@@ -1,0 +1,7 @@
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Addin 2
+- Jenis: feat
+- ID: SRS-F05, D02, SYS-DATA-2, NEL-13
+- Perubahan: Menambah layar daftar dan form catat/ubah/hapus persinggahan (`HalamanPersinggahan` dan `HalamanFormPersinggahan`) dengan data dan aksi dari luar (parameter/callback). Validasi lokasi wajib maks. 100 karakter, tanggal tiba wajib, tanggal berangkat tidak boleh sebelum tiba, dialog konfirmasi bila tanggal di luar rentang pelayaran, dan tampilkan pesan penolakan hapus bila masih dipakai penjualan.
+- Uji: Belum
