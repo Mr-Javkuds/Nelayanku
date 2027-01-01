@@ -71,6 +71,16 @@ void main() {
     expect(find.text('Hasil wajib diisi.'), findsNothing);
   });
 
+  testWidgets('cara kontak Lainnya dikirim sesuai kontrak', (tester) async {
+    final wadah = await buka(tester);
+    await isi(tester);
+    await tekan(tester, find.text('Lainnya'));
+    await tekan(tester, tombol);
+    expect(layanan.diterima.single.caraKontak, CaraKontak.lainnya);
+    final detail = await wadah.read(detailKasusProvider(idAktif).future);
+    expect(detail.tindakLanjut.last.caraKontak, 'Lainnya');
+  });
+
   testWidgets('tersimpan, lalu detail dan daftar dimuat ulang', (tester) async {
     final wadah = await buka(tester);
     wadah.listen(daftarKasusProvider(true), (_, _) {});
@@ -119,6 +129,9 @@ void main() {
       ..penahanCatat!.complete();
     await tester.pumpAndSettle();
 
+    // Formulir di belakang dialog tidak berganti menjadi pesan galat.
+    expect(find.text(_ditolak.pesan), findsNothing);
+    expect(tombol, findsOneWidget);
     await tekan(tester, find.text('Perbarui'));
     expect(aksi, hasLength(1));
   });
@@ -185,9 +198,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(layanan.diterima, hasLength(1));
 
-    // Selama layarnya belum tertutup, tombolnya tetap mati.
+    // Selama layarnya belum tertutup, tombol dan isiannya tetap mati.
     await tekan(tester, find.text('Nanti'));
     expect(tester.widget<Tombol>(tombol).onTekan, isNull);
+    for (final isian in tester.widgetList<IsianTeks>(find.byType(IsianTeks))) {
+      expect(isian.aktif, isFalse, reason: isian.label);
+    }
+    for (final pilihan in tester.widgetList<PilihanBulat>(
+      find.byType(PilihanBulat),
+    )) {
+      expect(pilihan.onTekan, isNull, reason: pilihan.label);
+    }
   });
 
   testWidgets('kasus tidak ditemukan: tanpa formulir', (tester) async {
@@ -217,7 +238,10 @@ void main() {
     await isi(tester);
     await tekan(tester, tombol);
     (wadah.read(sesiProvider.notifier) as SesiKontrol).gantiAkun('b');
+    layanan.galat = _ditolak;
     await tester.pumpAndSettle();
+    // Kasus akun lama tidak ikut tampil di belakang dialog.
+    expect(tombol, findsNothing);
     await tekan(tester, find.text('Perbarui'));
     expect(aksi, isEmpty);
   });

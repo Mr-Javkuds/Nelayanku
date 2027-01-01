@@ -36,8 +36,11 @@ class _HalamanTindakLanjutState extends ConsumerState<HalamanTindakLanjut>
   String? _galatCaraKontak;
   String? _galatHasil;
 
-  /// Tombolnya tetap mati sampai layar ditutup, supaya tidak tercatat dua kali.
-  bool _tersimpan = false;
+  /// Terisi setelah tersimpan. Formulirnya tetap tampil di belakang dialog,
+  /// tetapi terkunci supaya tidak tercatat dua kali.
+  ({String? akun, Kasus kasus})? _tersimpan;
+
+  bool get _terkunci => menyimpan || _tersimpan != null;
 
   @override
   void dispose() {
@@ -90,7 +93,7 @@ class _HalamanTindakLanjutState extends ConsumerState<HalamanTindakLanjut>
     }
     setState(() {
       menyimpan = false;
-      _tersimpan = true;
+      _tersimpan = (akun: akun, kasus: kasus);
     });
     if (!masihTerbuka || !_akunMasih(akun)) return;
 
@@ -124,6 +127,8 @@ class _HalamanTindakLanjutState extends ConsumerState<HalamanTindakLanjut>
     // Bukan `.value`, yang masih memuat data akun lama saat akun berganti.
     final kasus = switch (hasil) {
       AsyncData(:final value) => value.kasus,
+      _ when _tersimpan?.akun == ref.watch(idPengelolaAktifProvider) =>
+        _tersimpan?.kasus,
       _ => null,
     };
     final terhubung = ref.watch(adaKoneksiProvider);
@@ -137,7 +142,9 @@ class _HalamanTindakLanjutState extends ConsumerState<HalamanTindakLanjut>
           : Tombol(
               label: 'Catat tindak lanjut',
               memuat: menyimpan,
-              onTekan: terhubung && !_tersimpan ? () => _simpan(kasus) : null,
+              onTekan: terhubung && _tersimpan == null
+                  ? () => _simpan(kasus)
+                  : null,
             ),
       child: kasus == null
           ? KeadaanBelumDimuat(
@@ -155,14 +162,14 @@ class _HalamanTindakLanjutState extends ConsumerState<HalamanTindakLanjut>
                   controller: _hasil,
                   petunjuk: 'mis. Terhubung, kapal di Ambon',
                   galat: _galatHasil,
-                  aktif: !menyimpan,
+                  aktif: !_terkunci,
                   onBerubah: (_) => setState(() => _galatHasil = null),
                 ),
                 IsianTeks(
                   label: 'Catatan',
                   controller: _catatan,
                   baris: 3,
-                  aktif: !menyimpan,
+                  aktif: !_terkunci,
                 ),
                 const Keterangan(
                   'Catatan tidak dapat diubah setelah disimpan.',
@@ -192,7 +199,7 @@ class _HalamanTindakLanjutState extends ConsumerState<HalamanTindakLanjut>
               PilihanBulat(
                 label: cara.nilai,
                 terpilih: cara == _caraKontak,
-                onTekan: menyimpan
+                onTekan: _terkunci
                     ? null
                     : () => setState(() {
                         _caraKontak = cara;

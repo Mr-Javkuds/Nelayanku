@@ -63,7 +63,8 @@ typedef TindakLanjut = ({
 /// Cara kontak yang bisa dipilih di PGL-09.
 enum CaraKontak {
   radio('Radio'),
-  telepon('Telepon');
+  telepon('Telepon'),
+  lainnya('Lainnya');
 
   const CaraKontak(this.nilai);
 
