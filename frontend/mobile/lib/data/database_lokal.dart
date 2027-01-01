@@ -406,6 +406,81 @@ class DatabaseLokal extends _$DatabaseLokal {
         return !ditolak.any((o) => o.operasi == OperasiSinkron.buat);
       });
 
+  /// Membatalkan "hapus" yang ditolak server: datanya tampil lagi di HP dan
+  /// operasi "hapus"-nya dibuang. Mengembalikan `false` bila [idOperasi] bukan
+  /// "hapus" yang ditolak, misalnya karena tombolnya tertekan dua kali.
+  Future<bool> batalkanHapus(String idOperasi) => transaction(() async {
+    final hapus = await _cariDitolak(idOperasi);
+    if (hapus == null || hapus.operasi != OperasiSinkron.hapus) return false;
+    final TableInfo? tabel = switch (hapus.entitas) {
+      EntitasSinkron.checklist => checklist,
+      EntitasSinkron.persinggahan => persinggahan,
+      EntitasSinkron.jenisIkan => jenisIkan,
+      EntitasSinkron.tangkapan => tangkapan,
+      EntitasSinkron.penjualan => penjualan,
+      EntitasSinkron.perbekalan => perbekalan,
+      // Pembelian disimpan di tabel biaya.
+      EntitasSinkron.pembelian || EntitasSinkron.biaya => biaya,
+      EntitasSinkron.perawatan => perawatan,
+      // Menurut kontrak, keduanya tidak punya operasi "hapus".
+      EntitasSinkron.pelayaran || EntitasSinkron.estimasi => null,
+    };
+    if (tabel == null) return false;
+
+    await customUpdate(
+      'UPDATE ${tabel.actualTableName} SET dihapus_pada = NULL '
+      'WHERE id_lokal = ?',
+      variables: [Variable(hapus.idLokal)],
+      updates: {tabel},
+    );
+    // Stok ikan dihitung dari tangkapan dan penjualan, jadi pulih sendiri.
+    if (hapus.entitas == EntitasSinkron.pembelian) {
+      await _kembalikanStokPembelian(hapus);
+    }
+    await (delete(
+      antreanSinkron,
+    )..where((t) => t.idOperasi.equals(idOperasi))).go();
+    return true;
+  });
+
+  /// Menambahkan lagi jumlah yang dikurangi saat pembeliannya dihapus.
+  Future<void> _kembalikanStokPembelian(ItemAntreanSinkron hapus) async {
+    final beli = await (select(
+      biaya,
+    )..where((t) => t.idLokal.equals(hapus.idLokal))).getSingle();
+    final barang = await (select(
+      perbekalan,
+    )..where((t) => t.idLokal.equals(beli.idLokalPerbekalan!))).getSingle();
+    // Stok yang disesuaikan sesudah penghapusan adalah hasil hitung nyata.
+    if (barang.diubahPada?.isAfter(hapus.waktuPerubahan) ?? false) return;
+    await (update(
+      perbekalan,
+    )..where((t) => t.idLokal.equals(barang.idLokal))).write(
+      PerbekalanCompanion(
+        stokX100: Value(barang.stokX100 + beli.kuantitasX100!),
+      ),
+    );
+  }
+
+  /// Mengirim ulang pelayaran yang ditolak. Isi dan waktunya tetap, hanya
+  /// `id_operasi` yang baru. Mengembalikan `false` bila [idOperasi] bukan
+  /// pelayaran yang ditolak.
+  Future<bool> kirimUlangPelayaran(String idOperasi) => transaction(() async {
+    final lama = await _cariDitolak(idOperasi);
+    if (lama == null || lama.entitas != EntitasSinkron.pelayaran) return false;
+    await perbaikiOperasiDitolak(
+      idOperasiLama: idOperasi,
+      idOperasiBaru: const Uuid().v4(),
+      waktuPerubahan: lama.waktuPerubahan,
+    );
+    return true;
+  });
+
+  Future<ItemAntreanSinkron?> _cariDitolak(String idOperasi) async =>
+      (await ambilAntreanDitolak())
+          .where((o) => o.idOperasi == idOperasi)
+          .firstOrNull;
+
   /// Mengembalikan operasi `ditolak` yang harus diperbaiki pengguna, urut
   /// `nomor_urut` naik. `INDUK_DITOLAK` tidak termasuk: dikirim ulang otomatis
   /// setelah induknya diperbaiki.

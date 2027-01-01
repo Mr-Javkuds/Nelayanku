@@ -182,6 +182,36 @@ void main() {
     expect(find.text(_semuaTerkirim), findsNothing);
   });
 
+  testWidgets('tombol hanya ada di "hapus" dan pelayaran yang ditolak', (
+    tester,
+  ) async {
+    await tambah('p-1', EntitasSinkron.pelayaran, kode: 'PELAYARAN_AKTIF_ADA');
+    await tambah('j-1', EntitasSinkron.penjualan, kode: 'STOK_TIDAK_CUKUP');
+    await db.tambahAntreanSinkron(
+      idOperasi: 'h-1',
+      entitas: EntitasSinkron.perbekalan,
+      operasi: OperasiSinkron.hapus,
+      idLokal: 'h-1',
+      waktuPerubahan: DateTime.utc(2027),
+    );
+    await db.ubahStatusAntrean(
+      idOperasi: 'h-1',
+      status: StatusSinkron.ditolak,
+      pesanPenolakan: 'Masih dipakai.',
+    );
+    await buka(tester, const KeadaanPengirim(serverTerjangkau: true));
+    expect(find.text('Masih dipakai.'), findsOneWidget);
+
+    for (final label in ['Batalkan hapus', 'Kirim ulang']) {
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(find.text(label), findsNothing);
+    }
+    final ditolak = await db.ambilAntreanDitolak();
+    expect(ditolak.single.idOperasi, 'j-1');
+    expect((await db.ambilAntreanMenunggu()).single.idLokal, 'p-1');
+  });
+
   testWidgets('hanya turunan tersisa: dihitung menunggu dan tombol aktif', (
     tester,
   ) async {

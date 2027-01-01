@@ -86,7 +86,7 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
                   onCobaLagi: () => ref.invalidate(isiSinkronProvider),
                 )
               else
-                ..._daftar(isi),
+                ..._daftar(ref.read(databaseLokalProvider), isi),
               Tombol(
                 label: 'Sinkron sekarang',
                 memuat: keadaan.mengirim,
@@ -139,7 +139,7 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
     return null;
   }
 
-  List<Widget> _daftar(IsiSinkron isi) => [
+  List<Widget> _daftar(DatabaseLokal db, IsiSinkron isi) => [
     if (isi.belumTerkirim.isNotEmpty) ...[
       _judul('Data menunggu'),
       KartuDaftar(
@@ -154,17 +154,43 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
       _judul('Perlu diperbaiki'),
       KartuDaftar(
         baris: [
-          for (final item in isi.perluDiperbaiki)
-            BarisDaftar(
-              ikon: Ikon.error,
-              judul: _namaJenis(item.entitas),
-              keterangan: item.pesanPenolakan ?? 'Data ditolak server.',
-              onTekan: onUbah(item),
-            ),
+          for (final item in isi.perluDiperbaiki) _barisDitolak(db, item),
         ],
       ),
     ],
   ];
+
+  /// "Hapus" dan pelayaran tidak punya layar ubah, jadi diberi tombol.
+  Widget _barisDitolak(DatabaseLokal db, ItemAntreanSinkron item) {
+    final id = item.idOperasi;
+    String? label;
+    VoidCallback? aksi;
+    if (item.operasi == OperasiSinkron.hapus) {
+      label = 'Batalkan hapus';
+      aksi = () => db.batalkanHapus(id);
+    } else if (item.entitas == EntitasSinkron.pelayaran) {
+      label = 'Kirim ulang';
+      aksi = () => db.kirimUlangPelayaran(id);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        BarisDaftar(
+          ikon: Ikon.error,
+          judul: _namaJenis(item.entitas),
+          keterangan: item.pesanPenolakan ?? 'Data ditolak server.',
+          onTekan: onUbah(item),
+        ),
+        if (label != null)
+          Tombol(
+            label: label,
+            gaya: GayaTombol.teks,
+            ukuran: UkuranTombol.sedang,
+            onTekan: aksi,
+          ),
+      ],
+    );
+  }
 
   Widget _judul(String teks) =>
       Semantics(header: true, child: Text(teks, style: Huruf.titleMd));
