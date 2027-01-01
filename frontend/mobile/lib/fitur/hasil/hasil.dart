@@ -24,10 +24,10 @@ typedef IsianTangkapan = ({
   int beratX100,
 });
 
-/// Mengikuti skema `IsianPenjualan` di `contracts/openapi.yaml`. Persinggahan
-/// menyusul bersama NEL-13.
+/// Mengikuti skema `IsianPenjualan` di `contracts/openapi.yaml`.
 typedef IsianPenjualan = ({
   String idJenis,
+  String? idPersinggahan,
   DateTime tanggal,
   String lokasi,
 
@@ -62,6 +62,7 @@ typedef IsiHasil = ({
   /// Hanya dari pelayaran yang sedang Berlayar.
   List<CatatanTangkapan> tangkapan,
   List<CatatanPenjualan> penjualan,
+  List<({String idLokal, String lokasi})> persinggahan,
 });
 
 /// Tangkapan dan penjualan pada pelayaran yang sedang Berlayar, untuk kapal

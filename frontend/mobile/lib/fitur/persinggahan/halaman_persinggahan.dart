@@ -27,12 +27,14 @@ class IsianPersinggahan {
     required this.tglTiba,
     this.tglBerangkat,
     this.catatan,
+    this.konfirmasiTanggal = false,
   });
 
   final String lokasi;
   final DateTime tglTiba;
   final DateTime? tglBerangkat;
   final String? catatan;
+  final bool konfirmasiTanggal;
 }
 
 /// Simpan persinggahan baru (`idLokal == null`) atau ubah yang sudah ada.
@@ -259,6 +261,7 @@ class _HalamanFormPersinggahanState extends State<HalamanFormPersinggahan> {
         tglTiba: tglTiba,
         tglBerangkat: tglBerangkat,
         catatan: catatan.isEmpty ? null : catatan,
+        konfirmasiTanggal: diLuar,
       ),
     );
     if (!mounted) return;

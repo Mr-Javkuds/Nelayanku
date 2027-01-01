@@ -114,7 +114,7 @@ void main() {
     expect(find.text('Belum ada checklist'), findsOneWidget);
     await tester.tap(find.text('Persinggahan'));
     await tester.pumpAndSettle();
-    expect(find.text('Belum tersedia'), findsOneWidget);
+    expect(find.text('Belum ada persinggahan.'), findsOneWidget);
     await tutupLayar(tester, wadah);
   });
 

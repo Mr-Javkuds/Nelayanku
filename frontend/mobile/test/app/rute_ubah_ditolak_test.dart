@@ -74,9 +74,10 @@ void main() {
       EntitasSinkron.penjualan: '/nelayan/tangkapan',
       EntitasSinkron.jenisIkan: '/nelayan/tangkapan?jenis=x',
       EntitasSinkron.checklist: '/nelayan/pelayaran/p1/checklist',
+      EntitasSinkron.persinggahan: '/nelayan/pelayaran/p1/persinggahan',
     };
     for (final jenis in EntitasSinkron.values) {
-      // Pelayaran, estimasi, dan persinggahan tidak punya layar ubah.
+      // Pelayaran dan estimasi tidak punya layar ubah.
       expect(ruteUbah(_item(jenis)), alamat[jenis], reason: jenis.nilai);
       expect(ruteUbah(_item(jenis, OperasiSinkron.buat)), alamat[jenis]);
       expect(ruteUbah(_item(jenis, OperasiSinkron.hapus)), isNull);
