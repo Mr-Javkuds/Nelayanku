@@ -1,0 +1,24 @@
+# PostgreSQL untuk pengembangan di laptop.
+# Dari folder utama: docker compose --env-file .env -f infra/compose.dev.yaml up -d
+name: nelayanku-dev
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: nelayanku
+      POSTGRES_DB: nelayanku
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env}
+    ports:
+      # Hanya bisa dibuka dari laptop ini.
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - data-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "nelayanku", "-d", "nelayanku"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  data-postgres:

@@ -2,10 +2,12 @@ import 'package:domain/domain.dart'
     show Keuangan, PenjualanDihitung, hitungKeuangan;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/sesi_provider.dart';
+import '../../data/database_provider.dart';
+import '../../data/layanan_laba_rugi_lokal.dart';
 import '../biaya/biaya.dart';
 import '../pantauan/pantauan.dart' show StatusPelayaran;
 import '../perawatan/perawatan.dart';
-import 'layanan_laba_rugi_tiruan.dart';
 
 export 'package:domain/domain.dart' show Keuangan, PenjualanDihitung;
 
@@ -30,9 +32,12 @@ abstract interface class LayananLabaRugi {
   Future<PenjualanPelayaran> muat(String idPelayaran);
 }
 
-/// Masih data tiruan. Ganti di sini setelah penyimpanan lokalnya tersedia.
+/// Dibaca dari database lokal akun yang sedang masuk.
 final layananLabaRugiProvider = Provider<LayananLabaRugi>(
-  (ref) => LayananLabaRugiTiruan(),
+  (ref) => LayananLabaRugiLokal(
+    ref.watch(databaseLokalProvider),
+    ref.watch(sesiProvider.select((s) => s?.idKapal)) ?? '',
+  ),
 );
 
 /// Laba/rugi satu pelayaran menurut id lokalnya. Dihitung ulang sendiri setiap

@@ -1,12 +1,12 @@
 import 'dart:convert';
 
+import 'package:domain/domain.dart' show StatusPelayaran;
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../fitur/biaya/biaya.dart';
 import 'database_lokal.dart';
 import 'tabel_antrean_sinkron.dart';
-import 'tabel_pelayaran.dart';
 
 /// Biaya operasional di database lokal (SRS-F11, SRS-F16).
 ///
@@ -91,8 +91,8 @@ class LayananBiayaLokal implements LayananBiaya {
     idLokal: pelayaran.idLokal,
     kode: pelayaran.kode,
     ditutup:
-        pelayaran.status == StatusPelayaran.selesai ||
-        pelayaran.status == StatusPelayaran.dibatalkan,
+        pelayaran.status == StatusPelayaran.selesai.teks ||
+        pelayaran.status == StatusPelayaran.dibatalkan.teks,
   );
 
   /// Status dibaca dari database, bukan dari isian layar yang bisa usang.

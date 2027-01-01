@@ -14,4 +14,10 @@ updates:
       interval: weekly
     commit-message:
       prefix: chore(frontend)
-  # Tambahkan gomod untuk /backend setelah backend/go.mod ada.
+  - package-ecosystem: gomod
+    directory: /backend
+    target-branch: develop
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore(backend)

@@ -1,8 +1,14 @@
+import 'dart:convert';
+
+import 'package:domain/domain.dart'
+    show Penolakan, StatusPelayaran, periksaBukaPelayaran, periksaUbahStatus;
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:uuid/uuid.dart';
 
+import 'sesi.dart';
 import 'tabel_antrean_sinkron.dart';
 import 'tabel_hasil.dart';
 import 'tabel_operasional.dart';
@@ -50,6 +56,32 @@ class HasilSinkronOperasi {
   final String? pesanPenolakan;
 }
 
+/// Pengganti galat asli database, karena galat asli memuat isian pengguna.
+class GalatDatabase implements Exception {
+  const GalatDatabase();
+
+  @override
+  String toString() => 'Terjadi gangguan. Coba lagi nanti.';
+}
+
+/// Satu pelayaran beserta riwayatnya, dari yang terlama.
+typedef PelayaranDanRiwayat = ({
+  DataPelayaran pelayaran,
+  List<DataRiwayat> riwayat,
+});
+
+/// Item checklist yang langsung ada di setiap pelayaran baru (NEL-08).
+const _checklistBawaan = [
+  ('Solar', 'BBM'),
+  ('Es balok', 'Es/Freezer'),
+  ('Beras', 'Makanan'),
+  ('Jaring', 'Alat tangkap'),
+  ('Pelampung', 'Keselamatan'),
+  ('Radio', 'Keselamatan'),
+  ('Kotak P3K', 'Obat'),
+  ('Filter oli', 'Suku cadang'),
+];
+
 /// Basis data SQLite lokal aplikasi mobile (Drift).
 @DriftDatabase(
   tables: [
@@ -64,6 +96,7 @@ class HasilSinkronOperasi {
     Perbekalan,
     Biaya,
     Perawatan,
+    Checklist,
   ],
 )
 class DatabaseLokal extends _$DatabaseLokal {
@@ -73,10 +106,14 @@ class DatabaseLokal extends _$DatabaseLokal {
   DatabaseLokal.memori() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    // Versi 2 hanya menambah tabel checklist; data lama tidak disentuh.
+    onUpgrade: (m, dari, ke) async {
+      if (dari < 2) await m.createTable(checklist);
+    },
     onCreate: (m) async {
       await m.createAll();
       await customStatement(
@@ -278,88 +315,275 @@ class DatabaseLokal extends _$DatabaseLokal {
     return data;
   }
 
-  /// Membuka pelayaran berstatus `Persiapan` dan menulis riwayat awal dalam
-  /// satu transaksi (SRS-F03, D01, N06).
-  Future<void> bukaPelayaran({
-    required String idLokal,
-    required String idLokalRiwayat,
-    required String idKapal,
-    required String tglRencanaBerangkat,
+  /// Membuka pelayaran untuk kapal di [sesi] (SRS-F03, D01, N06).
+  ///
+  /// Mengembalikan `null` bila tersimpan, atau [Penolakan] bila melanggar
+  /// aturan dan tidak ada yang berubah.
+  Future<Penolakan?> bukaPelayaran({
+    required DateTime rencanaBerangkat,
     required DateTime estimasiPulang,
     required DateTime waktuPerubahan,
-    required String namaPelaku,
-    required String peranPelaku,
-    String sumber = 'offline',
+    required Sesi sesi,
     String? catatan,
-  }) => transaction(() async {
+  }) => _transaksiAman(() async {
+    final idKapal = sesi.idKapal;
+    if (idKapal == null) throw StateError('Akun ini tidak punya kapal');
+
+    final aktif =
+        await (select(pelayaran)
+              ..where((t) => t.idKapal.equals(idKapal) & _aktif(t))
+              ..limit(1))
+            .getSingleOrNull();
+    final penolakan = periksaBukaPelayaran(
+      adaPelayaranAktif: aktif != null,
+      rencanaBerangkat: rencanaBerangkat,
+      estimasiPulang: estimasiPulang,
+    );
+    if (penolakan != null) return penolakan;
+
+    final idLokal = const Uuid().v4();
+    // Tanggal kalender tanpa jam, mis. "2027-01-05".
+    final tanggal = rencanaBerangkat.toIso8601String().substring(0, 10);
     await into(pelayaran).insert(
       PelayaranCompanion.insert(
         idLokal: idLokal,
         idKapal: idKapal,
-        status: StatusPelayaran.persiapan,
-        tglRencanaBerangkat: tglRencanaBerangkat,
-        estimasiPulang: estimasiPulang.toUtc(),
+        status: StatusPelayaran.persiapan.teks,
+        tglRencanaBerangkat: tanggal,
+        estimasiPulang: estimasiPulang,
         catatan: Value(catatan),
       ),
     );
-    await into(riwayat).insert(
-      RiwayatCompanion.insert(
-        idLokal: idLokalRiwayat,
-        idLokalPelayaran: idLokal,
-        jenis: JenisRiwayat.status,
-        nilaiBaru: StatusPelayaran.persiapan,
-        waktuPerubahan: waktuPerubahan.toUtc(),
-        namaPelaku: namaPelaku,
-        peranPelaku: peranPelaku,
-        sumber: sumber,
-      ),
+    await _catatStatus(
+      idLokalPelayaran: idLokal,
+      operasi: OperasiSinkron.buat,
+      statusBaru: StatusPelayaran.persiapan,
+      waktuPerubahan: waktuPerubahan,
+      sesi: sesi,
+      data: {
+        'tgl_rencana_berangkat': tanggal,
+        'estimasi_pulang': estimasiPulang.toUtc().toIso8601String(),
+        'catatan': catatan,
+      },
     );
+    await _isiChecklistBawaan(idLokal, waktuPerubahan);
+    return null;
   });
 
-  /// Mengubah status pelayaran dan mencatat riwayat `STATUS` dalam satu
-  /// transaksi. `nilai_lama` dibaca langsung dari database (SRS-F03, N06).
-  Future<void> ubahStatusPelayaran({
+  /// Dipanggil di dalam transaksi buka pelayaran, setelah antrean
+  /// pelayarannya, supaya server menerima induknya lebih dulu.
+  Future<void> _isiChecklistBawaan(
+    String idLokalPelayaran,
+    DateTime waktuPerubahan,
+  ) async {
+    for (final (nama, kategori) in _checklistBawaan) {
+      final idLokal = const Uuid().v4();
+      await into(checklist).insert(
+        ChecklistCompanion.insert(
+          idLokal: idLokal,
+          idLokalPelayaran: idLokalPelayaran,
+          namaItem: nama,
+          kategori: kategori,
+          status: NilaiStatusChecklist.belumSiap,
+        ),
+      );
+      await tambahAntreanSinkron(
+        idOperasi: const Uuid().v4(),
+        entitas: EntitasSinkron.checklist,
+        operasi: OperasiSinkron.buat,
+        idLokal: idLokal,
+        waktuPerubahan: waktuPerubahan,
+        data: jsonEncode({
+          'id_lokal_pelayaran': idLokalPelayaran,
+          'nama_item': nama,
+          'kategori': kategori,
+          'status': NilaiStatusChecklist.belumSiap,
+          'alasan_pengecualian': null,
+        }),
+      );
+    }
+  }
+
+  /// Mulai berlayar, tutup, atau batalkan (SRS-F03, D02, D04, N06).
+  ///
+  /// [waktu] adalah waktu berangkat untuk Berlayar dan waktu pulang aktual
+  /// untuk Selesai. Kesiapan dihitung dari checklist: item Dikecualikan tanpa
+  /// alasan dianggap belum siap. Hasilnya sama seperti [bukaPelayaran].
+  Future<Penolakan?> ubahStatusPelayaran({
     required String idLokalPelayaran,
-    required String idLokalRiwayat,
-    required String statusBaru,
+    required StatusPelayaran statusBaru,
     required DateTime waktuPerubahan,
-    required String namaPelaku,
-    required String peranPelaku,
-    String sumber = 'offline',
-    DateTime? waktuBerangkat,
-    DateTime? waktuPulangAktual,
+    required Sesi sesi,
+    DateTime? waktu,
     String? alasan,
-    bool? denganPengecualian,
-  }) => transaction(() async {
+  }) => _transaksiAman(() async {
     final lama = await _ambilPelayaran(idLokalPelayaran);
+    if (lama.idKapal != sesi.idKapal) {
+      // Kapal lain: pesannya sama dengan yang tidak ada (SYS-AUTH-3).
+      throw StateError('Pelayaran $idLokalPelayaran tidak ditemukan');
+    }
+    final berlayar = statusBaru == StatusPelayaran.berlayar;
+    final batal = statusBaru == StatusPelayaran.dibatalkan;
+    // Tanpa detik, supaya server tidak menolak waktu yang diterima HP.
+    final waktuMenit = waktu?.toUtc().copyWith(
+      second: 0,
+      millisecond: 0,
+      microsecond: 0,
+    );
+    final item =
+        await (select(checklist)..where(
+              (t) =>
+                  t.idLokalPelayaran.equals(idLokalPelayaran) &
+                  t.dihapusPada.isNull(),
+            ))
+            .get();
+    bool dikecualikan(DataChecklist i) =>
+        i.status == NilaiStatusChecklist.dikecualikan &&
+        (i.alasanPengecualian ?? '').trim().isNotEmpty;
+    final itemBelumSiap = item
+        .where((i) => i.status != NilaiStatusChecklist.siap && !dikecualikan(i))
+        .length;
+    final penolakan = periksaUbahStatus(
+      dari: StatusPelayaran.values.firstWhere((s) => s.teks == lama.status),
+      ke: statusBaru,
+      totalItem: item.length,
+      itemBelumSiap: itemBelumSiap,
+      sekarang: waktuPerubahan,
+      alasan: alasan,
+      waktuBerangkat: berlayar ? waktuMenit : lama.waktuBerangkat,
+      waktuPulang: waktuMenit,
+    );
+    if (penolakan != null) return penolakan;
+
+    final alasanBatal = batal ? alasan?.trim() : null;
     await (update(
       pelayaran,
     )..where((t) => t.idLokal.equals(idLokalPelayaran))).write(
       PelayaranCompanion(
-        status: Value(statusBaru),
-        waktuBerangkat: Value.absentIfNull(waktuBerangkat?.toUtc()),
-        waktuPulangAktual: Value.absentIfNull(waktuPulangAktual?.toUtc()),
-        alasanBatal: statusBaru == StatusPelayaran.dibatalkan
-            ? Value.absentIfNull(alasan)
+        status: Value(statusBaru.teks),
+        waktuBerangkat: berlayar ? Value(waktuMenit) : const Value.absent(),
+        waktuPulangAktual: statusBaru == StatusPelayaran.selesai
+            ? Value(waktuMenit)
             : const Value.absent(),
-        denganPengecualian: Value.absentIfNull(denganPengecualian),
+        alasanBatal: Value(alasanBatal),
+        // Ditetapkan sekali, saat mulai berlayar.
+        denganPengecualian: berlayar
+            ? Value(item.any(dikecualikan))
+            : const Value.absent(),
       ),
     );
+    await _catatStatus(
+      idLokalPelayaran: idLokalPelayaran,
+      operasi: OperasiSinkron.ubahStatus,
+      statusLama: lama.status,
+      statusBaru: statusBaru,
+      alasan: alasanBatal,
+      waktuPerubahan: waktuPerubahan,
+      sesi: sesi,
+      data: {
+        'status_baru': statusBaru.teks,
+        if (batal)
+          'alasan': alasanBatal
+        else
+          'waktu': waktuMenit!.toIso8601String(),
+      },
+    );
+    return null;
+  });
+
+  /// Menulis satu baris riwayat dan satu operasi antrean. Menurut kontrak,
+  /// `id_lokal` riwayat status sama dengan `id_operasi`.
+  Future<void> _catatStatus({
+    required String idLokalPelayaran,
+    required OperasiSinkron operasi,
+    required StatusPelayaran statusBaru,
+    required DateTime waktuPerubahan,
+    required Sesi sesi,
+    required Map<String, Object?> data,
+    String? statusLama,
+    String? alasan,
+  }) async {
+    final idOperasi = const Uuid().v4();
     await into(riwayat).insert(
       RiwayatCompanion.insert(
-        idLokal: idLokalRiwayat,
+        idLokal: idOperasi,
         idLokalPelayaran: idLokalPelayaran,
         jenis: JenisRiwayat.status,
-        nilaiLama: Value(lama.status),
-        nilaiBaru: statusBaru,
+        nilaiLama: Value(statusLama),
+        nilaiBaru: statusBaru.teks,
         alasan: Value(alasan),
-        waktuPerubahan: waktuPerubahan.toUtc(),
-        namaPelaku: namaPelaku,
-        peranPelaku: peranPelaku,
-        sumber: sumber,
+        waktuPerubahan: waktuPerubahan,
+        namaPelaku: sesi.namaLengkap,
+        peranPelaku: sesi.peran.name.toUpperCase(),
+        sumber: 'offline',
       ),
     );
-  });
+    await tambahAntreanSinkron(
+      idOperasi: idOperasi,
+      entitas: EntitasSinkron.pelayaran,
+      operasi: operasi,
+      idLokal: idLokalPelayaran,
+      waktuPerubahan: waktuPerubahan,
+      data: jsonEncode(data),
+    );
+  }
+
+  /// Menjalankan [isi] dalam satu transaksi. Bila gagal, semua batal dan
+  /// galatnya diganti [GalatDatabase].
+  Future<T> _transaksiAman<T>(Future<T> Function() isi) async {
+    try {
+      return await transaction(isi);
+    } on Exception {
+      throw const GalatDatabase();
+    }
+  }
+
+  Expression<bool> _aktif($PelayaranTable t) => t.status.isIn([
+    for (final s in StatusPelayaran.values)
+      if (s.aktif) s.teks,
+  ]);
+
+  /// Memantau pelayaran satu kapal: yang aktif di atas, lalu yang terbaru.
+  Stream<List<DataPelayaran>> pantauDaftarPelayaran(String idKapal) =>
+      (select(pelayaran)
+            ..where((t) => t.idKapal.equals(idKapal))
+            ..orderBy([
+              (t) => OrderingTerm.desc(_aktif(t)),
+              (t) => OrderingTerm.desc(t.tglRencanaBerangkat),
+              (t) => OrderingTerm.desc(t.rowId),
+            ]))
+          .watch();
+
+  /// Memantau satu pelayaran milik [idKapal] beserta riwayatnya. `null` bila
+  /// tidak ada atau milik kapal lain.
+  Stream<PelayaranDanRiwayat?> pantauPelayaran({
+    required String idLokal,
+    required String idKapal,
+  }) {
+    final kueri =
+        select(pelayaran).join([
+            leftOuterJoin(
+              riwayat,
+              riwayat.idLokalPelayaran.equalsExp(pelayaran.idLokal),
+            ),
+          ])
+          ..where(
+            pelayaran.idLokal.equals(idLokal) &
+                pelayaran.idKapal.equals(idKapal),
+          )
+          ..orderBy([
+            OrderingTerm.asc(riwayat.waktuPerubahan),
+            OrderingTerm.asc(riwayat.rowId),
+          ]);
+    return kueri.watch().map(
+      (baris) => baris.isEmpty
+          ? null
+          : (
+              pelayaran: baris.first.readTable(pelayaran),
+              riwayat: [for (final b in baris) ?b.readTableOrNull(riwayat)],
+            ),
+    );
+  }
 
   /// Mengubah estimasi pulang pelayaran dan mencatat riwayat `ESTIMASI` dalam
   /// satu transaksi. `nilai_lama` dibaca langsung dari database (SRS-F04, N06).
