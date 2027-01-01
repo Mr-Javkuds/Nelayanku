@@ -120,8 +120,11 @@ void main() {
     await pilih(tester, 'Pilih jenis ikan', 'Tongkol');
     expect(find.text('1.200 kg'), findsOneWidget);
 
+    await tester.enterText(kolom('Lokasi perairan'), 'Laut Seram');
     await tester.enterText(kolom('Berat (kg)'), '400');
     await tekan(tester, find.text('Catat tangkapan'));
+    // Lokasi tetap ada setelah daftarnya dimuat ulang.
+    expect(find.text('Laut Seram'), findsOneWidget);
 
     expect(find.text(_tersimpan), findsOneWidget);
     expect(find.text('1.600 kg'), findsOneWidget);
@@ -140,11 +143,13 @@ void main() {
 
   testWidgets('jenis baru langsung terpilih', (tester) async {
     await _buka(tester, _LayananPalsu());
+    await tester.enterText(kolom('Berat (kg)'), '400');
     await tekan(tester, find.text('baru'));
     expect(find.text('Jenis ikan baru'), findsOneWidget);
     await tester.enterText(kolom('Nama ikan'), 'Layang');
     await tekan(tester, find.text('Tambah jenis ikan'));
     expect(find.text('Stok tersedia – Layang'), findsOneWidget);
+    expect(find.text('400'), findsOneWidget);
   });
 
   testWidgets('lembar ditutup saat menyimpan: jenisnya tetap masuk pilihan', (
@@ -194,7 +199,11 @@ void main() {
 
   testWidgets('jumlah dan harga 0 atau terlalu besar ditolak', (tester) async {
     await _buka(tester, _LayananPalsu());
-    await _jual(tester, '0', '0');
+    await _jual(tester, '500', '');
+    expect(find.text('Total: -'), findsOneWidget);
+    await tester.enterText(kolom('Jumlah (kg)'), '0');
+    await tester.enterText(kolom('Harga/kg (Rp)'), '0');
+    await tekan(tester, find.text('Catat penjualan'));
     expect(find.text('Harus lebih dari 0.'), findsNWidgets(2));
 
     await tester.enterText(kolom('Jumlah (kg)'), '100000,01');

@@ -35,7 +35,11 @@ class _HalamanHasilState extends ConsumerState<HalamanHasil> {
   @override
   Widget build(BuildContext context) {
     final hasil = ref.watch(isiHasilProvider);
-    final isi = hasil.value;
+    // Bukan `.value`, yang masih memuat data akun lama saat akun berganti.
+    final isi = switch (hasil) {
+      AsyncData(:final value) => value,
+      _ => null,
+    };
     void muatUlang() => ref.invalidate(isiHasilProvider);
 
     return Scaffold(
@@ -66,13 +70,6 @@ class _HalamanHasilState extends ConsumerState<HalamanHasil> {
               penuh: true,
               onPilih: (tab) => setState(() => _tab = tab),
             ),
-            if (isi != null && hasil.hasError)
-              BannerPesan(
-                bacaGalat(hasil.error),
-                nada: NadaBanner.galat,
-                aksi: 'Coba lagi',
-                onAksi: muatUlang,
-              ),
             if (isi == null)
               KeadaanBelumDimuat(hasil, onCobaLagi: muatUlang)
             else if (isi.waktuBerangkat == null)

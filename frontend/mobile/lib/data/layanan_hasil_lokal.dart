@@ -25,6 +25,7 @@ class LayananHasilLokal implements LayananHasil {
 
   @override
   Future<IsiHasil> muat() async {
+    _pastikanNelayan();
     final pelayaran = await _cariBerlayar();
     final jenis = await _muatJenis();
     final tangkapan = pelayaran == null

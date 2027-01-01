@@ -63,7 +63,10 @@ class _LembarJenisIkanState extends ConsumerState<_LembarJenisIkan>
   @override
   Widget build(BuildContext context) {
     final galat = galatUmum;
-    final jenis = ref.watch(isiHasilProvider).value?.jenis ?? const [];
+    final jenis = switch (ref.watch(isiHasilProvider)) {
+      AsyncData(:final value) => value.jenis,
+      _ => const <JenisIkanKapal>[],
+    };
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(Jarak.tepiLayar),

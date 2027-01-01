@@ -57,9 +57,11 @@ class _FormPenjualanState extends ConsumerState<FormPenjualan>
   int get _isiJumlah => bacaAngka(_jumlah.text, desimal: 2) ?? 0;
   int get _isiHarga => bacaAngka(_harga.text) ?? 0;
 
-  /// Kosong selama jumlah atau harganya belum sah.
+  /// Kosong selama jumlah atau harganya belum diisi atau belum sah.
   int? get _total =>
-      periksaBerat(_isiJumlah) != null || _isiHarga > batasHargaPerKg
+      periksaBerat(_isiJumlah) != null ||
+          _isiHarga == 0 ||
+          _isiHarga > batasHargaPerKg
       ? null
       : hitungTotalPenjualan(jumlahX100: _isiJumlah, hargaPerKg: _isiHarga);
 
