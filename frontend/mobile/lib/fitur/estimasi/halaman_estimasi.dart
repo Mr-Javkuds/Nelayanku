@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+import '../beranda_pengelola/beranda_pengelola.dart'
+    show berandaPengelolaProvider;
 import '../catatan/kerangka_catatan.dart';
 import '../pantauan/pantauan.dart';
 import '../pantauan/riwayat_estimasi.dart';
@@ -185,7 +187,10 @@ class _FormulirState extends ConsumerState<_Formulir>
       wadah
         ..invalidate(detailPelayaranProvider(id))
         ..invalidate(riwayatEstimasiProvider(id))
-        ..invalidate(daftarPelayaranProvider(pelayaran.idKapal));
+        ..invalidate(daftarPelayaranProvider(pelayaran.idKapal))
+        ..invalidate(berandaPengelolaProvider(pelayaran.idKapal))
+        // Tanda terlambat kapalnya ikut direset.
+        ..invalidate(daftarKapalProvider);
     });
     if (!mounted) return;
     if (!berhasil) {
