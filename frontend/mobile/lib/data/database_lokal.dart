@@ -80,7 +80,6 @@ const _kodeIndukDitolak = 'INDUK_DITOLAK';
 /// Kode server bila data yang diacu tidak ada (API-7).
 const _kodeTidakDitemukan = 'TIDAK_DITEMUKAN';
 
-
 /// Satu pelayaran beserta riwayatnya, dari yang terlama.
 typedef PelayaranDanRiwayat = ({
   DataPelayaran pelayaran,
@@ -518,13 +517,15 @@ class DatabaseLokal extends _$DatabaseLokal {
   /// operasi "hapus"-nya dibuang. Mengembalikan `false` bila [idOperasi] bukan
   /// "hapus" yang ditolak, bukan milik kapal [sesi], atau tertekan dua kali.
   /// Melempar [GalatCatatan] tanpa mengubah apa pun bila melanggar aturan stok.
-  Future<bool> batalkanHapus(String idOperasi, {required Sesi sesi}) =>
-      transaction(() async {
-        final hapus = await _cariDitolak(idOperasi);
-        if (hapus == null || hapus.operasi != OperasiSinkron.hapus) {
-          return false;
-        }
-        if (!await _milikKapalSesi(hapus, sesi)) return false;
+  Future<bool> batalkanHapus(
+    String idOperasi, {
+    required Sesi sesi,
+  }) => transaction(() async {
+    final hapus = await _cariDitolak(idOperasi);
+    if (hapus == null || hapus.operasi != OperasiSinkron.hapus) {
+      return false;
+    }
+    if (!await _milikKapalSesi(hapus, sesi)) return false;
     final tabel = _tabelCatatan(hapus.entitas);
     if (tabel == null) return false;
 
@@ -687,75 +688,78 @@ class DatabaseLokal extends _$DatabaseLokal {
         final ditolak = await _cariDitolak(idOperasi);
         if (ditolak == null || !await bisaDibuang(ditolak)) return false;
         if (!await _milikKapalSesi(ditolak, sesi)) return false;
-    final idPelayaran = (await _idPelayaran(ditolak))!;
-    // Isi turunan memuat `id_lokal` induknya. Server tidak mungkin sudah
-    // menerimanya, karena induknya ditolak.
-    bool cocokPersinggahan(String? data, String id) {
-      if (data == null) return false;
-      try {
-        final peta = jsonDecode(data);
-        return peta is Map && peta['id_lokal_persinggahan'] == id;
-      } on FormatException {
-        return false;
-      }
-    }
+        final idPelayaran = (await _idPelayaran(ditolak))!;
+        // Isi turunan memuat `id_lokal` induknya. Server tidak mungkin sudah
+        // menerimanya, karena induknya ditolak.
+        bool cocokPersinggahan(String? data, String id) {
+          if (data == null) return false;
+          try {
+            final peta = jsonDecode(data);
+            return peta is Map && peta['id_lokal_persinggahan'] == id;
+          } on FormatException {
+            return false;
+          }
+        }
 
-    final calon =
-        await (select(antreanSinkron)..where(
-              (t) =>
-                  t.operasi.equalsValue(OperasiSinkron.buat) &
-                  t.status.equalsValue(StatusSinkron.diterima).not() &
-                  (t.idLokal.equals(ditolak.idLokal) |
-                      t.data.contains(ditolak.idLokal)),
-            ))
-            .get();
-    final dibuang = ditolak.entitas != EntitasSinkron.persinggahan
-        ? calon
-        : [
-            for (final b in calon)
-              if (b.idLokal == ditolak.idLokal ||
-                  (b.entitas == EntitasSinkron.penjualan &&
-                      cocokPersinggahan(b.data, ditolak.idLokal)))
-                b,
-          ];
-    if (ditolak.entitas == EntitasSinkron.persinggahan) {
-      final idDibuang = {for (final b in dibuang) b.idLokal};
-      final pemakai =
-          await (select(penjualan)..where(
-                (t) =>
-                    t.idLokalPersinggahan.equals(ditolak.idLokal) &
-                    t.dihapusPada.isNull(),
-              ))
-              .get();
-      if (pemakai.any((p) => !idDibuang.contains(p.idLokal))) {
-        final singgah = await (select(
-          persinggahan,
-        )..where((t) => t.idLokal.equals(ditolak.idLokal))).getSingle();
-        throw GalatCatatan(
-          '${singgah.lokasi} sudah dipakai dan tidak bisa dihapus.',
-        );
-      }
-    }
-    for (final buat in dibuang) {
-      if (buat.entitas == EntitasSinkron.pembelian) {
-        await _ubahStokPembelian(buat, -1);
-      }
-      final tabel = _tabelCatatan(buat.entitas)!;
-      await customUpdate(
-        'DELETE FROM ${tabel.actualTableName} WHERE id_lokal = ?',
-        variables: [Variable(buat.idLokal)],
-        updates: {tabel},
-        updateKind: UpdateKind.delete,
-      );
-      await (delete(
-        antreanSinkron,
-      )..where((t) => t.idLokal.equals(buat.idLokal))).go();
-    }
-    if (ditolak.entitas == EntitasSinkron.tangkapan) {
-      await _tolakStokIkanMinus(idPelayaran, 'Buang penjualannya lebih dulu.');
-    }
-    return true;
-  });
+        final calon =
+            await (select(antreanSinkron)..where(
+                  (t) =>
+                      t.operasi.equalsValue(OperasiSinkron.buat) &
+                      t.status.equalsValue(StatusSinkron.diterima).not() &
+                      (t.idLokal.equals(ditolak.idLokal) |
+                          t.data.contains(ditolak.idLokal)),
+                ))
+                .get();
+        final dibuang = ditolak.entitas != EntitasSinkron.persinggahan
+            ? calon
+            : [
+                for (final b in calon)
+                  if (b.idLokal == ditolak.idLokal ||
+                      (b.entitas == EntitasSinkron.penjualan &&
+                          cocokPersinggahan(b.data, ditolak.idLokal)))
+                    b,
+              ];
+        if (ditolak.entitas == EntitasSinkron.persinggahan) {
+          final idDibuang = {for (final b in dibuang) b.idLokal};
+          final pemakai =
+              await (select(penjualan)..where(
+                    (t) =>
+                        t.idLokalPersinggahan.equals(ditolak.idLokal) &
+                        t.dihapusPada.isNull(),
+                  ))
+                  .get();
+          if (pemakai.any((p) => !idDibuang.contains(p.idLokal))) {
+            final singgah = await (select(
+              persinggahan,
+            )..where((t) => t.idLokal.equals(ditolak.idLokal))).getSingle();
+            throw GalatCatatan(
+              '${singgah.lokasi} sudah dipakai dan tidak bisa dihapus.',
+            );
+          }
+        }
+        for (final buat in dibuang) {
+          if (buat.entitas == EntitasSinkron.pembelian) {
+            await _ubahStokPembelian(buat, -1);
+          }
+          final tabel = _tabelCatatan(buat.entitas)!;
+          await customUpdate(
+            'DELETE FROM ${tabel.actualTableName} WHERE id_lokal = ?',
+            variables: [Variable(buat.idLokal)],
+            updates: {tabel},
+            updateKind: UpdateKind.delete,
+          );
+          await (delete(
+            antreanSinkron,
+          )..where((t) => t.idLokal.equals(buat.idLokal))).go();
+        }
+        if (ditolak.entitas == EntitasSinkron.tangkapan) {
+          await _tolakStokIkanMinus(
+            idPelayaran,
+            'Buang penjualannya lebih dulu.',
+          );
+        }
+        return true;
+      });
 
   /// Mengirim ulang pelayaran yang ditolak. Isi dan waktunya tetap, hanya
   /// `id_operasi` yang baru. Mengembalikan `false` bila [idOperasi] bukan
@@ -1314,7 +1318,10 @@ class DatabaseLokal extends _$DatabaseLokal {
 
     final lokasiBersih = lokasi.trim();
     if (lokasiBersih.isEmpty) {
-      return const Penolakan('ISIAN_TIDAK_SAH', 'Lokasi pelabuhan wajib diisi.');
+      return const Penolakan(
+        'ISIAN_TIDAK_SAH',
+        'Lokasi pelabuhan wajib diisi.',
+      );
     }
     if (lokasiBersih.length > 100) {
       return const Penolakan(
@@ -1410,9 +1417,7 @@ class DatabaseLokal extends _$DatabaseLokal {
       );
     }
     final waktuUtc = dihapusPada.toUtc();
-    await (update(
-      persinggahan,
-    )..where((t) => t.idLokal.equals(idLokal))).write(
+    await (update(persinggahan)..where((t) => t.idLokal.equals(idLokal))).write(
       PersinggahanCompanion(dihapusPada: Value(waktuUtc)),
     );
     if (await bersihkanAntreanSebelumHapus(idLokal)) {

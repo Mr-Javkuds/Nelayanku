@@ -202,11 +202,7 @@ void main() {
     tester,
   ) async {
     const pesanTolak = 'Pelabuhan Benoa sudah dipakai dan tidak bisa dihapus.';
-    await bukaForm(
-      tester,
-      awal: contoh(),
-      onHapus: (_) async => pesanTolak,
-    );
+    await bukaForm(tester, awal: contoh(), onHapus: (_) async => pesanTolak);
 
     await tester.tap(find.text('Hapus'));
     await tester.pumpAndSettle();

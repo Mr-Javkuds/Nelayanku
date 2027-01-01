@@ -175,12 +175,9 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
     VoidCallback? aksi;
     if (item.operasi == OperasiSinkron.hapus) {
       label = 'Batalkan hapus';
-      aksi = () => _jalankan(
-        context,
-        () async {
-          if (sesi != null) await db.batalkanHapus(id, sesi: sesi);
-        },
-      );
+      aksi = () => _jalankan(context, () async {
+        if (sesi != null) await db.batalkanHapus(id, sesi: sesi);
+      });
     } else if (item.entitas == EntitasSinkron.pelayaran) {
       label = 'Kirim ulang';
       aksi = () => _jalankan(context, () => db.kirimUlangPelayaran(id));

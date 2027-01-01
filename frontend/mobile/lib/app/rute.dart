@@ -228,7 +228,6 @@ String? ruteUbah(ItemAntreanSinkron item) {
   };
 }
 
-
 /// Kembali ke layar sebelumnya. [asal] hanya dipakai bila alamatnya dibuka
 /// langsung, tanpa `push`.
 void _kembali(BuildContext context, String asal) =>
