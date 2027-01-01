@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+import '../../app/lencana_antrean.dart';
 import '../biaya/biaya.dart' show isiBiayaProvider;
 import '../catatan/kerangka_catatan.dart';
 import '../perawatan/perawatan.dart' show isiPerawatanProvider;
@@ -33,7 +34,11 @@ class HalamanLabaRugi extends ConsumerWidget {
       ..invalidate(labaRugiProvider(id));
 
     return Scaffold(
-      appBar: BarAtas(judul: 'Rincian laba/rugi', onKembali: onKembali),
+      appBar: BarAtas(
+        judul: 'Rincian laba/rugi',
+        onKembali: onKembali,
+        kanan: const [LencanaAntrean()],
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
           Jarak.tepiLayar,

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+import '../../app/lencana_antrean.dart';
 import 'kerangka_perbekalan.dart';
 import 'lembar_sesuaikan_stok.dart';
 import 'perbekalan.dart';
@@ -58,7 +59,11 @@ class _HalamanPerbekalanState extends ConsumerState<HalamanPerbekalan> {
         (diStok ? isi.item.isNotEmpty : isi.pembelian.isNotEmpty);
 
     return Scaffold(
-      appBar: BarAtas(judul: 'Perbekalan', onKembali: widget.onKembali),
+      appBar: BarAtas(
+        judul: 'Perbekalan',
+        onKembali: widget.onKembali,
+        kanan: const [LencanaAntrean()],
+      ),
       // Saat masih kosong, tombol tambahnya sudah ada di tengah layar.
       floatingActionButton: adaIsi
           ? TombolTambah(
