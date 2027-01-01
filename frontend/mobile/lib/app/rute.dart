@@ -88,11 +88,12 @@ final ruterProvider = Provider<GoRouter>((ref) {
       _rutePelayaran(),
       GoRoute(
         path: _ruteHasil,
-        builder: (context, _) => HalamanHasil(
+        builder: (context, state) => HalamanHasil(
           onPilihTab: (i) => _bukaTabNelayan(context, i),
-          // Hanya ada bila dibuka dari detail pelayaran.
+          // Hanya ada bila dibuka dari detail pelayaran atau NEL-16.
           onKembali: context.canPop() ? context.pop : null,
           onJenisBaru: tampilkanJenisIkanBaru,
+          idJenisDiubah: state.uri.queryParameters['jenis'],
         ),
       ),
       GoRoute(
@@ -173,9 +174,11 @@ String? ruteUbah(ItemAntreanSinkron item) {
     EntitasSinkron.perbekalan ||
     EntitasSinkron.perawatan =>
       '/nelayan/${item.entitas.nilai}/${item.idLokal}',
-    EntitasSinkron.tangkapan ||
-    EntitasSinkron.penjualan ||
-    EntitasSinkron.jenisIkan => _ruteHasil,
+    EntitasSinkron.tangkapan || EntitasSinkron.penjualan => _ruteHasil,
+    EntitasSinkron.jenisIkan => Uri(
+      path: _ruteHasil,
+      queryParameters: {'jenis': item.idLokal},
+    ).toString(),
     // Item checklist dibuka lewat pelayarannya.
     EntitasSinkron.checklist =>
       '/nelayan/pelayaran/'

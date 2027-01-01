@@ -1,0 +1,7 @@
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Addin 2
+- Jenis: feat
+- ID: SRS-F08, SYS-DATA-2, NEL-12, NEL-16
+- Perubahan: Jenis ikan dapat diubah (nama dan keterangan) serta dihapus dengan konfirmasi lewat daftar di lembar NEL-12, dan baris jenis ikan yang ditolak di NEL-16 langsung membuka ubah namanya. Nama duplikat ditolak tanpa membedakan huruf besar, jenis ikan yang masih dipakai tangkapan atau penjualan aktif tidak bisa dihapus, pembatalan hapus memeriksa duplikasi nama serta status jenis ikan induknya, dan operasi buat yang ditolak untuk data yang sudah dihapus di HP dibuang dari antrean
+- Uji: Belum
