@@ -60,76 +60,77 @@ void main() {
     expect(find.text('Laba sementara'), findsNothing);
   });
 
-  testWidgets('menampilkan keempat kartu saat berlayar dan meneruskan ketukan', (
-    tester,
-  ) async {
-    final diketuk = <String>[];
-    await buka(
-      tester,
-      onStok: () => diketuk.add('stok'),
-      onPerbekalan: () => diketuk.add('perbekalan'),
-      onPerawatan: () => diketuk.add('perawatan'),
-      onKeuangan: () => diketuk.add('keuangan'),
-      data: (
-        keadaan: KeadaanBeranda.berlayar,
-        pelayaranAktif: null,
-        selisihHari: 7,
-        checklistBelumSiap: 0,
-        stokIkan: const [(namaIkan: 'Tongkol', stokX100: 120000)],
-        perbekalanStokRendah: const [
-          (
-            idLokal: 'b1',
-            isian: (
-              nama: 'Solar',
-              kategori: 'BBM',
-              satuan: 'liter',
-              minimumX100: 50000,
+  testWidgets(
+    'menampilkan keempat kartu saat berlayar dan meneruskan ketukan',
+    (tester) async {
+      final diketuk = <String>[];
+      await buka(
+        tester,
+        onStok: () => diketuk.add('stok'),
+        onPerbekalan: () => diketuk.add('perbekalan'),
+        onPerawatan: () => diketuk.add('perawatan'),
+        onKeuangan: () => diketuk.add('keuangan'),
+        data: (
+          keadaan: KeadaanBeranda.berlayar,
+          pelayaranAktif: null,
+          selisihHari: 7,
+          checklistBelumSiap: 0,
+          stokIkan: const [(namaIkan: 'Tongkol', stokX100: 120000)],
+          perbekalanStokRendah: const [
+            (
+              idLokal: 'b1',
+              isian: (
+                nama: 'Solar',
+                kategori: 'BBM',
+                satuan: 'liter',
+                minimumX100: 50000,
+              ),
+              stokX100: 20000,
+              diubahOleh: null,
+              diubahPada: null,
             ),
-            stokX100: 20000,
-            diubahOleh: null,
-            diubahPada: null,
+          ],
+          perawatanTerdekat: (
+            idLokal: 'r1',
+            isian: (
+              jenis: JenisPerawatan.rutin,
+              tanggal: DateTime(2026, 12, 1),
+              deskripsi: 'Servis mesin bantu',
+              biaya: 0,
+              status: StatusPerawatan.terjadwal,
+              jadwalBerikutnya: DateTime(2026, 12, 24),
+              pelayaran: null,
+            ),
           ),
-        ],
-        perawatanTerdekat: (
-          idLokal: 'r1',
-          isian: (
-            jenis: JenisPerawatan.rutin,
-            tanggal: DateTime(2026, 12, 1),
-            deskripsi: 'Servis mesin bantu',
-            biaya: 0,
-            status: StatusPerawatan.terjadwal,
-            jadwalBerikutnya: DateTime(2026, 12, 24),
-            pelayaran: null,
+          labaRugi: (
+            pendapatan: 100000000,
+            biayaOperasional: 10000000,
+            biayaPerawatan: 0,
+            labaRugi: 90000000,
+            biayaUmum: 0,
+            isFinal: false,
+            perluDicek: false,
           ),
         ),
-        labaRugi: (
-          pendapatan: 100000000,
-          biayaOperasional: 10000000,
-          biayaPerawatan: 0,
-          labaRugi: 90000000,
-          biayaUmum: 0,
-          isFinal: false,
-          perluDicek: false,
-        ),
-      ),
-    );
+      );
 
-    expect(find.text('Tongkol'), findsOneWidget);
-    expect(find.text('1.200 kg'), findsOneWidget);
-    expect(find.text('1 perbekalan stok rendah'), findsOneWidget);
-    expect(find.text('Solar'), findsOneWidget);
-    expect(
-      find.text('Perawatan terdekat: 24 Des 2026 – Servis mesin bantu'),
-      findsOneWidget,
-    );
-    expect(find.text('Laba sementara'), findsOneWidget);
-    expect(find.text('sementara'), findsOneWidget);
-    expect(find.text('Rp90.000.000'), findsOneWidget);
+      expect(find.text('Tongkol'), findsOneWidget);
+      expect(find.text('1.200 kg'), findsOneWidget);
+      expect(find.text('1 perbekalan stok rendah'), findsOneWidget);
+      expect(find.text('Solar'), findsOneWidget);
+      expect(
+        find.text('Perawatan terdekat: 24 Des 2026 – Servis mesin bantu'),
+        findsOneWidget,
+      );
+      expect(find.text('Laba sementara'), findsOneWidget);
+      expect(find.text('sementara'), findsOneWidget);
+      expect(find.text('Rp90.000.000'), findsOneWidget);
 
-    await tester.tap(find.text('Tongkol'));
-    await tester.tap(find.text('1 perbekalan stok rendah'));
-    await tester.tap(find.textContaining('Perawatan terdekat:'));
-    await tester.tap(find.text('Lihat rincian'));
-    expect(diketuk, ['stok', 'perbekalan', 'perawatan', 'keuangan']);
-  });
+      await tester.tap(find.text('Tongkol'));
+      await tester.tap(find.text('1 perbekalan stok rendah'));
+      await tester.tap(find.textContaining('Perawatan terdekat:'));
+      await tester.tap(find.text('Lihat rincian'));
+      expect(diketuk, ['stok', 'perbekalan', 'perawatan', 'keuangan']);
+    },
+  );
 }

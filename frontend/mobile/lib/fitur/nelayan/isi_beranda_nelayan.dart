@@ -9,12 +9,13 @@ import '../catatan/kerangka_catatan.dart';
 import 'kartu_beranda_nelayan.dart';
 
 /// Ringkasan data Beranda Nelayan dari database lokal (SRS-F12, NEL-02).
-final berandaNelayanProvider =
-    FutureProvider.autoDispose<DataBerandaNelayan?>((ref) async {
-      final sesi = ref.watch(sesiProvider);
-      if (sesi == null || sesi.idKapal == null) return null;
-      return bacaBerandaNelayan(ref.watch(databaseLokalProvider), sesi: sesi);
-    }, retry: (_, _) => null);
+final berandaNelayanProvider = FutureProvider.autoDispose<DataBerandaNelayan?>((
+  ref,
+) async {
+  final sesi = ref.watch(sesiProvider);
+  if (sesi == null || sesi.idKapal == null) return null;
+  return bacaBerandaNelayan(ref.watch(databaseLokalProvider), sesi: sesi);
+}, retry: (_, _) => null);
 
 String _tulisSelisih(int selisih) {
   if (selisih > 0) return 'H-$selisih';

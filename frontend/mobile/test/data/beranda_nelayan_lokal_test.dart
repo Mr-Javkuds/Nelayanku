@@ -226,7 +226,11 @@ void main() {
       );
     });
 
-    final berlayar = await bacaBerandaNelayan(db, sesi: _sesi(), sekarang: kini);
+    final berlayar = await bacaBerandaNelayan(
+      db,
+      sesi: _sesi(),
+      sekarang: kini,
+    );
     expect(berlayar.keadaan, KeadaanBeranda.berlayar);
     expect(berlayar.selisihHari, 7);
     expect(berlayar.stokIkan, [(namaIkan: 'Tongkol', stokX100: 60000)]);

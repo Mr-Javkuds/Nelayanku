@@ -20,31 +20,36 @@ void main() {
     addTearDown(() => tutupLayar(tester, wadah));
     if (status != null) {
       final berangkat = DateTime.now().subtract(const Duration(days: 10));
-      await db.into(db.pelayaran).insert(
-        PelayaranCompanion.insert(
-          idLokal: 'p1',
-          idKapal: 'kapal-1',
-          kode: const Value('PLY-2026-014'),
-          status: status,
-          tglRencanaBerangkat: berangkat.toIso8601String().substring(0, 10),
-          waktuBerangkat: status == 'Persiapan'
-              ? const Value.absent()
-              : Value(berangkat.toUtc()),
-          estimasiPulang: (estimasiPulang ??
-                  DateTime.now().add(const Duration(days: 7)))
-              .toUtc(),
-        ),
-      );
+      await db
+          .into(db.pelayaran)
+          .insert(
+            PelayaranCompanion.insert(
+              idLokal: 'p1',
+              idKapal: 'kapal-1',
+              kode: const Value('PLY-2026-014'),
+              status: status,
+              tglRencanaBerangkat: berangkat.toIso8601String().substring(0, 10),
+              waktuBerangkat: status == 'Persiapan'
+                  ? const Value.absent()
+                  : Value(berangkat.toUtc()),
+              estimasiPulang:
+                  (estimasiPulang ??
+                          DateTime.now().add(const Duration(days: 7)))
+                      .toUtc(),
+            ),
+          );
       if (status == 'Persiapan') {
-        await db.into(db.checklist).insert(
-          ChecklistCompanion.insert(
-            idLokal: 'c1',
-            idLokalPelayaran: 'p1',
-            namaItem: 'Solar',
-            kategori: 'BBM',
-            status: 'Belum siap',
-          ),
-        );
+        await db
+            .into(db.checklist)
+            .insert(
+              ChecklistCompanion.insert(
+                idLokal: 'c1',
+                idLokalPelayaran: 'p1',
+                namaItem: 'Solar',
+                kategori: 'BBM',
+                status: 'Belum siap',
+              ),
+            );
       }
     }
     await bukaLayar(
@@ -126,7 +131,10 @@ void main() {
       estimasiPulang: DateTime.now().subtract(const Duration(days: 3)),
     );
     expect(find.byType(BannerBatasFungsi), findsOneWidget);
-    expect(find.textContaining('Estimasi pulang sudah terlewat'), findsOneWidget);
+    expect(
+      find.textContaining('Estimasi pulang sudah terlewat'),
+      findsOneWidget,
+    );
     expect(find.textContaining('bahaya'), findsNothing);
     await tester.tap(find.text('Perbarui'));
     await tester.pumpAndSettle();
