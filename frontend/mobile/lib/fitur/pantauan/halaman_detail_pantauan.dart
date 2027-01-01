@@ -4,6 +4,7 @@ import 'package:ui_kit/ui_kit.dart';
 
 import '../catatan/kerangka_catatan.dart';
 import 'isi_tab_pantauan.dart';
+import 'kartu_kabar.dart';
 import 'kartu_pelayaran.dart';
 import 'pantauan.dart';
 
@@ -84,7 +85,10 @@ class _IsiState extends ConsumerState<_Isi> {
       spacing: Jarak.lg,
       children: [
         TandaPelayaran(pelayaran, hanyaBaca: true),
-        _KabarTerakhir(detail),
+        KartuKabar(
+          kabarTerakhir(detail),
+          sinkronTerakhir: detail.sinkronTerakhir,
+        ),
         KartuRekap(
           judul: 'Informasi pelayaran',
           baris: _informasi(pelayaran, sekarang),
@@ -146,41 +150,4 @@ class _IsiState extends ConsumerState<_Isi> {
 
   static String _waktu(DateTime? waktu) =>
       waktu == null ? '–' : formatTanggalJam(waktu.toLocal());
-}
-
-class _KabarTerakhir extends StatelessWidget {
-  const _KabarTerakhir(this.detail);
-
-  final DetailPelayaran detail;
-
-  @override
-  Widget build(BuildContext context) {
-    final diterima = detail.sinkronTerakhir;
-
-    return Kartu(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: Jarak.sm,
-        children: [
-          const Row(
-            spacing: Jarak.sm,
-            children: [
-              Icon(Ikon.campaign, size: 20, color: Warna.primary),
-              Expanded(child: Text('Kabar terakhir', style: Huruf.titleMd)),
-            ],
-          ),
-          Text(
-            kabarTerakhir(detail) ?? 'Belum ada catatan.',
-            style: Huruf.bodyMd,
-          ),
-          Keterangan(
-            diterima == null
-                ? 'Belum ada data dari HP nelayan'
-                : 'Data terakhir diterima '
-                      '${formatTanggalJam(diterima.toLocal())}',
-          ),
-        ],
-      ),
-    );
-  }
 }

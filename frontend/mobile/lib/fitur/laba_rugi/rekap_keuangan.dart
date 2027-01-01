@@ -15,39 +15,60 @@ class RekapKeuangan extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasil = keuangan.labaRugi;
-    final rugi = hasil < 0;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Jarak.lg,
       children: [
-        KartuRekap(
-          judul: 'Rincian',
-          baris: [
-            (
-              label: 'Pendapatan penjualan',
-              nilai: formatRupiah(keuangan.pendapatan),
-            ),
-            (
-              label: 'Biaya operasional',
-              nilai: formatRupiah(-keuangan.biayaOperasional),
-            ),
-            (
-              label: 'Biaya perawatan',
-              nilai: formatRupiah(-keuangan.biayaPerawatan),
-            ),
-          ],
-          total: denganHasil
-              ? (label: rugi ? 'Rugi' : 'Laba', nilai: formatRupiah(hasil))
-              : null,
-          warnaTotal: rugi ? Warna.error : Warna.success,
-        ),
+        KartuKeuangan(keuangan, judul: 'Rincian', denganHasil: denganHasil),
         Keterangan(
           'Biaya umum belum dialokasikan: ${formatRupiah(keuangan.biayaUmum)} '
           '(tidak masuk perhitungan ini).',
         ),
       ],
+    );
+  }
+}
+
+/// Pendapatan dan biaya satu pelayaran, beserta laba atau ruginya.
+class KartuKeuangan extends StatelessWidget {
+  const KartuKeuangan(
+    this.keuangan, {
+    super.key,
+    required this.judul,
+    this.denganHasil = true,
+  });
+
+  final Keuangan keuangan;
+  final String judul;
+
+  /// Tampilkan laba atau ruginya di baris paling bawah.
+  final bool denganHasil;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasil = keuangan.labaRugi;
+    final rugi = hasil < 0;
+
+    return KartuRekap(
+      judul: judul,
+      baris: [
+        (
+          label: 'Pendapatan penjualan',
+          nilai: formatRupiah(keuangan.pendapatan),
+        ),
+        (
+          label: 'Biaya operasional',
+          nilai: formatRupiah(-keuangan.biayaOperasional),
+        ),
+        (
+          label: 'Biaya perawatan',
+          nilai: formatRupiah(-keuangan.biayaPerawatan),
+        ),
+      ],
+      total: denganHasil
+          ? (label: rugi ? 'Rugi' : 'Laba', nilai: formatRupiah(hasil))
+          : null,
+      warnaTotal: rugi ? Warna.error : Warna.success,
     );
   }
 }
