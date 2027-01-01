@@ -1,15 +1,23 @@
 import 'package:api_client/api_client.dart' as api;
+import 'package:flutter/services.dart' show appFlavor;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 
 import '../data/sesi.dart';
 import 'alamat_server.dart';
+import 'klien_login_dummy.dart';
 import 'peran.dart';
 
 /// Klien login Android yang dapat diganti di tes.
 final klienLoginProvider = Provider<api.KlienLogin>(
-  (ref) => api.KlienLogin(
-    alamatServer: bacaAlamatServer().toString(),
-    platform: api.PlatformLogin.android,
+  (ref) => pilihKlienLogin(
+    appFlavor,
+    kDebugMode,
+    const String.fromEnvironment('ALAMAT_SERVER'),
+    () => api.KlienLogin(
+      alamatServer: bacaAlamatServer().toString(),
+      platform: api.PlatformLogin.android,
+    ),
   ),
 );
 
