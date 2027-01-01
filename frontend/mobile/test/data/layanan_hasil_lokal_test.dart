@@ -412,6 +412,30 @@ void main() {
     expect(sisa.where((o) => o.idLokal == id), isEmpty);
   });
 
+  test(
+    'tangkapan yang ditolak server lalu diubah langsung siap kirim',
+    () async {
+      final id = await catatTangkapan(400);
+      final buat = (await db.ambilAntreanMenunggu()).last;
+      await db.terapkanHasilSync([HasilSinkronOperasi.ditolak(buat.idOperasi)]);
+      await layanan.ubahTangkapan(id, tangkap(tongkol, 250));
+
+      expect(await db.ambilAntreanDitolak(), isEmpty);
+      final siap = (await db.ambilAntreanSiapKirim()).where(
+        (o) => o.idLokal == id,
+      );
+      expect(siap.map((o) => o.operasi), [
+        OperasiSinkron.buat,
+        OperasiSinkron.ubah,
+      ]);
+      // Server menganggap id_operasi lama sudah dijawab, jadi harus baru.
+      expect(siap.first.idOperasi, isNot(buat.idOperasi));
+      for (final operasi in siap) {
+        expect(jsonDecode(operasi.data!), containsPair('berat_x100', 25000));
+      }
+    },
+  );
+
   test('provider memakai database dan sesi yang sedang masuk', () async {
     final wadah = ProviderContainer(
       overrides: [

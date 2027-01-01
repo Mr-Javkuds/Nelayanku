@@ -5,3 +5,13 @@
 - ID: NEL-16, NEL-11, SRS-F16
 - Perubahan: Tab Sinkron di menu bawah membuka layar Status Sinkronisasi, dan lencana jumlah data menunggu di bilah atas membuka tab yang sama saat ditekan. Layar Tangkapan & Penjualan untuk Nelayan tanpa kapal menampilkan "Akun belum dapat digunakan. Hubungi Admin.". Cabang ini menggabungkan `feat/NEL-16-status-sinkronisasi` dan `feat/F08-tangkapan-penjualan`
 - Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: test
+- ID: NEL-16, SRS-F08, SRS-F16
+- Perubahan: Menggabungkan `feat/NEL-16-status-sinkronisasi` terbaru (data ditolak diperbaiki saat catatan diubah). Tes memastikan tangkapan yang ditolak server lalu diubah langsung siap kirim dengan isi baru. Kode aplikasi tidak berubah
+- Uji: Belum
