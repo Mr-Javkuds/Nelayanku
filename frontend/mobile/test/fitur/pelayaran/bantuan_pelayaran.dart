@@ -42,15 +42,16 @@ class _KlienOffline extends KlienSinkronDummy {
   Future<bool> cekServer() async => false;
 }
 
-/// Wadah berisi sesi nomor 1 dan database di memori, tanpa server.
-ProviderContainer buatWadah() {
+/// Wadah berisi sesi nomor 1 dan database di memori. Tanpa [klien], server
+/// dianggap tidak terjangkau.
+ProviderContainer buatWadah({KlienSinkronDummy klien = const _KlienOffline()}) {
   // Tes ganti akun membuka dua database, masing-masing di memori sendiri.
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   return ProviderContainer(
     overrides: [
       sesiProvider.overrideWith(_SesiPalsu.new),
       pembukaDatabaseProvider.overrideWithValue((_) => NativeDatabase.memory()),
-      klienSinkronProvider.overrideWithValue(const _KlienOffline()),
+      klienSinkronProvider.overrideWithValue(klien),
     ],
   );
 }

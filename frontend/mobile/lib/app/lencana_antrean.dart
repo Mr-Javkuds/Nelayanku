@@ -1,10 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import '../data/database_provider.dart';
 
+/// Alamat tab Sinkron (NEL-16).
+const String ruteSinkron = '/nelayan/sinkron';
+
 /// Lencana jumlah data menunggu sinkron untuk `BarAtas(kanan: ...)` (SRS-F16).
+/// Bila ditekan, membuka tab Sinkron.
 class LencanaAntrean extends ConsumerWidget {
   const LencanaAntrean({super.key});
 
@@ -17,6 +22,7 @@ class LencanaAntrean extends ConsumerWidget {
       AsyncData(:final value) when value > 0 => LencanaSinkron(
         KeadaanSinkron.menunggu,
         menunggu: value,
+        onTekan: () => context.go(ruteSinkron),
       ),
       _ => const SizedBox.shrink(),
     };

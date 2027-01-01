@@ -267,12 +267,8 @@ void main() {
   });
 
   testWidgets('Nelayan tanpa kapal hanya melihat pesan', (tester) async {
-    for (final alamat in ['', '/buka']) {
-      final wadah = await buka(
-        tester,
-        Peran.nelayan,
-        '/nelayan/pelayaran$alamat',
-      );
+    for (final alamat in ['pelayaran', 'pelayaran/buka', 'tangkapan']) {
+      final wadah = await buka(tester, Peran.nelayan, '/nelayan/$alamat');
       wadah.read(sesiProvider.notifier).state = Sesi(
         token: 'token',
         peran: Peran.nelayan,
@@ -290,6 +286,7 @@ void main() {
       expect(find.byType(FloatingActionButton), findsNothing);
       expect(find.byType(IsianTanggal), findsNothing);
       expect(find.byType(Tombol), findsNothing);
+      expect(find.byType(TabKapsul), findsNothing);
       await tutupLayar(tester, wadah);
     }
   });

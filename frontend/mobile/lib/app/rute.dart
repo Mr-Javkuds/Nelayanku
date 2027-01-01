@@ -23,6 +23,8 @@ import '../fitur/perawatan/halaman_perawatan.dart';
 import '../fitur/perbekalan/halaman_item_perbekalan.dart';
 import '../fitur/perbekalan/halaman_pembelian.dart';
 import '../fitur/perbekalan/halaman_perbekalan.dart';
+import '../fitur/sinkronisasi/halaman_status_sinkronisasi.dart';
+import 'lencana_antrean.dart';
 import 'peran.dart';
 
 const String ruteMasuk = '/masuk';
@@ -32,8 +34,8 @@ const String _ruteKapal = '/pengelola/kapal';
 /// Alamat dan judul halaman tiap tab. Urutannya sama dengan `TujuanMenu`.
 const tabNelayan = [
   ('beranda', 'Beranda'),
-  // Pelayaran dan Tangkapan punya rute sendiri, tetap di sini karena urutannya
-  // dipakai menu bawah.
+  // Pelayaran, Tangkapan, dan Sinkron punya rute sendiri, tetap di sini karena
+  // urutannya dipakai menu bawah.
   ('pelayaran', 'Pelayaran'),
   ('tangkapan', 'Tangkapan'),
   ('catatan', 'Catatan'),
@@ -64,7 +66,7 @@ final ruterProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: ruteMasuk, builder: (_, _) => const HalamanMasuk()),
       for (final (urutan, (tab, judul)) in tabNelayan.indexed)
-        if (tab != 'pelayaran' && tab != 'tangkapan')
+        if (tab == 'beranda' || tab == 'catatan')
           GoRoute(
             path: '/nelayan/$tab',
             builder: (context, _) => HalamanNelayan(
@@ -82,6 +84,12 @@ final ruterProvider = Provider<GoRouter>((ref) {
           // Hanya ada bila dibuka dari detail pelayaran.
           onKembali: context.canPop() ? context.pop : null,
           onJenisBaru: tampilkanJenisIkanBaru,
+        ),
+      ),
+      GoRoute(
+        path: ruteSinkron,
+        builder: (context, _) => HalamanStatusSinkronisasi(
+          onPilihTab: (i) => _bukaTabNelayan(context, i),
         ),
       ),
       ..._ruteCatatan(),

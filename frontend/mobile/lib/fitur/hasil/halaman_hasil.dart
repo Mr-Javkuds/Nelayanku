@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import '../../app/lencana_antrean.dart';
+import '../../app/sesi_provider.dart';
 import '../catatan/kerangka_catatan.dart';
 import '../pantauan/pantauan.dart' show terbaruDulu, tulisBerat;
 import 'bagian_form_hasil.dart';
@@ -40,6 +41,10 @@ class _HalamanHasilState extends ConsumerState<HalamanHasil> {
       AsyncData(:final value) => value,
       _ => null,
     };
+    // Sudah masuk, tetapi akunnya belum ditautkan ke kapal.
+    final tanpaKapal = ref.watch(
+      sesiProvider.select((s) => s != null && s.idKapal == null),
+    );
     void muatUlang() => ref.invalidate(isiHasilProvider);
 
     return Scaffold(
@@ -64,13 +69,18 @@ class _HalamanHasilState extends ConsumerState<HalamanHasil> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: Jarak.lg,
           children: [
-            TabKapsul(
-              label: const ['Tangkapan', 'Penjualan'],
-              aktif: _tab,
-              penuh: true,
-              onPilih: (tab) => setState(() => _tab = tab),
-            ),
-            if (isi == null)
+            if (!tanpaKapal)
+              TabKapsul(
+                label: const ['Tangkapan', 'Penjualan'],
+                aktif: _tab,
+                penuh: true,
+                onPilih: (tab) => setState(() => _tab = tab),
+              ),
+            if (tanpaKapal)
+              const KeadaanKosong(
+                judul: 'Akun belum dapat digunakan. Hubungi Admin.',
+              )
+            else if (isi == null)
               KeadaanBelumDimuat(hasil, onCobaLagi: muatUlang)
             else if (isi.waktuBerangkat == null)
               const KeadaanKosong(
