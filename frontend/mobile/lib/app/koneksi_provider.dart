@@ -91,8 +91,9 @@ final statusKoneksiProvider = FutureProvider.autoDispose<bool>(
 final adaKoneksiProvider = Provider.autoDispose<bool>((ref) {
   final status = ref.watch(statusKoneksiProvider);
   return switch (status) {
-    AsyncData(:final value) when !status.isLoading => value,
+    AsyncData(:final value) => value,
     AsyncError() => false,
-    _ => true,
+    // Saat cek ulang, pertahankan hasil sebelumnya agar banner tidak berkedip.
+    _ => status.value ?? !status.hasError,
   };
 });

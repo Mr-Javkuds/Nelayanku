@@ -1,0 +1,7 @@
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: fix
+- ID: SRS-F12, PGL-02
+- Perubahan: Banner koneksi di Beranda Pengelola kini memiliki tombol "Coba lagi" dan mengecek ulang server saat aplikasi dibuka kembali (resume). Saat server pulih banner hilang; saat server masih mati banner tetap tampil tanpa berkedip
+- Uji: Belum
