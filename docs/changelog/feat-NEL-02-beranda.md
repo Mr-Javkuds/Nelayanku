@@ -4,7 +4,7 @@
 - Jenis: feat
 - ID: SRS-F12, D05, N07, NEL-02
 - Perubahan: Tambah `bacaBerandaNelayan` di `lib/data/beranda_nelayan_lokal.dart` beserta `KeadaanBeranda` dan `DataBerandaNelayan` untuk membaca data Beranda Nelayan khusus kapal pada sesi (keadaan kosong/persiapan/berlayar/estimasiTerlewat, selisih hari, checklist belum siap, stok ikan, perbekalan stok rendah, perawatan terdekat, dan laba/rugi sementara termasuk pembelian perbekalan) dengan memakai ulang fungsi yang sudah ada. Menolak peran selain Nelayan dan akun tanpa kapal.
-- Uji: Belum
+- Uji: Lulus (Zamil) - flutter analyze bersih, dart format 0 berkas berubah, mobile 606 test lulus, domain 29 test lulus (commit 7bd5cac). Catatan Zadine 1 di berkas ini: (4) `estimasiTerlewat` bisa memberi `selisihHari == 0` saat terlewat pada hari UTC yang sama, dan `hariKini`/`hariEst` dihitung UTC sedangkan tampilan memakai waktu lokal (celah sekitar jam 00.00-07.00 WIB); (6) `perbekalanStokRendah`/`perawatanTerdekat`/`biayaUmum` tidak difilter `idKapal` (isolasi antar kapal bergantung asumsi 1 DB lokal per kapal/akun). Detail lihat laporan QA NEL-02.
 
 ---
 
@@ -14,7 +14,7 @@
 - Jenis: feat
 - ID: SRS-F12, D05, N07, NEL-02
 - Perubahan: Menambah widget `KartuBerandaNelayan` untuk menampilkan kartu stok ikan, perbekalan stok rendah, perawatan terdekat, dan laba sementara ringkas dari `DataBerandaNelayan`, lengkap dengan callback ketuk `onStok`, `onPerbekalan`, `onPerawatan`, dan `onKeuangan`.
-- Uji: Belum
+- Uji: Lulus (Zamil) - flutter analyze bersih, dart format 0 berkas berubah, mobile 606 test lulus, domain 29 test lulus (commit 7bd5cac). Catatan Zadine 1: kartu keuangan sudah membuka NEL-15 saat ditekan (sesuai); kartu "Laba/Rugi sementara" tetap tampil dan dihitung saat status Persiapan (catatan kecil, bukan blocker). N07 (waktu buka Beranda <=3 detik) tidak bisa diuji - tidak ada emulator Android/iOS di lingkungan ini, hanya device Windows/Chrome/Edge.
 
 ---
 
@@ -24,4 +24,4 @@
 - Jenis: feat
 - ID: SRS-F12, D05, N07, NEL-02
 - Perubahan: Tambah isi layar Beranda Nelayan (`IsiBerandaNelayan`) untuk keadaan kosong, Persiapan, Berlayar, dan estimasi terlewat beserta banner D05, pintasan cepat, pemuatan ulang setelah kembali dari halaman lain, sambungan kartu keuangan ke NEL-15, dan pemasangan di rute `/nelayan/beranda`. Menu Beranda tetap hanya Profil kapal.
-- Uji: Belum
+- Uji: Lulus (Zamil) - flutter analyze bersih, dart format 0 berkas berubah, mobile 606 test lulus, domain 29 test lulus (commit 7bd5cac). Catatan Zadine 1: keadaan kosong/Persiapan/Berlayar sesuai; banner D05 tampil (`BannerBatasFungsi`) tapi teksnya lebih ringkas dari rumusan lengkap SRD_NelayanKU.md:496; baris "Berangkat" memakai fallback `estimasiPulang` saat `waktuBerangkat == null` (menyesatkan); pintasan "+ Tangkapan" dan "+ Penjualan" menuju rute yang sama (`/nelayan/tangkapan`) tanpa penanda tab. Menu Beranda hanya berisi "Profil kapal" sesuai arahan (memang ditunda, bukan bug). N07 tidak bisa diuji - tidak ada emulator Android/iOS tersedia.
