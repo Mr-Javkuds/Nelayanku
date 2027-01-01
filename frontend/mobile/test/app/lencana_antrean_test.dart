@@ -151,6 +151,21 @@ void main() {
     expect(find.text('2 menunggu'), findsOneWidget);
   });
 
+  testWidgets('hapus ditolak: lencana gagal sampai hapus dibatalkan', (
+    tester,
+  ) async {
+    await buka(tester, 'akun-a');
+    await tambah('op-1', operasi: OperasiSinkron.hapus);
+    final db = wadah.read(databaseLokalProvider);
+    await db.terapkanHasilSync(const [HasilSinkronOperasi.ditolak('op-1')]);
+    await tester.pumpAndSettle();
+    expect(find.text('Gagal sinkron'), findsOneWidget);
+
+    expect(await db.batalkanHapus('op-1'), isTrue);
+    await tester.pumpAndSettle();
+    expect(find.byType(LencanaSinkron), findsNothing);
+  });
+
   testWidgets('akun lain tidak melihat jumlah akun sebelumnya', (tester) async {
     await buka(tester, 'akun-a');
     await tambah('op-1');

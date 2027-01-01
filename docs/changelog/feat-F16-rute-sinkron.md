@@ -45,3 +45,13 @@
 - ID: NEL-03, SRS-F02
 - Perubahan: Profil kapal yang tersimpan di HP tetap tampil saat server terganggu (5xx), sama seperti saat server tidak terjangkau. Batasan: baris kapal lama tidak dihapus dari database, sehingga bisa tampil lagi saat HP kembali offline
 - Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: test
+- ID: NEL-16, SRS-F16
+- Perubahan: Menggabungkan `feat/NEL-16-tombol-ubah`. Tes memastikan lencana "Gagal sinkron" hilang setelah hapus yang ditolak dibatalkan. Batasan: penyesuaian stok yang ditolak hanya bisa diperbaiki lewat daftar Perbekalan, bukan dari baris "Perlu diperbaiki". Setelah "Batalkan hapus", HP bisa menampilkan isi yang belum pernah diterima server sampai datanya disimpan lagi
+- Uji: Belum
