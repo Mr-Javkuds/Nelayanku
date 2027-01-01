@@ -1,0 +1,7 @@
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Addin 2
+- Jenis: feat
+- ID: SRS-F04, D08, NEL-06
+- Perubahan: Menambah layar Perbarui estimasi pulang untuk Nelayan (`HalamanPerbaruiEstimasi`) dengan aksi simpan lewat callback `onSimpan`. Menampilkan estimasi saat ini dan lama terlambat bila terlewat, kalender mulai dari rencana berangkat tanpa batas atas durasi (D08) termasuk menerima estimasi yang sudah lewat, validasi alasan perubahan wajib diisi, serta riwayat memakai `RiwayatEstimasi` apa adanya.
+- Uji: Belum
