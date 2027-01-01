@@ -4,4 +4,4 @@
 - Jenis: fix
 - ID: SRS-F05, D02, NEL-13, NEL-16
 - Perubahan: Tombol ubah pada persinggahan yang ditolak di layar Sinkron kini membawa query `?ubah=<idLokal>` dan langsung membuka form ubah persinggahan tersebut sehingga saat disimpan ulang butir yang ditolak ikut diperbaiki lewat mekanisme `tambahAntreanSinkron` yang sudah ada dan hilang dari daftar "Perlu diperbaiki"
-- Uji: Belum
+- Uji: Lulus (Zamil). `flutter analyze` bersih, `flutter test` lulus semua (mobile 587 tes, domain 29 tes), termasuk `rute_ubah_ditolak_test.dart`. Zadine 1 mengonfirmasi lewat baca kode: `ruteUbah` mengirim `?ubah=<idLokal>`, `LayarPersinggahan` langsung membuka `HalamanFormPersinggahan` untuk butir itu (`rute.dart:212-218,280`; `persinggahan.dart:97,104,191-212`), dan saat disimpan ulang `tambahAntreanSinkron` otomatis memanggil `perbaikiCatatanDitolak` sehingga butir lama hilang dari "Perlu diperbaiki" (`database_lokal.dart:154-160,1323-1334`). Catatan rendah: `jsonDecode(item.data!)` di `rute.dart:211,215` belum menjaga `item.data == null` atau JSON rusak.
