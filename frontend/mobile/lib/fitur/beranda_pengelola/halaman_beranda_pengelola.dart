@@ -48,7 +48,11 @@ class HalamanBerandaPengelola extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final daftar = ref.watch(daftarKapalProvider);
-    final semua = daftar.value;
+    // Hanya AsyncData selesai muat, agar data akun lama tidak tampil.
+    final semua = switch (daftar) {
+      AsyncData(:final value) when !daftar.isLoading => value,
+      _ => null,
+    };
     final kapal = kapalTerpilih(
       semua ?? const [],
       ref.watch(idKapalPilihanProvider),
@@ -58,8 +62,10 @@ class HalamanBerandaPengelola extends ConsumerWidget {
         ? null
         : ref.watch(berandaPengelolaProvider(kapal.id));
     final AsyncValue<Object?> hasil = beranda ?? daftar;
-    // Keadaan lama tidak ditampilkan bila yang baru gagal dimuat.
-    final isi = beranda == null || beranda.hasError ? null : beranda.value;
+    final isi = switch (beranda) {
+      AsyncData(:final value) when !beranda.isLoading => value,
+      _ => null,
+    };
 
     final sekarang = ref.watch(sekarangProvider)();
     final terhubung = ref.watch(adaKoneksiProvider);

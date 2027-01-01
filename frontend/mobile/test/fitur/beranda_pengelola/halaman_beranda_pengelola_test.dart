@@ -1,13 +1,21 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nelayanku/app/sesi_provider.dart';
+import 'package:nelayanku/data/sesi.dart';
+import 'package:nelayanku/fitur/beranda_pengelola/beranda_pengelola.dart';
 import 'package:nelayanku/fitur/beranda_pengelola/halaman_beranda_pengelola.dart';
+import 'package:nelayanku/fitur/estimasi/estimasi.dart';
+import 'package:nelayanku/fitur/kapal/kapal.dart' show layananKapalProvider;
 import 'package:nelayanku/fitur/pantauan/pantauan.dart';
 import 'package:ui_kit/ui_kit.dart';
 
-import '../estimasi/bantuan_estimasi.dart' show tekan;
+import '../estimasi/bantuan_estimasi.dart' show tekan, tungguMuat;
 import '../kapal/bantuan_kapal.dart' show LayananKapalPalsu, idAbadi, idJaya;
 import '../pantauan/bantuan_pantauan.dart'
-    show LayananPantauanPalsu, LayananUsulanPalsu, idBerlayar;
+    show LayananPantauanPalsu, LayananUsulanPalsu, idBerlayar, sekarang;
 import 'bantuan_beranda.dart';
 
 void main() {
@@ -241,4 +249,132 @@ void main() {
     expect(find.text('Akun saya'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('ganti akun: data akun lama tidak tampil saat memuat/galat', (
+    tester,
+  ) async {
+    final tunda = Completer<List<KapalSaya>>();
+    final kapalLama = _KapalTunda([
+      buatKapal(idJaya, 'KM Akun Lama', terlambat: true),
+      buatKapal(idAbadi, 'KM Cadangan'),
+    ]);
+    final kapalBaru = _KapalTunda(const [])..tunda = tunda;
+    final wadah = ProviderContainer(
+      overrides: [
+        sesiProvider.overrideWith(_SesiUbah.new),
+        layananKapalProvider.overrideWith((ref) {
+          final id = ref.watch(sesiProvider.select((s) => s?.idPengguna));
+          return id == 'u2' ? kapalBaru : kapalLama;
+        }),
+        layananPantauanProvider.overrideWithValue(LayananPantauanPalsu()),
+        layananPantauanUsulanProvider.overrideWithValue(LayananUsulanPalsu()),
+        adaKoneksiProvider.overrideWithValue(true),
+        sekarangProvider.overrideWithValue(() => sekarang),
+      ],
+    );
+    addTearDown(wadah.dispose);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: wadah,
+        child: MaterialApp(
+          theme: temaTerang(),
+          home: HalamanBerandaPengelola(
+            onPilihTab: (_) {},
+            onIsiProfilKapal: () {},
+            onBukaPelayaran: (_) {},
+            onPerbaruiEstimasi: (_) {},
+            onBukaKeterlambatan: (_) {},
+            onBukaAkun: () {},
+            onBukaTentang: () {},
+          ),
+        ),
+      ),
+    );
+    await tungguMuat(tester);
+    expect(find.text('KM Akun Lama'), findsOneWidget);
+    expect(find.byIcon(Ikon.expandMore), findsOneWidget);
+    expect(find.text('Pelayaran PLY-2026-014'), findsOneWidget);
+    expect(find.widgetWithText(Badge, '1'), findsOneWidget);
+
+    (wadah.read(sesiProvider.notifier) as _SesiUbah).ganti('u2', 'Akun Baru');
+    await tester.pump();
+    // Saat AsyncLoading membawa nilai lama, semua data akun lama hilang.
+    expect(find.text('KM Akun Lama'), findsNothing);
+    expect(find.byIcon(Ikon.expandMore), findsNothing);
+    expect(find.text('Pelayaran PLY-2026-014'), findsNothing);
+    expect(find.widgetWithText(Badge, '1'), findsNothing);
+    expect(find.byType(KeadaanMemuat), findsOneWidget);
+
+    tunda.completeError(const GalatCatatan('Gagal memuat daftar kapal.'));
+    await tungguMuat(tester);
+    // Saat AsyncError membawa nilai lama, data akun lama tetap tidak tampil.
+    expect(find.text('KM Akun Lama'), findsNothing);
+    expect(find.byIcon(Ikon.expandMore), findsNothing);
+    expect(find.text('Pelayaran PLY-2026-014'), findsNothing);
+    expect(find.widgetWithText(Badge, '1'), findsNothing);
+    expect(find.text('Gagal memuat daftar kapal.'), findsOneWidget);
+  });
+
+  testWidgets('beranda memuat ulang/galat tidak tampilkan isi akun lama', (
+    tester,
+  ) async {
+    final pantauan = _PantauanTunda();
+    await buka(tester, pantauan: pantauan);
+    expect(find.text('Pelayaran PLY-2026-014'), findsOneWidget);
+
+    final wadah = ProviderScope.containerOf(
+      tester.element(find.byType(HalamanBerandaPengelola)),
+    );
+    final tunda = Completer<HalamanPelayaran>();
+    pantauan.tunda = tunda;
+    wadah.invalidate(berandaPengelolaProvider(idJaya));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(find.text('Pelayaran PLY-2026-014'), findsNothing);
+    expect(find.byType(KeadaanMemuat), findsOneWidget);
+
+    tunda.completeError(const GalatCatatan('Gagal memuat beranda.'));
+    await tungguMuat(tester);
+    expect(find.text('Pelayaran PLY-2026-014'), findsNothing);
+    expect(find.text('Gagal memuat beranda.'), findsOneWidget);
+  });
+}
+
+class _SesiUbah extends SesiNotifier {
+  @override
+  Sesi? build() => Sesi(
+    token: 't1',
+    peran: Peran.pengelola,
+    idPengguna: 'u1',
+    namaLengkap: 'Budi Hartono',
+    kedaluwarsa: DateTime.utc(2028),
+  );
+
+  void ganti(String id, String nama) => state = Sesi(
+    token: 't2',
+    peran: Peran.pengelola,
+    idPengguna: id,
+    namaLengkap: nama,
+    kedaluwarsa: DateTime.utc(2028),
+  );
+}
+
+class _KapalTunda extends LayananKapalPalsu {
+  _KapalTunda(List<KapalSaya> kapal) : super(kapal: kapal);
+  Completer<List<KapalSaya>>? tunda;
+
+  @override
+  Future<List<KapalSaya>> daftar() => tunda?.future ?? super.daftar();
+}
+
+class _PantauanTunda extends LayananPantauanPalsu {
+  Completer<HalamanPelayaran>? tunda;
+
+  @override
+  Future<HalamanPelayaran> daftar(String idKapal, {String? kursor}) =>
+      tunda?.future ?? super.daftar(idKapal, kursor: kursor);
 }
