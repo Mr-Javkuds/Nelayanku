@@ -20,7 +20,12 @@ class BarPilihKapal extends ConsumerWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final semua = ref.watch(daftarKapalProvider).value ?? const <KapalSaya>[];
+    final daftar = ref.watch(daftarKapalProvider);
+    // Hanya AsyncData selesai muat, agar nama dan daftar akun lama tak tampil.
+    final semua = switch (daftar) {
+      AsyncData(:final value) when !daftar.isLoading => value,
+      _ => const <KapalSaya>[],
+    };
     final kapal = kapalTerpilih(semua, ref.watch(idKapalPilihanProvider));
     if (kapal == null || semua.length < 2) {
       return BarAtas(judul: judul, kanan: kanan);

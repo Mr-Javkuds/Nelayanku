@@ -15,7 +15,12 @@ class MenuPengelola extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final kapal = ref.watch(daftarKapalProvider).value ?? const <KapalSaya>[];
+    final daftar = ref.watch(daftarKapalProvider);
+    // Hanya AsyncData selesai muat, agar lencana akun lama tidak tampil.
+    final kapal = switch (daftar) {
+      AsyncData(:final value) when !daftar.isLoading => value,
+      _ => const <KapalSaya>[],
+    };
     final terlambat = kapal.where((satu) => satu.terlambat).length;
 
     return MenuBawah(
