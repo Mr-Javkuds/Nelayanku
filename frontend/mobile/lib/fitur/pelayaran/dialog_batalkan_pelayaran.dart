@@ -6,6 +6,7 @@ import 'package:ui_kit/ui_kit.dart';
 import '../../app/sesi_provider.dart';
 import '../../data/database_provider.dart';
 import '../catatan/kerangka_catatan.dart';
+import '../hasil/hasil.dart' show isiHasilProvider;
 
 /// Dialog alasan pembatalan yang langsung menyimpan status Dibatalkan (NEL-07).
 ///
@@ -46,6 +47,7 @@ class _DialogBatalkanPelayaranState
             waktuPerubahan: DateTime.now().toUtc(),
             sesi: wadah.read(sesiProvider)!,
           );
+      wadah.invalidate(isiHasilProvider);
     });
     if (!selesai || !mounted || !masihTerbuka) return;
 

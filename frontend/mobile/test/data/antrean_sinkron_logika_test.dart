@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nelayanku/data/database_lokal.dart';
 import 'package:nelayanku/data/tabel_antrean_sinkron.dart';
@@ -169,8 +170,8 @@ void main() {
         ),
         const HasilSinkronOperasi.ditolak(
           'op-2',
-          kodePenolakan: 'INDUK_DITOLAK',
-          pesanPenolakan: 'Operasi sebelumnya ditolak.',
+          kodePenolakan: 'ISIAN_TIDAK_SAH',
+          pesanPenolakan: 'Berat wajib diisi.',
         ),
       ]);
 
@@ -183,6 +184,168 @@ void main() {
       final siapKirim = await db.ambilAntreanSiapKirim();
       expect(siapKirim.map((e) => e.idOperasi).toList(), ['op-1-baru']);
     });
+
+    test('perbaikan induk mengirim ulang turunan INDUK_DITOLAK saja', () async {
+      await tambah('induk', 'lokal-a');
+      await tambah('turunan-1', 'lokal-b', data: '{"berat_x100":7}');
+      await tambah('sebab-lain', 'lokal-c');
+      await tambah('turunan-2', 'lokal-d');
+      const kode = {
+        'induk': 'PELAYARAN_AKTIF_ADA',
+        'turunan-1': 'INDUK_DITOLAK',
+        'sebab-lain': 'STOK_TIDAK_CUKUP',
+        'turunan-2': 'INDUK_DITOLAK',
+      };
+      await db.terapkanHasilSync([
+        for (final MapEntry(:key, :value) in kode.entries)
+          HasilSinkronOperasi.ditolak(
+            key,
+            kodePenolakan: value,
+            pesanPenolakan: 'Ditolak.',
+          ),
+      ]);
+      final sebelum = await db.select(db.antreanSinkron).get();
+
+      // Daftar perbaikan pengguna tidak memuat turunan.
+      expect((await db.ambilAntreanDitolak()).map((e) => e.idOperasi), [
+        'induk',
+        'sebab-lain',
+      ]);
+      expect(await db.ambilAntreanSiapKirim(), isEmpty);
+
+      await db.perbaikiOperasiDitolak(
+        idOperasiLama: 'induk',
+        idOperasiBaru: 'induk-baru',
+        waktuPerubahan: waktuDasar,
+      );
+
+      final siapKirim = await db.ambilAntreanSiapKirim();
+      expect(siapKirim.map((e) => e.idLokal), [
+        'lokal-a',
+        'lokal-b',
+        'lokal-d',
+      ]);
+      expect(siapKirim.first.idOperasi, 'induk-baru');
+      expect(siapKirim.map((e) => e.idOperasi).toSet(), hasLength(3));
+      final turunan = siapKirim[1];
+      expect(turunan.idOperasi, isNot('turunan-1'));
+      // Selain id, status, dan penolakan, semua kolom tetap.
+      expect(
+        turunan,
+        sebelum[1].copyWith(
+          idOperasi: turunan.idOperasi,
+          status: StatusSinkron.menunggu,
+          kodePenolakan: const Value(null),
+          pesanPenolakan: const Value(null),
+        ),
+      );
+      // Penolakan karena sebab lain tidak ikut berubah.
+      expect((await db.ambilAntreanDitolak()).single, sebelum[2]);
+    });
+
+    test('"ubah" pada "buat" yang ditolak melengkapi "buat" itu', () async {
+      await tambah('buat', 'a', data: '{"berat_x100":0,"lokasi":"Banda"}');
+      await tambah(
+        'menunggu',
+        'a',
+        operasi: OperasiSinkron.ubah,
+        data: '{"lokasi":"Seram"}',
+      );
+      await db.terapkanHasilSync(const [HasilSinkronOperasi.ditolak('buat')]);
+
+      await db.tambahAntreanSinkron(
+        idOperasi: 'baru',
+        entitas: EntitasSinkron.tangkapan,
+        operasi: OperasiSinkron.ubah,
+        idLokal: 'a',
+        waktuPerubahan: waktuDasar.add(const Duration(hours: 1)),
+        data: '{"berat_x100":500}',
+      );
+
+      expect(await db.ambilAntreanDitolak(), isEmpty);
+      final [buat, menunggu, baru] = await db.ambilAntreanSiapKirim();
+      expect(buat.idOperasi, isNot('buat'));
+      expect(buat.operasi, OperasiSinkron.buat);
+      expect(buat.data, '{"berat_x100":500,"lokasi":"Banda"}');
+      // Waktu lama: "ubah lokasi" yang sudah menunggu tidak kalah waktu.
+      expect(buat.waktuPerubahan, waktuDasar);
+      expect(menunggu.idOperasi, isNot('menunggu'));
+      expect(menunggu.data, '{"lokasi":"Seram"}');
+      expect(baru.idOperasi, 'baru');
+      expect(baru.waktuPerubahan.isAfter(menunggu.waktuPerubahan), isTrue);
+    });
+
+    test('"buat" tanpa jawaban server tidak diganti saat diperbaiki', () async {
+      await tambah('buat', 'a');
+      await tambah('ubah', 'a', operasi: OperasiSinkron.ubah);
+      await db.terapkanHasilSync(const [HasilSinkronOperasi.ditolak('ubah')]);
+
+      await tambah(
+        'baru',
+        'a',
+        operasi: OperasiSinkron.ubah,
+        data: '{"berat_x100":500}',
+      );
+
+      final [buat, ubah, baru] = await db.ambilAntreanSiapKirim();
+      expect([buat.idOperasi, buat.data], ['buat', '{"berat_x100":1000}']);
+      expect(ubah.idOperasi, isNot('ubah'));
+      expect([ubah.data, baru.data], [baru.data, '{"berat_x100":500}']);
+    });
+
+    test('"ubah" tidak mengganti "hapus" dan pelayaran yang ditolak', () async {
+      for (final (entitas, operasi, kode) in [
+        (EntitasSinkron.biaya, OperasiSinkron.hapus, 'MASIH_DIPAKAI'),
+        (EntitasSinkron.pelayaran, OperasiSinkron.buat, 'PELAYARAN_AKTIF_ADA'),
+      ]) {
+        final id = '${entitas.nilai}-$kode';
+        Future<int> antre(String idOperasi, OperasiSinkron jenis) =>
+            db.tambahAntreanSinkron(
+              idOperasi: idOperasi,
+              entitas: entitas,
+              operasi: jenis,
+              idLokal: id,
+              waktuPerubahan: waktuDasar,
+              data: jenis == OperasiSinkron.hapus ? null : '{"catatan":"x"}',
+            );
+        await antre(id, operasi);
+        await db.terapkanHasilSync([
+          HasilSinkronOperasi.ditolak(id, kodePenolakan: kode),
+        ]);
+        await antre('ubah-$id', OperasiSinkron.ubah);
+
+        final baris = await (db.select(
+          db.antreanSinkron,
+        )..where((t) => t.idLokal.equals(id))).get();
+        expect(baris.map((b) => b.idOperasi), [id, 'ubah-$id']);
+        expect(baris.first.status, StatusSinkron.ditolak);
+      }
+    });
+
+    test(
+      'turunan dilepas walau masih ada data yang harus diperbaiki',
+      () async {
+        await tambah('induk', 'lokal-a');
+        await tambah('turunan', 'lokal-b');
+        await db.terapkanHasilSync(const [
+          HasilSinkronOperasi.ditolak(
+            'induk',
+            kodePenolakan: 'STOK_TIDAK_CUKUP',
+          ),
+          HasilSinkronOperasi.ditolak(
+            'turunan',
+            kodePenolakan: 'INDUK_DITOLAK',
+          ),
+        ]);
+        await db.antreUlangTurunanTertahan();
+
+        expect((await db.ambilAntreanDitolak()).single.idOperasi, 'induk');
+
+        final siapKirim = await db.ambilAntreanSiapKirim();
+        expect(siapKirim.single.idLokal, 'lokal-b');
+        expect(siapKirim.single.idOperasi, isNot('turunan'));
+      },
+    );
 
     test('balasan ditolak untuk operasi yang sudah diterima tidak mengubah statusnya', () async {
       await tambah('op-1', 'lokal-a');

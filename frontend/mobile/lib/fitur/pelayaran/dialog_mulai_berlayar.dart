@@ -6,6 +6,7 @@ import 'package:ui_kit/ui_kit.dart';
 import '../../app/sesi_provider.dart';
 import '../../data/database_provider.dart';
 import '../catatan/kerangka_catatan.dart';
+import '../hasil/hasil.dart' show isiHasilProvider;
 
 /// Dialog waktu berangkat yang langsung menyimpan status Berlayar (NEL-05).
 ///
@@ -38,6 +39,7 @@ class _DialogMulaiBerlayarState extends ConsumerState<DialogMulaiBerlayar>
             waktuPerubahan: DateTime.now().toUtc(),
             sesi: wadah.read(sesiProvider)!,
           );
+      wadah.invalidate(isiHasilProvider);
     });
     if (!selesai || !mounted || !masihTerbuka) return;
 

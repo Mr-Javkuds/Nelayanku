@@ -11,6 +11,7 @@ import '../checklist/checklist.dart';
 import 'dialog_batalkan_pelayaran.dart';
 import 'dialog_mulai_berlayar.dart';
 import 'halaman_pelayaran.dart' show bacaStatus;
+import 'hasil_pelayaran.dart';
 
 /// Detail pelayaran dan tombol ubah status (NEL-05).
 class HalamanDetailPelayaran extends ConsumerWidget {
@@ -19,6 +20,7 @@ class HalamanDetailPelayaran extends ConsumerWidget {
     required this.idLokal,
     required this.onKembali,
     required this.onBukaChecklist,
+    required this.onBukaHasil,
     this.onPerbaruiEstimasi,
     this.onTutup,
   });
@@ -29,6 +31,9 @@ class HalamanDetailPelayaran extends ConsumerWidget {
 
   /// Membuka layar checklist kesiapan (NEL-08).
   final VoidCallback onBukaChecklist;
+
+  /// Membuka layar tangkapan dan penjualan (NEL-11).
+  final VoidCallback onBukaHasil;
 
   /// Bila kosong, tombolnya mati dan bertuliskan "Belum tersedia". Begitu juga
   /// [onTutup].
@@ -72,7 +77,14 @@ class HalamanDetailPelayaran extends ConsumerWidget {
                 children: [
                   ..._ringkasan(pelayaran),
                   ..._aksi(context, bacaStatus(pelayaran)),
-                  _TabDetail(idLokal, onBukaChecklist: onBukaChecklist),
+                  _TabDetail(
+                    idLokal,
+                    onBukaChecklist: onBukaChecklist,
+                    onBukaHasil:
+                        bacaStatus(pelayaran) == StatusPelayaran.berlayar
+                        ? onBukaHasil
+                        : null,
+                  ),
                 ],
               ),
       ),
@@ -162,12 +174,19 @@ class HalamanDetailPelayaran extends ConsumerWidget {
   }
 }
 
-/// Enam tab detail. Baru tab Checklist yang ada isinya.
+/// Enam tab detail. Baru Checklist serta Tangkapan & Penjualan yang ada isinya.
 class _TabDetail extends StatefulWidget {
-  const _TabDetail(this.idLokal, {required this.onBukaChecklist});
+  const _TabDetail(
+    this.idLokal, {
+    required this.onBukaChecklist,
+    required this.onBukaHasil,
+  });
 
   final String idLokal;
   final VoidCallback onBukaChecklist;
+
+  /// Kosong bila tidak sedang Berlayar.
+  final VoidCallback? onBukaHasil;
 
   @override
   State<_TabDetail> createState() => _TabDetailState();
@@ -203,6 +222,14 @@ class _TabDetailState extends State<_TabDetail> {
             gaya: GayaTombol.kedua,
             onTekan: widget.onBukaChecklist,
           ),
+        ] else if (_aktif == 2) ...[
+          DaftarHasil(widget.idLokal),
+          if (widget.onBukaHasil != null)
+            Tombol(
+              label: 'Catat tangkapan & penjualan',
+              gaya: GayaTombol.kedua,
+              onTekan: widget.onBukaHasil,
+            ),
         ] else
           const KeadaanKosong(judul: 'Belum tersedia'),
       ],

@@ -192,7 +192,7 @@ void main() {
     final sebelum = await potret();
 
     final pesan = ditolak(
-      'Stok Es balok tinggal 30. Sesuaikan stok lebih dulu.',
+      'Stok Es balok tinggal 30 balok. Sesuaikan stok lebih dulu.',
     );
     await expectLater(layanan.hapusPembelian(id), pesan);
     await expectLater(
@@ -298,6 +298,72 @@ void main() {
     await layanan.hapusItem(item);
 
     expect(await db.select(db.antreanSinkron).get(), isEmpty);
+  });
+
+  test('simpan tanpa perubahan mengirim ulang item yang ditolak', () async {
+    final id = await tambah();
+    final lama = (await antrean()).single;
+    await db.terapkanHasilSync([HasilSinkronOperasi.ditolak(lama.idOperasi)]);
+
+    await layanan.ubahItem(id, isianItem());
+
+    final ulang = (await db.ambilAntreanSiapKirim()).single;
+    expect(ulang.idOperasi, isNot(lama.idOperasi));
+    expect(ulang, lama.copyWith(idOperasi: ulang.idOperasi));
+  });
+
+  test('memperbaiki nama tidak mengalahkan "ubah kategori" yang sudah '
+      'menunggu', () async {
+    final id = await tambah();
+    final buat = (await antrean()).single;
+    await layanan.ubahItem(id, isianItem(kategori: 'Lainnya'));
+    await db.terapkanHasilSync([HasilSinkronOperasi.ditolak(buat.idOperasi)]);
+
+    await layanan.ubahItem(id, isianItem(nama: 'Es', kategori: 'Lainnya'));
+
+    final [buatBaru, kategori, nama] = await db.ambilAntreanSiapKirim();
+    expect(jsonDecode(buatBaru.data!), {
+      'nama_item': 'Es',
+      'kategori': 'Lainnya',
+      'satuan': 'balok',
+      'stok_minimum_x100': 6000,
+      'stok_x100': 5000,
+    });
+    expect(buatBaru.waktuPerubahan, buat.waktuPerubahan);
+    expect(jsonDecode(kategori.data!), {'kategori': 'Lainnya'});
+    expect(jsonDecode(nama.data!), {'nama_item': 'Es'});
+  });
+
+  test('sesuaikan stok item yang ditolak berakhir di 140', () async {
+    final id = await tambah();
+    await catat(beli(id));
+    final [buat, pembelian] = await antrean();
+    await db.terapkanHasilSync([
+      HasilSinkronOperasi.ditolak(buat.idOperasi),
+      HasilSinkronOperasi.ditolak(
+        pembelian.idOperasi,
+        kodePenolakan: 'INDUK_DITOLAK',
+      ),
+    ]);
+
+    await layanan.sesuaikanStok(id, stokBaruX100: 14000, alasan: 'rusak');
+
+    final operasi = await db.ambilAntreanSiapKirim();
+    expect(operasi.map((o) => (o.entitas, o.operasi)), [
+      (EntitasSinkron.perbekalan, OperasiSinkron.buat),
+      (EntitasSinkron.pembelian, OperasiSinkron.buat),
+      (EntitasSinkron.perbekalan, OperasiSinkron.ubah),
+    ]);
+    // "Buat" tidak mengenal alasan. Stok akhir ditentukan "ubah" terakhir.
+    expect(
+      jsonDecode(operasi.first.data!),
+      isNot(contains('alasan_penyesuaian')),
+    );
+    expect(jsonDecode(operasi.last.data!), {
+      'stok_x100': 14000,
+      'alasan_penyesuaian': 'rusak',
+    });
+    expect(await stok(), [14000]);
   });
 
   test('antrean gagal ditulis membatalkan data dan stok', () async {

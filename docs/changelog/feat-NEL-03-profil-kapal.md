@@ -1,0 +1,7 @@
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Addin 2
+- Jenis: feat
+- ID: SRS-F02, NEL-03
+- Perubahan: Nelayan dapat membaca profil kapal tersimpan dari server atau saat offline.
+- Uji: Belum

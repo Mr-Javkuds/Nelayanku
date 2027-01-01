@@ -6,6 +6,7 @@ import 'package:nelayanku/app/sesi_provider.dart';
 import 'package:nelayanku/data/database_lokal.dart';
 import 'package:nelayanku/data/database_provider.dart';
 import 'package:nelayanku/data/sesi.dart';
+import 'package:nelayanku/data/tabel_antrean_sinkron.dart';
 import 'package:nelayanku/fitur/checklist/checklist.dart';
 import 'package:nelayanku/fitur/checklist/halaman_checklist.dart';
 import 'package:nelayanku/fitur/pelayaran/halaman_buka_pelayaran.dart';
@@ -53,7 +54,13 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          jumlahMenungguProvider.overrideWith((_) => Stream.value(menunggu)),
+          isiSinkronProvider.overrideWith(
+            (_) => Stream.value((
+              belumTerkirim: {if (menunggu > 0) EntitasSinkron.biaya: menunggu},
+              perluDiperbaiki: const [],
+              bisaDibuang: const {},
+            )),
+          ),
           sesiProvider.overrideWith(() => _SesiTetap(idKapal)),
           pelayaranChecklistProvider('p1')
               .overrideWith((_) => Stream.value(pelayaran)),

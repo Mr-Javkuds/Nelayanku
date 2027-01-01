@@ -72,6 +72,12 @@ class LayananPerbekalanLokal implements LayananPerbekalan {
           for (final MapEntry(:key, :value) in data.entries)
             if (value != lama[key]) key: value,
         };
+        // Simpan tanpa perubahan tetap mengirim ulang data yang ditolak.
+        await _db.perbaikiCatatanDitolak(
+          EntitasSinkron.perbekalan,
+          idLokal,
+          data,
+        );
         if (berubah.isEmpty) return;
         await _tulisItem(idLokal, _keBarisItem(data));
         await _antre(

@@ -1,4 +1,5 @@
 import 'package:domain/domain.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -80,6 +81,7 @@ void main() {
         idLokal: idLokal,
         onKembali: () {},
         onBukaChecklist: () => ditekan.add('Buka checklist'),
+        onBukaHasil: () => ditekan.add('Buka hasil'),
         onPerbaruiEstimasi: aksi('Perbarui estimasi'),
         onTutup: aksi('Tutup pelayaran'),
       ),
@@ -184,6 +186,90 @@ void main() {
       expect(labelTombol(tester), ['Buka checklist']);
       await tutupLayar(tester, wadah);
     }
+  });
+
+  group('tab Tangkapan & Penjualan', () {
+    Future<void> isiHasil() async {
+      await itemSiap();
+      await ubah(StatusPelayaran.berlayar, _berangkat);
+      for (final (id, tanggal, dihapus) in [
+        ('t1', '2026-01-06', null),
+        ('t2', '2026-01-07', DateTime.utc(2026, 1, 8)),
+      ]) {
+        await db
+            .into(db.tangkapan)
+            .insert(
+              TangkapanCompanion.insert(
+                idLokal: id,
+                idLokalPelayaran: 'p1',
+                idLokalJenis: 'j1',
+                namaIkan: 'Tongkol',
+                tanggal: tanggal,
+                beratX100: 120000,
+                dihapusPada: Value(dihapus),
+              ),
+            );
+      }
+      await db
+          .into(db.penjualan)
+          .insert(
+            PenjualanCompanion.insert(
+              idLokal: 'j1',
+              idLokalPelayaran: 'p1',
+              idLokalJenis: 'j1',
+              namaIkan: 'Tongkol',
+              tanggal: '2026-01-10',
+              lokasi: 'Ambon',
+              jumlahX100: 50000,
+              hargaPerKg: 22000,
+            ),
+          );
+    }
+
+    Future<void> bukaTab(WidgetTester tester) async {
+      final tab = find.text('Tangkapan & Penjualan');
+      await tester.ensureVisible(tab);
+      await tester.tap(tab);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Berlayar: daftar tanpa yang dihapus dan tombol catat', (
+      tester,
+    ) async {
+      await tampilkan(tester, isi: isiHasil);
+      await bukaTab(tester);
+      expect(find.text('Tongkol 1.200 kg'), findsOneWidget);
+      expect(find.text('Tongkol 500 kg'), findsOneWidget);
+      expect(find.text('10 Jan 2026 · Ambon'), findsOneWidget);
+      expect(find.text('Rp11.000.000'), findsOneWidget);
+      await tester.tap(find.text('Catat tangkapan & penjualan'));
+      expect(ditekan, ['Buka hasil']);
+      await tutupLayar(tester, wadah);
+    });
+
+    testWidgets('Selesai: daftar tetap ada, tanpa tombol catat', (
+      tester,
+    ) async {
+      await tampilkan(
+        tester,
+        isi: () async {
+          await isiHasil();
+          await ubah(StatusPelayaran.selesai, DateTime(2026, 6, 29, 10));
+        },
+      );
+      await bukaTab(tester);
+      expect(find.text('Tongkol 1.200 kg'), findsOneWidget);
+      expect(labelTombol(tester), isEmpty);
+      await tutupLayar(tester, wadah);
+    });
+
+    testWidgets('Persiapan: kosong, tanpa tombol catat', (tester) async {
+      await tampilkan(tester);
+      await bukaTab(tester);
+      expect(find.text('Belum ada tangkapan dan penjualan'), findsOneWidget);
+      expect(find.text('Catat tangkapan & penjualan'), findsNothing);
+      await tutupLayar(tester, wadah);
+    });
   });
 
   testWidgets('mulai berlayar berhasil walau ditekan dua kali', (tester) async {

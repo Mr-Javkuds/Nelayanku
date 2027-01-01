@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/sesi_provider.dart';
 import 'database_lokal.dart';
+import 'tabel_antrean_sinkron.dart';
 
 /// Provider pembuka koneksi database lokal per akun; dapat di-override di tes.
 final pembukaDatabaseProvider =
@@ -22,7 +23,30 @@ final databaseLokalProvider = Provider<DatabaseLokal>((ref) {
   return db;
 });
 
-/// Jumlah data yang menunggu sinkron milik akun yang sedang masuk (SRS-F16).
-final jumlahMenungguProvider = StreamProvider.autoDispose<int>(
-  (ref) => ref.watch(databaseLokalProvider).pantauJumlahMenunggu(),
-);
+/// Data yang belum sampai ke server.
+typedef IsiSinkron = ({
+  Map<EntitasSinkron, int> belumTerkirim,
+  List<ItemAntreanSinkron> perluDiperbaiki,
+
+  /// `id_operasi` di [perluDiperbaiki] yang datanya boleh dibuang.
+  Set<String> bisaDibuang,
+});
+
+/// Dibaca ulang setiap kali antrean berubah atau akun berganti.
+final isiSinkronProvider = StreamProvider.autoDispose<IsiSinkron>((ref) {
+  final sesi = ref.watch(sesiProvider);
+  // Baru saja keluar: tidak ada yang ditampilkan sampai pindah ke Masuk.
+  if (sesi == null) return const Stream.empty();
+  final db = ref.watch(databaseLokalProvider);
+  return db.pantauBelumTerkirim().asyncMap((belumTerkirim) async {
+    final ditolak = await db.ambilAntreanDitolak(sesi: sesi);
+    return (
+      belumTerkirim: belumTerkirim,
+      perluDiperbaiki: ditolak,
+      bisaDibuang: {
+        for (final item in ditolak)
+          if (await db.bisaDibuang(item)) item.idOperasi,
+      },
+    );
+  });
+}, retry: (_, _) => null);
