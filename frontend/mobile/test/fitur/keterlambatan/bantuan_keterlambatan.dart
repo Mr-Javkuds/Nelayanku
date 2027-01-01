@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nelayanku/app/koneksi_provider.dart';
 import 'package:nelayanku/app/peran.dart';
 import 'package:nelayanku/app/sesi_provider.dart';
 import 'package:nelayanku/data/sesi.dart';
@@ -21,6 +24,13 @@ class LayananKeterlambatanPalsu extends LayananKeterlambatanTiruan {
 
   Object? galat;
 
+  /// Penolakan khusus saat mencatat tindak lanjut.
+  Object? galatCatat;
+
+  /// Diisi untuk menahan pencatatan sampai diselesaikan tes.
+  Completer<void>? penahanCatat;
+  final List<IsianTindakLanjut> diterima = [];
+
   @override
   Future<HalamanKasus> daftar({required bool aktif, String? kursor}) async {
     if (galat case final galat?) throw galat;
@@ -31,6 +41,17 @@ class LayananKeterlambatanPalsu extends LayananKeterlambatanTiruan {
   Future<DetailKasus> detail(String idKasus) async {
     if (galat case final galat?) throw galat;
     return super.detail(idKasus);
+  }
+
+  @override
+  Future<void> catatTindakLanjut(
+    String idKasus,
+    IsianTindakLanjut isian,
+  ) async {
+    diterima.add(isian);
+    await penahanCatat?.future;
+    if (galatCatat case final galat?) throw galat;
+    return super.catatTindakLanjut(idKasus, isian);
   }
 }
 
@@ -85,6 +106,7 @@ Future<ProviderContainer> bukaLayar(
   LayananKeterlambatan Function(String idPengelola) layanan, {
   Size layar = const Size(390, 844),
   double skalaHuruf = 1,
+  bool terhubung = true,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = layar;
@@ -99,6 +121,7 @@ Future<ProviderContainer> bukaLayar(
         (ref) => layanan(butuhSesiPengelola(ref)),
       ),
       layananKapalProvider.overrideWithValue(LayananKapalPalsu()),
+      adaKoneksiProvider.overrideWithValue(terhubung),
     ],
   );
   addTearDown(wadah.dispose);

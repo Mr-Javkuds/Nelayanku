@@ -4,7 +4,7 @@ import 'package:ui_kit/ui_kit.dart' show Tahap, formatTanggal;
 
 import '../../app/sesi_provider.dart' show butuhSesiPengelola;
 import '../beranda_pengelola/beranda_pengelola.dart' show PersinggahanTerakhir;
-import '../pantauan/pantauan.dart' show PerubahanEstimasi;
+import '../pantauan/pantauan.dart' show GalatCatatan, PerubahanEstimasi;
 import 'layanan_keterlambatan_tiruan.dart';
 
 export '../beranda_pengelola/beranda_pengelola.dart' show PersinggahanTerakhir;
@@ -60,6 +60,34 @@ typedef TindakLanjut = ({
   String pelaku,
 });
 
+/// Cara kontak yang bisa dipilih di PGL-09.
+enum CaraKontak {
+  radio('Radio'),
+  telepon('Telepon'),
+  lainnya('Lainnya');
+
+  const CaraKontak(this.nilai);
+
+  /// Nilai di kontrak API, sekaligus tulisan di layar.
+  final String nilai;
+}
+
+/// Mengikuti skema `BuatTindakLanjut` di `contracts/openapi.yaml`. Waktu dan
+/// pelakunya diisi server.
+typedef IsianTindakLanjut = ({
+  CaraKontak caraKontak,
+  String hasil,
+  String? catatan,
+});
+
+/// Penolakan tindak lanjut dengan kalimat dari server untuk tiap kolom.
+class GalatTindakLanjut extends GalatCatatan {
+  const GalatTindakLanjut(super.pesan, {this.galatCaraKontak, this.galatHasil});
+
+  final String? galatCaraKontak;
+  final String? galatHasil;
+}
+
 /// Bagian skema `DetailKasus` yang tampil di layar.
 typedef DetailKasus = ({
   Kasus kasus,
@@ -83,6 +111,10 @@ abstract interface class LayananKeterlambatan {
   Future<HalamanKasus> daftar({required bool aktif, String? kursor});
 
   Future<DetailKasus> detail(String idKasus);
+
+  /// Kasus yang sudah ditutup tetap bisa dicatat. Penolakan kolom dilempar
+  /// sebagai [GalatTindakLanjut].
+  Future<void> catatTindakLanjut(String idKasus, IsianTindakLanjut isian);
 }
 
 /// Masih data tiruan. Ganti di sini setelah klien API-8 tersedia.
