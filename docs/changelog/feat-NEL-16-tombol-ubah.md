@@ -15,3 +15,13 @@
 - ID: NEL-16, SRS-F16, API-7, SYS-DATA-5
 - Perubahan: Penghapusan yang ditolak server punya tombol "Batalkan hapus": datanya muncul lagi di HP, dan stok perbekalan dari pembelian yang batal dihapus ikut kembali, kecuali stoknya sudah disesuaikan setelah penghapusan. Pelayaran yang ditolak punya tombol "Kirim ulang" yang mengirim isi dan waktu yang sama dengan `id_operasi` baru
 - Uji: Belum
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: fix
+- ID: SRS-F16, API-7
+- Perubahan: Tombol "Sinkron sekarang" tetap mengirim ulang data yang tertahan karena induknya ditolak, walau daftar "Perlu diperbaiki" belum kosong. Pengiriman otomatis tidak mengulangnya, dan yang ditolak lagi kembali tertahan
+- Uji: Belum

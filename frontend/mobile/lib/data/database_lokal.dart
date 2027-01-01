@@ -367,12 +367,11 @@ class DatabaseLokal extends _$DatabaseLokal {
     }
   }
 
-  /// Mengantre ulang turunan yang tertahan walau induknya sudah diperbaiki,
-  /// misalnya karena jawaban server sempat hilang. Selama masih ada data yang
-  /// harus diperbaiki, tidak melakukan apa pun: turunannya pasti ditolak lagi.
-  Future<void> antreUlangTurunanTertahan() => transaction(() async {
-    if ((await ambilAntreanDitolak()).isEmpty) await _kirimUlangTurunan();
-  });
+  /// Mengantre ulang semua turunan yang tertahan, misalnya karena jawaban
+  /// server sempat hilang. Tetap dijalankan walau ada data lain yang harus
+  /// diperbaiki: antrean tidak mencatat induk tiap turunan, jadi server yang
+  /// menentukan. Yang induknya masih ditolak akan tertahan lagi.
+  Future<void> antreUlangTurunanTertahan() => transaction(_kirimUlangTurunan);
 
   /// Riwayat status memakai `id_operasi` sebagai `id_lokal`, jadi ikut diganti.
   /// Operasi tanpa riwayat status tidak mengubah apa pun.
