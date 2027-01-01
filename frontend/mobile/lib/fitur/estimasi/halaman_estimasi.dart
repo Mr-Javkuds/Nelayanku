@@ -5,6 +5,7 @@ import 'package:ui_kit/ui_kit.dart';
 import '../beranda_pengelola/beranda_pengelola.dart'
     show berandaPengelolaProvider;
 import '../catatan/kerangka_catatan.dart';
+import '../keterlambatan/keterlambatan.dart';
 import '../pantauan/pantauan.dart';
 import '../pantauan/riwayat_estimasi.dart';
 import 'estimasi.dart';
@@ -40,7 +41,7 @@ class HalamanEstimasi extends ConsumerWidget {
                 _EstimasiSaatIni(pelayaran),
                 if (alasanTerakhir != null) ...[
                   const _JudulBagian('Alasan terakhir dari nelayan'),
-                  _Alasan(alasanTerakhir),
+                  KartuAlasan(alasanTerakhir),
                 ],
                 if (pelayaran.status.aktif)
                   _Formulir(
@@ -80,32 +81,6 @@ class _EstimasiSaatIni extends ConsumerWidget {
           tulisSisaHari(sisa),
       ].join(' · '),
       nada: terlambat ? NadaAngka.peringatan : NadaAngka.netral,
-    );
-  }
-}
-
-class _Alasan extends StatelessWidget {
-  const _Alasan(this.perubahan);
-
-  final PerubahanEstimasi perubahan;
-
-  @override
-  Widget build(BuildContext context) {
-    final (:alasan, :pelaku, :waktu, baru: _, lama: _, peranPelaku: _) =
-        perubahan;
-
-    return Kartu(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: Jarak.xs,
-        children: [
-          Text(
-            '“$alasan”',
-            style: Huruf.bodyLg.copyWith(color: Warna.onSurface),
-          ),
-          Keterangan('$pelaku · ${formatTanggal(waktu.toLocal())}'),
-        ],
-      ),
     );
   }
 }
@@ -189,7 +164,9 @@ class _FormulirState extends ConsumerState<_Formulir>
         ..invalidate(riwayatEstimasiProvider(id))
         ..invalidate(daftarPelayaranProvider(pelayaran.idKapal))
         ..invalidate(berandaPengelolaProvider(pelayaran.idKapal))
-        // Tanda terlambat kapalnya ikut direset.
+        // Kasusnya ditutup dan tanda terlambat kapalnya ikut direset.
+        ..invalidate(daftarKasusProvider)
+        ..invalidate(detailKasusProvider)
         ..invalidate(daftarKapalProvider);
     });
     if (!mounted) return;

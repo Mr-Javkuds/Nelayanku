@@ -1,0 +1,7 @@
+- Tanggal: 2027-01-01
+- Anggota: Alin
+- Agent: Agent Alin
+- Jenis: feat
+- ID: SRS-F17, D05, D09, N06, API-8, PGL-07, PGL-08
+- Perubahan: Pengelola bisa melihat daftar kasus keterlambatan (Aktif dan Riwayat) dan detailnya: lama terlambat, tahap notifikasi, alasan dan kabar terakhir, riwayat estimasi, serta tindak lanjut yang hanya bisa dibaca. Datanya masih contoh, dan rutenya belum dipasang
+- Uji: Lulus (Alin)
