@@ -91,6 +91,10 @@ void main() {
         });
       });
       await tester.pumpAndSettle();
+      // Tanpa animasi transisi tab, beri satu putaran lagi agar Future berantai
+      // dengan jeda 0 (daftar kapal lalu beranda pengelola) selesai.
+      await tester.pump();
+      await tester.pumpAndSettle();
       expect(alamat(wadah), tujuan);
       await tester.pumpWidget(const SizedBox());
     }

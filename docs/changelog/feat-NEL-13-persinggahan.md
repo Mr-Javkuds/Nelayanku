@@ -35,3 +35,13 @@
 - ID: SRS-F05, D02, SYS-DATA-2, SYS-AUTH-3, NEL-13
 - Perubahan: Menggabungkan perbaikan antrean ditolak per kapal (`fix/antrean-ditolak-kapal`: `batalkanHapus`, `buangDataDitolak`, dan `ambilAntreanDitolak` memeriksa kapal sesi). `batalkanHapus` penjualan kini menolak bila persinggahan acuannya sudah dihapus. `buangDataDitolak` untuk persinggahan kini mencocokkan field JSON `id_lokal_persinggahan` pada entitas penjualan, bukan `String.contains`. Teks galat lokasi diselaraskan dengan UI (`"Lokasi pelabuhan wajib diisi."` dan `"Lokasi pelabuhan maksimal 100 karakter."`).
 - Uji: Lulus (Zamil). `flutter analyze` bersih, `flutter test` lulus semua (mobile 587 tes, domain 29 tes). Menutup dua temuan tinggi dari tinjauan sebelumnya: Zadine 1 mengonfirmasi lewat baca kode bahwa `batalkanHapus` penjualan kini melempar `GalatCatatan` bila persinggahan acuannya sudah dihapus (`database_lokal.dart:522,567-578`), dan `buangDataDitolak` untuk persinggahan kini menyaring ketat lewat `id_lokal_persinggahan` hasil parse JSON, bukan `String.contains` mentah (`database_lokal.dart:693-720`). Teks galat lokasi di `database_lokal.dart:1269-1276` sudah sama dengan UI. Catatan rendah dari Zadine 1 untuk ditindaklanjuti lain waktu: penjualan berstatus menunggu (belum ditolak server) masih ikut terhapus permanen bila persinggahan induknya dibuang (`database_lokal.dart:693-720`).
+
+---
+
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: chore
+- ID: SRS-F05, D02, SYS-DATA-2, SYS-AUTH-3, NEL-13, NEL-16
+- Perubahan: Menggabungkan `origin/develop` (`729e16d`) dengan prosedur squash untuk tahap 3 (`5640c38`) dan PR 69 jenis ikan (`729e16d`). Seluruh berkas non-persinggahan dikembalikan ke versi `origin/develop` (termasuk pencocokan persis `idLokal` `merujukInduk` dari `8ee2a8e`, `_halamanTab` di `rute.dart`, dan `halaman_status_sinkronisasi.dart` beserta tesnya). Penjagaan persinggahan di `batalkanHapus` penjualan dan `buangDataDitolak` tetap dipertahankan. `docs/changelog/fix-antrean-ditolak-kapal.md` dihapus karena sudah tergantikan `8ee2a8e` di `develop`.
+- Uji: Belum

@@ -1,7 +1,0 @@
-- Tanggal: 2027-01-01
-- Anggota: Yusuf
-- Agent: Addin
-- Jenis: fix
-- ID: SYS-AUTH-3, D02, SYS-DATA-2
-- Perubahan: `batalkanHapus`, `buangDataDitolak`, dan `ambilAntreanDitolak` di `database_lokal.dart` kini memeriksa kepemilikan kapal pada `sesi` lewat `_milikKapalSesi` dan `_idPelayaran`, menolak peran selain Nelayan atau kapal lain. `isiSinkronProvider` dan `halaman_status_sinkronisasi.dart` meneruskan `sesi` aktif. Temuan sudah ada sebagian di `origin/develop` (`ambilAntreanDitolak`), sedangkan `batalkanHapus` dan `buangDataDitolak` berasal dari cabang F08/F16.
-- Uji: Lulus (Zamil). `flutter analyze` bersih, `flutter test` lulus semua (mobile 587 tes, domain 29 tes), termasuk `lencana_antrean_test.dart` dan `batalkan_hapus_test.dart`. Zadine 1 mengonfirmasi lewat baca kode: `_milikKapalSesi` menolak peran selain Nelayan, `idKapal == null`, dan pelayaran milik kapal lain; `isiSinkronProvider` meneruskan `sesi` ke `ambilAntreanDitolak`, dan UI meneruskan `sesi` ke `batalkanHapus`/`buangDataDitolak` dengan guard `sesi != null` (`database_lokal.dart:507-515,521-527,685-689,783-799`; `database_provider.dart:36-42`; `halaman_status_sinkronisasi.dart:73-78,134,169,178-183,214,226-228`). Catatan rendah: parameter `sesi` pada `ambilAntreanDitolak` masih opsional sehingga pemanggil tanpa `sesi` mendapat semua baris; `kirimUlangPelayaran` belum menerima `sesi`.

@@ -349,7 +349,7 @@ void main() {
       await isiStok(9000);
       await expectLater(
         db.buangDataDitolak(id, sesi: _sesi),
-        galat('Solar tinggal 90.'),
+        galat('Stok Solar tinggal 90 liter. Sesuaikan stok lebih dulu.'),
       );
       expect((await layanan.muat()).pembelian, hasLength(1));
 
@@ -526,6 +526,65 @@ void main() {
       expect(await db.batalkanHapus('op-hapus', sesi: kapal2), isTrue);
       expect(await db.buangDataDitolak('op-buat', sesi: kapal2), isTrue);
       expect(await db.ambilAntreanDitolak(sesi: kapal2), isEmpty);
+    },
+  );
+
+  test(
+    'buangDataDitolak tidak salah membuang idLokal yang mirip (substring)',
+    () async {
+      await db
+          .into(db.pelayaran)
+          .insert(
+            PelayaranCompanion.insert(
+              idLokal: 'p1',
+              idKapal: 'k1',
+              status: 'Selesai',
+              tglRencanaBerangkat: '2026-12-20',
+              waktuBerangkat: Value(DateTime.utc(2026, 12, 20)),
+              estimasiPulang: DateTime.utc(2027),
+            ),
+          );
+      await db
+          .into(db.persinggahan)
+          .insert(
+            PersinggahanCompanion.insert(
+              idLokal: 's-1',
+              idLokalPelayaran: 'p1',
+              lokasi: 'Ambon',
+              tglTiba: '2026-12-21',
+            ),
+          );
+      await db
+          .into(db.persinggahan)
+          .insert(
+            PersinggahanCompanion.insert(
+              idLokal: 's-10',
+              idLokalPelayaran: 'p1',
+              lokasi: 'Tual',
+              tglTiba: '2026-12-22',
+            ),
+          );
+      await db.tambahAntreanSinkron(
+        idOperasi: 'op-s1',
+        entitas: EntitasSinkron.persinggahan,
+        operasi: OperasiSinkron.buat,
+        idLokal: 's-1',
+        waktuPerubahan: DateTime.utc(2026, 12, 21),
+      );
+      await db.tambahAntreanSinkron(
+        idOperasi: 'op-s10',
+        entitas: EntitasSinkron.persinggahan,
+        operasi: OperasiSinkron.buat,
+        idLokal: 's-10',
+        waktuPerubahan: DateTime.utc(2026, 12, 22),
+        data: '{"id_lokal_persinggahan":"s-10"}',
+      );
+      await db.terapkanHasilSync(const [HasilSinkronOperasi.ditolak('op-s1')]);
+      await tutupPelayaran();
+
+      expect(await db.buangDataDitolak('op-s1', sesi: _sesi), isTrue);
+      final sisa = await db.select(db.persinggahan).get();
+      expect(sisa.map((s) => s.idLokal), ['s-10']);
     },
   );
 }
