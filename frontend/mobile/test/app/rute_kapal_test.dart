@@ -4,10 +4,23 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nelayanku/app/aplikasi.dart';
 import 'package:nelayanku/app/peran.dart';
 import 'package:nelayanku/app/rute.dart';
+import 'package:nelayanku/app/sesi_provider.dart';
+import 'package:nelayanku/data/sesi.dart';
 import 'package:nelayanku/fitur/kapal/kapal.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import '../fitur/kapal/bantuan_kapal.dart';
+
+class _SesiPengelola extends SesiNotifier {
+  @override
+  Sesi? build() => Sesi(
+    token: 'token',
+    peran: Peran.pengelola,
+    idPengguna: 'pgl-1',
+    namaLengkap: 'Budi Hartono',
+    kedaluwarsa: DateTime.utc(2028),
+  );
+}
 
 void main() {
   /// Membuka daftar kapal sebagai Pengelola.
@@ -16,7 +29,10 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.reset);
     final wadah = ProviderContainer(
-      overrides: [layananKapalProvider.overrideWithValue(LayananKapalPalsu())],
+      overrides: [
+        sesiProvider.overrideWith(_SesiPengelola.new),
+        layananKapalProvider.overrideWithValue(LayananKapalPalsu()),
+      ],
     );
     addTearDown(wadah.dispose);
     await tester.pumpWidget(
