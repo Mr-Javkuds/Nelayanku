@@ -110,9 +110,8 @@ class PollingNotifikasi extends Notifier<KeadaanNotifikasi> {
     final putaran = _putaran;
     final siklus = AppLifecycleListener(onResume: periksa);
     _pewaktu = Timer.periodic(jedaPollingNotifikasi, (_) {
-      final diLatar =
-          WidgetsBinding.instance.lifecycleState == AppLifecycleState.paused;
-      if (!diLatar) periksa();
+      final status = WidgetsBinding.instance.lifecycleState;
+      if (status == null || status == AppLifecycleState.resumed) periksa();
     });
 
     ref.onDispose(() {
@@ -158,12 +157,15 @@ class PollingNotifikasi extends Notifier<KeadaanNotifikasi> {
         gagalTerakhir: false,
         terakhirBerhasil: DateTime.now().toUtc(),
       );
-    } on api.GalatServer catch (galat) {
+    } on api.GalatApi catch (galat) {
       if (!_masihAktif(sesi!, putaran)) return;
-      if (galat.status == 401) {
-        _pewaktu?.cancel();
-        _pewaktu = null;
-        state = state.salin(perluLogin: true, gagalTerakhir: true);
+      final status = switch (galat) {
+        api.GalatServer(:final status) => status,
+        api.GalatKomunikasi(:final status) => status,
+        api.GalatPermintaan() => null,
+      };
+      if (status == 401) {
+        _hentikanKarena401();
       } else {
         state = state.salin(gagalTerakhir: true);
       }
@@ -198,10 +200,22 @@ class PollingNotifikasi extends Notifier<KeadaanNotifikasi> {
     );
   }
 
+  void _hentikanKarena401() {
+    _pewaktu?.cancel();
+    _pewaktu = null;
+    state = state.salin(
+      daftar: const [],
+      baru: const [],
+      perluLogin: true,
+      gagalTerakhir: true,
+    );
+  }
+
   static bool _sesiPengelolaSah(Sesi? sesi) =>
       sesi != null &&
       sesi.peran == Peran.pengelola &&
-      sesi.idPengguna.isNotEmpty;
+      sesi.idPengguna.isNotEmpty &&
+      sesi.token.trim().isNotEmpty;
 
   bool _masihAktif(Sesi sesi, int putaran) =>
       ref.mounted &&

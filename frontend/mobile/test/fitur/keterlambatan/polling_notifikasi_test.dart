@@ -15,15 +15,17 @@ class _SesiTes extends SesiNotifier {
   @override
   Sesi? build() => null;
 
-  void masukSebagai(String id, {Peran peran = Peran.pengelola}) {
+  void masukSebagai(String id, {Peran peran = Peran.pengelola, String? token}) {
     state = Sesi(
-      token: 'token-$id',
+      token: token ?? 'token-$id',
       peran: peran,
       idPengguna: id,
       namaLengkap: 'Pengguna $id',
       kedaluwarsa: DateTime.utc(2028),
     );
   }
+
+  void aturSesi(Sesi? sesi) => state = sesi;
 
   void keluarTes() => state = null;
 }
@@ -79,7 +81,7 @@ void main() {
     buka();
   });
 
-  testWidgets('sesi null, nelayan, dan id kosong tidak polling', (
+  testWidgets('sesi null, nelayan, id kosong, dan token kosong tidak polling', (
     tester,
   ) async {
     await tester.pump(jedaPollingNotifikasi * 2);
@@ -91,6 +93,11 @@ void main() {
     expect(klien.tokenDiterima, isEmpty);
 
     sesi().masukSebagai('');
+    await _beriKesempatan(tester);
+    await tester.pump(jedaPollingNotifikasi * 2);
+    expect(klien.tokenDiterima, isEmpty);
+
+    sesi().masukSebagai('pgl-1', token: '   ');
     await _beriKesempatan(tester);
     await tester.pump(jedaPollingNotifikasi * 2);
     expect(klien.tokenDiterima, isEmpty);
@@ -114,7 +121,12 @@ void main() {
     await _beriKesempatan(tester);
     expect(klien.tokenDiterima, ['token-pgl-1', 'token-pgl-1']);
 
-    // Saat aplikasi di latar tidak polling; saat kembali ke depan mengambil lagi.
+    // Saat aplikasi tidak aktif (inactive/hidden/paused/detached) tidak polling.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await tester.pump(jedaPollingNotifikasi * 2);
+    expect(klien.tokenDiterima, hasLength(2));
+
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     await tester.pump(jedaPollingNotifikasi * 2);
     expect(klien.tokenDiterima, hasLength(2));
@@ -123,6 +135,13 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await _beriKesempatan(tester);
+    expect(klien.tokenDiterima, hasLength(3));
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.detached);
+    await tester.pump(jedaPollingNotifikasi * 2);
     expect(klien.tokenDiterima, hasLength(3));
     wadah.dispose();
   });
@@ -244,10 +263,130 @@ void main() {
     await tester.pump(jedaPollingNotifikasi);
     await _beriKesempatan(tester);
     expect(keadaan().perluLogin, isTrue);
+    expect(keadaan().daftar, isEmpty);
+    expect(keadaan().baru, isEmpty);
     expect(klien.tokenDiterima, hasLength(jumlahSebelum401 + 1));
 
     await tester.pump(jedaPollingNotifikasi * 3);
+    await wadah.read(pollingNotifikasiProvider.notifier).periksa();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await _beriKesempatan(tester);
     expect(klien.tokenDiterima, hasLength(jumlahSebelum401 + 1));
+  });
+
+  testWidgets('401 non-JSON menghentikan polling dan mengosongkan data', (
+    tester,
+  ) async {
+    klien.saatDaftar = (_) async => [_notif('kasus-1', 14)];
+    sesi().masukSebagai('pgl-1');
+    await _beriKesempatan(tester);
+    expect(keadaan().daftar, hasLength(1));
+    expect(keadaan().baru, hasLength(1));
+
+    klien.saatDaftar = (_) async => throw const api.GalatKomunikasi(
+      jenis: api.JenisGalatKomunikasi.jawabanTidakSah,
+      status: 401,
+      pesan: 'Jawaban server tidak dapat dibaca.',
+    );
+    await tester.pump(jedaPollingNotifikasi);
+    await _beriKesempatan(tester);
+    expect(keadaan().perluLogin, isTrue);
+    expect(keadaan().gagalTerakhir, isTrue);
+    expect(keadaan().daftar, isEmpty);
+    expect(keadaan().baru, isEmpty);
+    expect(klien.tokenDiterima, hasLength(2));
+
+    await tester.pump(jedaPollingNotifikasi * 3);
+    await wadah.read(pollingNotifikasiProvider.notifier).periksa();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await _beriKesempatan(tester);
+    expect(klien.tokenDiterima, hasLength(2));
+  });
+
+  testWidgets('galat usang tidak menimpa state sesi baru', (tester) async {
+    for (final galat in <Object>[
+      api.GalatServer(status: 401, kode: 'HABIS', pesan: 'habis'),
+      api.GalatServer(status: 500, kode: 'ERR', pesan: 'err'),
+      Exception('tak terduga'),
+    ]) {
+      final tahan = Completer<List<api.Notifikasi>>();
+      klien.saatDaftar = (token) async {
+        if (token == 'token-lama') return tahan.future;
+        return [_notif('kasus-baru', 30)];
+      };
+      sesi().masukSebagai('pgl-1', token: 'token-lama');
+      await _beriKesempatan(tester);
+
+      sesi().masukSebagai('pgl-2', token: 'token-baru');
+      await _beriKesempatan(tester);
+      expect(keadaan().daftar.map((n) => n.idKasus), ['kasus-baru']);
+
+      tahan.completeError(galat);
+      await _beriKesempatan(tester);
+      expect(keadaan().perluLogin, isFalse);
+      expect(keadaan().gagalTerakhir, isFalse);
+      expect(keadaan().daftar.map((n) => n.idKasus), ['kasus-baru']);
+      sesi().keluarTes();
+      await _beriKesempatan(tester);
+    }
+  });
+
+  testWidgets('sesiA -> null -> sesiA mengabaikan respons putaran lama', (
+    tester,
+  ) async {
+    final sesiA = Sesi(
+      token: 'token-a',
+      peran: Peran.pengelola,
+      idPengguna: 'pgl-a',
+      namaLengkap: 'Pengelola A',
+      kedaluwarsa: DateTime.utc(2028),
+    );
+    final tahanLama = Completer<List<api.Notifikasi>>();
+    var panggilan = 0;
+    klien.saatDaftar = (_) {
+      panggilan++;
+      if (panggilan == 1) return tahanLama.future;
+      return Future.value([_notif('kasus-baru', 60)]);
+    };
+
+    sesi().aturSesi(sesiA);
+    await _beriKesempatan(tester);
+    sesi().keluarTes();
+    await _beriKesempatan(tester);
+    sesi().aturSesi(sesiA);
+    await _beriKesempatan(tester);
+    expect(keadaan().daftar.map((n) => n.idKasus), ['kasus-baru']);
+
+    tahanLama.complete([_notif('kasus-lama', 14)]);
+    await _beriKesempatan(tester);
+    expect(keadaan().daftar.map((n) => n.idKasus), ['kasus-baru']);
+    wadah.dispose();
+  });
+
+  testWidgets('dispose saat await tidak melempar galat', (tester) async {
+    final tahan = Completer<List<api.Notifikasi>>();
+    klien.saatDaftar = (_) => tahan.future;
+    sesi().masukSebagai('pgl-1');
+    await _beriKesempatan(tester);
+
+    wadah.dispose();
+    tahan.complete([_notif('kasus-1', 14)]);
+    await _beriKesempatan(tester);
+
+    // Selesai dengan galat setelah dispose juga tidak melempar galat.
+    buka();
+    final tahanGalat = Completer<List<api.Notifikasi>>();
+    klien.saatDaftar = (_) => tahanGalat.future;
+    sesi().masukSebagai('pgl-2');
+    await _beriKesempatan(tester);
+
+    wadah.dispose();
+    tahanGalat.completeError(
+      api.GalatServer(status: 401, kode: 'HABIS', pesan: 'habis'),
+    );
+    await _beriKesempatan(tester);
   });
 
   testWidgets('anti-duplikat memakai pasangan id_kasus dan ambang_hari', (

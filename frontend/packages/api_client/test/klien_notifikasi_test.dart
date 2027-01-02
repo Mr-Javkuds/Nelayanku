@@ -84,6 +84,16 @@ void main() {
     }
   });
 
+  test('dikirim_pada ber-offset dikonversi ke UTC', () async {
+    final hasil = await _klien(200, {
+      'data': [
+        {..._contohNotif, 'dikirim_pada': '2026-12-15T12:30:00+07:00'},
+      ],
+    }).daftar(token: _token);
+    expect(hasil.single.dikirimPada, DateTime.utc(2026, 12, 15, 5, 30));
+    expect(hasil.single.dikirimPada.isUtc, isTrue);
+  });
+
   test('jawaban tidak sah jadi GalatKomunikasi tanpa bocor data', () async {
     for (final isi in [
       {'bukan_data': []},
@@ -100,6 +110,11 @@ void main() {
       {
         'data': [
           {..._contohNotif, 'ambang_hari': 7},
+        ],
+      },
+      {
+        'data': [
+          {..._contohNotif, 'ambang_hari': 30.0},
         ],
       },
       {
@@ -135,11 +150,23 @@ void main() {
     }
   });
 
-  test('token kosong di Android ditolak sebelum kirim', () async {
-    await expectLater(
-      _klien(200, {'data': []}).daftar(token: ''),
-      throwsA(isA<GalatPermintaan>()),
+  test('token null atau kosong di Android ditolak sebelum kirim', () async {
+    var dipanggil = 0;
+    final klien = KlienNotifikasi(
+      alamatServer: 'https://api.nelayanku.example',
+      platform: PlatformLogin.android,
+      httpClient: MockClient((_) async {
+        dipanggil++;
+        return http.Response(jsonEncode({'data': []}), 200);
+      }),
     );
+    for (final token in [null, '', '   ']) {
+      await expectLater(
+        klien.daftar(token: token),
+        throwsA(isA<GalatPermintaan>()),
+      );
+    }
+    expect(dipanggil, 0);
   });
 
   test('gagal jaringan dan batas waktu jadi GalatKomunikasi', () async {
