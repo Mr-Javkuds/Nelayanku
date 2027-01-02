@@ -23,6 +23,12 @@ String? galatBerat(int beratX100) => switch (periksaBerat(beratX100)) {
   _ => 'Maksimal ${tulisBerat(batasBeratKgX100)}.',
 };
 
+/// Mengembalikan [idJenis] bila masih ada di [isi.jenis], selain itu `null`.
+String? idJenisMasihAda(IsiHasil isi, String? idJenis) =>
+    idJenis != null && isi.jenis.any((satu) => satu.idLokal == idJenis)
+    ? idJenis
+    : null;
+
 /// Kartu stok dan pilihan jenis ikan, sama di kedua formulir.
 class JenisDanStok extends StatelessWidget {
   const JenisDanStok({

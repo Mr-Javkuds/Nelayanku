@@ -298,4 +298,62 @@ void main() {
     await _jual(tester, '1500', '22000');
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('jenis terpilih dihapus di tangkapan: pilihan dikosongkan', (
+    tester,
+  ) async {
+    await _buka(tester, _LayananPalsu());
+    await pilih(tester, 'Pilih jenis ikan', 'Cakalang');
+    expect(find.text('Stok tersedia – Cakalang'), findsOneWidget);
+
+    await tekan(tester, find.text('baru'));
+    await tekan(tester, find.byTooltip('Hapus Cakalang'));
+    await tekan(tester, find.text('Hapus'));
+    await tester.tapAt(const Offset(200, 20));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Stok tersedia – pilih jenis ikan'), findsOneWidget);
+    expect(find.text('Pilih jenis ikan'), findsOneWidget);
+
+    await tester.enterText(kolom('Berat (kg)'), '10');
+    await tekan(tester, find.text('Catat tangkapan'));
+    expect(find.text('Jenis ikan wajib dipilih.'), findsOneWidget);
+    expect(find.text(_tersimpan), findsNothing);
+
+    await pilih(tester, 'Pilih jenis ikan', 'Tongkol');
+    expect(find.text('Stok tersedia – Tongkol'), findsOneWidget);
+    expect(find.text('1.200 kg'), findsOneWidget);
+  });
+
+  testWidgets('jenis terpilih dihapus di penjualan: pilihan dikosongkan', (
+    tester,
+  ) async {
+    await _buka(tester, _LayananPalsu());
+    await tekan(tester, find.text('Penjualan'));
+    await pilih(tester, 'Pilih jenis ikan', 'Cakalang');
+    expect(find.text('Stok tersedia – Cakalang'), findsOneWidget);
+
+    await tekan(tester, find.text('baru'));
+    await tekan(tester, find.byTooltip('Hapus Cakalang'));
+    await tekan(tester, find.text('Hapus'));
+    await tester.tapAt(const Offset(200, 20));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Stok tersedia – pilih jenis ikan'), findsOneWidget);
+    expect(find.text('Pilih jenis ikan'), findsOneWidget);
+
+    await tester.enterText(kolom('Lokasi/pelabuhan'), 'Ambon');
+    await tester.enterText(kolom('Jumlah (kg)'), '10');
+    await tester.enterText(kolom('Harga/kg (Rp)'), '20000');
+    await tekan(tester, find.text('Catat penjualan'));
+    expect(find.text('Jenis ikan wajib dipilih.'), findsOneWidget);
+    expect(find.text('Melebihi stok tersedia.'), findsNothing);
+    expect(find.text(_tersimpan), findsNothing);
+
+    await pilih(tester, 'Pilih jenis ikan', 'Tongkol');
+    expect(find.text('Stok tersedia – Tongkol'), findsOneWidget);
+    expect(find.text('1.200 kg'), findsOneWidget);
+  });
 }
