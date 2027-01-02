@@ -24,4 +24,4 @@
 - Jenis: fix
 - ID: NEL-02, NEL-04, NEL-05, D05
 - Perubahan: Meneruskan status terlambat ke kartu ringkas pelayaran di NEL-04 agar bilah progres memakai warna peringatan saat melewati estimasi pulang, menumpuk tombol Catat cepat di NEL-02 menjadi satu kolom saat huruf besar, serta melengkapi unit dan widget test kasus batas untuk progres pelayaran, ringkasan beranda, daftar pelayaran, dan detail pelayaran.
-- Uji: Belum
+- Uji: Lulus (Zamil)
