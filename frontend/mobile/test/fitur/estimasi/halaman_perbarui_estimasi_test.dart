@@ -60,7 +60,7 @@ void main() {
     expect(find.text('Cuaca buruk'), findsOneWidget);
   });
 
-  testWidgets('menolak simpan bila alasan perubahan kosong', (tester) async {
+  testWidgets('menolak simpan bila estimasi dan alasan kosong', (tester) async {
     var dipanggil = false;
     await buka(
       tester,
@@ -73,6 +73,7 @@ void main() {
     await tester.tap(find.widgetWithText(Tombol, 'Simpan'));
     await tester.pumpAndSettle();
 
+    expect(find.text('Estimasi pulang wajib diisi.'), findsOneWidget);
     expect(find.text('Alasan perubahan wajib diisi.'), findsOneWidget);
     expect(dipanggil, isFalse);
   });
@@ -85,6 +86,9 @@ void main() {
       onSimpan: (_, _) async => 'Estimasi tidak bisa disimpan.',
     );
 
+    tester
+        .widget<IsianTanggal>(find.byType(IsianTanggal))
+        .onPilih(estimasiLama);
     await tester.enterText(find.byType(TextField), 'Cuaca buruk');
     await tester.tap(find.widgetWithText(Tombol, 'Simpan'));
     await tester.pumpAndSettle();
@@ -110,6 +114,9 @@ void main() {
       },
     );
 
+    tester
+        .widget<IsianTanggal>(find.byType(IsianTanggal))
+        .onPilih(estimasiLama);
     await tester.enterText(find.byType(TextField), 'Tangkapan belum cukup');
     await tester.tap(find.widgetWithText(Tombol, 'Simpan'));
     await tester.pumpAndSettle();

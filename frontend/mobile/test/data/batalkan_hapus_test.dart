@@ -592,4 +592,41 @@ void main() {
       expect(sisa.map((s) => s.idLokal), ['s-10']);
     },
   );
+
+  test(
+    'estimasi ditolak hanya bisa dibuang saat pelayaran sudah ditutup',
+    () async {
+      await db
+          .into(db.pelayaran)
+          .insert(
+            PelayaranCompanion.insert(
+              idLokal: 'p1',
+              idKapal: 'k1',
+              status: 'Berlayar',
+              tglRencanaBerangkat: '2026-12-01',
+              waktuBerangkat: Value(DateTime.utc(2026, 12, 1)),
+              estimasiPulang: DateTime.utc(2026, 12, 20),
+            ),
+          );
+      await db.ubahEstimasiPelayaran(
+        idLokalPelayaran: 'p1',
+        idLokalRiwayat: 'riw-est',
+        estimasiBaru: DateTime.utc(2026, 12, 25),
+        alasan: 'Cuaca buruk',
+        waktuPerubahan: DateTime.utc(2026, 12, 5),
+        sesi: _sesi,
+      );
+      final id = await tolakTerakhir();
+      final op = (await db.ambilAntreanDitolak(sesi: _sesi)).single;
+      expect(await db.bisaDibuang(op), isFalse);
+      expect(await db.buangDataDitolak(id, sesi: _sesi), isFalse);
+
+      await tutupPelayaran();
+      expect(await db.hitungDitolakPelayaran('p1'), 1);
+      expect(await db.bisaDibuang(op), isTrue);
+      expect(await db.buangDataDitolak(id, sesi: _sesi), isTrue);
+      expect(await db.select(db.riwayat).get(), isEmpty);
+      expect(await db.ambilAntreanDitolak(sesi: _sesi), isEmpty);
+    },
+  );
 }

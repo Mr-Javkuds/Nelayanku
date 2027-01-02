@@ -500,6 +500,10 @@ class DatabaseLokal extends _$DatabaseLokal {
     EntitasSinkron.pelayaran || EntitasSinkron.estimasi => null,
   };
 
+  /// Tabel data untuk pelacakan pelayaran dan pembuangan operasi `buat`.
+  TableInfo? _tabelData(EntitasSinkron entitas) =>
+      entitas == EntitasSinkron.estimasi ? riwayat : _tabelCatatan(entitas);
+
   /// Memastikan operasi milik kapal pada [sesi] (SYS-AUTH-3).
   /// Data tanpa pelayaran (mis. jenis ikan, perbekalan, biaya umum) tetap
   /// diizinkan untuk akun Nelayan pemilik database lokal ini.
@@ -645,7 +649,7 @@ class DatabaseLokal extends _$DatabaseLokal {
   Future<String?> _idPelayaran(ItemAntreanSinkron operasi) async {
     if (operasi.entitas == EntitasSinkron.pelayaran) return operasi.idLokal;
     // Dibaca dari tabelnya, karena operasi "hapus" tidak punya isi.
-    final tabel = _tabelCatatan(operasi.entitas);
+    final tabel = _tabelData(operasi.entitas);
     if (tabel?.columnsByName['id_lokal_pelayaran'] == null) return null;
     final baris = await customSelect(
       'SELECT id_lokal_pelayaran AS id FROM ${tabel!.actualTableName} '
@@ -670,7 +674,7 @@ class DatabaseLokal extends _$DatabaseLokal {
   /// pernah ada di server dan tidak bisa diperbaiki lagi.
   Future<bool> bisaDibuang(ItemAntreanSinkron ditolak) async {
     if (ditolak.operasi != OperasiSinkron.buat) return false;
-    if (_tabelCatatan(ditolak.entitas) == null) return false;
+    if (_tabelData(ditolak.entitas) == null) return false;
     final id = await _idPelayaran(ditolak);
     if (id == null) return false;
     final induk = await (select(
@@ -754,7 +758,7 @@ class DatabaseLokal extends _$DatabaseLokal {
       if (buat.entitas == EntitasSinkron.pembelian) {
         await _ubahStokPembelian(buat, -1);
       }
-      final tabel = _tabelCatatan(buat.entitas)!;
+      final tabel = _tabelData(buat.entitas)!;
       await customUpdate(
         'DELETE FROM ${tabel.actualTableName} WHERE id_lokal = ?',
         variables: [Variable(buat.idLokal)],

@@ -243,7 +243,8 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
     final data = jsonDecode(item.data!) as Map<String, dynamic>;
     final rincian = [
       if (data['nama_item'] ?? data['lokasi'] case final String nama) nama,
-      if (data['tanggal'] ?? data['tgl_tiba'] case final String tanggal)
+      if (data['tanggal'] ?? data['tgl_tiba'] ?? data['estimasi_baru']
+          case final String tanggal)
         formatTanggal(DateTime.parse(tanggal)),
       if (data['berat_x100'] ?? data['jumlah_x100'] case final int berat)
         '${formatAngka(berat, desimal: 2)} kg',

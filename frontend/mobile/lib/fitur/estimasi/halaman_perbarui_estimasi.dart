@@ -55,12 +55,6 @@ class _HalamanPerbaruiEstimasiState extends State<HalamanPerbaruiEstimasi> {
   bool _menyimpan = false;
 
   @override
-  void initState() {
-    super.initState();
-    _estimasiBaru = widget.estimasiSaatIni.toLocal();
-  }
-
-  @override
   void dispose() {
     _alasan.dispose();
     super.dispose();

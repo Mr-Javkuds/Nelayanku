@@ -35,3 +35,13 @@
 - ID: SRS-F04, D08, NEL-06
 - Perubahan: Ganti sumber "Riwayat estimasi" di layar NEL-06 dari `riwayatEstimasiProvider` (Pengelola) ke `dataEstimasiLokalProvider` yang memantau tabel `riwayat` jenis `ESTIMASI` lewat `DatabaseLokal.pantauPelayaran` (`estimasi.dart`, `halaman_perbarui_estimasi.dart`, `rute.dart`). Hapus `invalidate(riwayatEstimasiProvider)` di `rute.dart` dan override provider Pengelola di `halaman_perbarui_estimasi_test.dart`. Tambah tes rute tanpa override di `rute_estimasi_test.dart` (filter `STATUS`, tampil dan bertambah setelah simpan) serta kasus status `Dibatalkan` di `tabel_pelayaran_test.dart`.
 - Uji: Lulus (Zamil, commit 1f74cbc). dart format 0 berubah (mobile 190, domain 9); flutter analyze dan dart analyze bersih; tes mobile 674 lulus, domain 30 lulus; build APK debug lulus (`app-dev-debug.apk`, 13,1s). Zadine 1 memeriksa `67807fb..1f74cbc` (7/7 butir Sesuai, tanpa regresi): selisih hanya 7 berkas perbaikan (`origin/develop...1f74cbc` 9 berkas murni NEL-06); layar NEL-06 sesi Nelayan memuat riwayat tanpa galat "Terjadi gangguan" (`rute.dart:499-539`, `estimasi.dart:14-46`, `halaman_perbarui_estimasi.dart:26,37,172`); riwayat bertambah otomatis setelah simpan via `StreamProvider`; hanya baris `ESTIMASI` milik kapal sesi yang tampil (`database_lokal.dart:1077-1080`, `estimasi.dart:30`); tes baru tanpa override `riwayatEstimasiProvider` maupun `layananPantauanProvider` (`rute_estimasi_test.dart:79-126`, `halaman_perbarui_estimasi_test.dart:23-33`); tidak ada jalur Nelayan yang memanggil `butuhSesiPengelola`; status `Dibatalkan` diuji eksplisit (`tabel_pelayaran_test.dart:210-218`). Catatan cakupan kecil non-bloker: urutan visual terbaru di atas dan isolasi kapal langsung via `dataEstimasiLokalProvider` belum punya asersi eksplisit di `rute_estimasi_test.dart`.
+
+---
+
+- Tanggal: 2027-01-02
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: fix
+- ID: SRS-F04, D08, NEL-06
+- Perubahan: Gabungkan `origin/develop` (PR 73, `527a353`) dan perbaiki 2 temuan review PR 72: (1) kosongkan `_estimasiBaru` di awal pada `HalamanPerbaruiEstimasi` sehingga Simpan tanpa memilih tanggal ditolak seperti PGL-06; (2) dukung perbaikan operasi `estimasi` ditolak di layar Sinkron (`ruteUbah` membuka `/nelayan/pelayaran/:id/estimasi` saat belum ditutup, dan `database_lokal.dart` memakai `_tabelData` untuk `_idPelayaran`, `bisaDibuang`, serta `buangDataDitolak` tanpa membuka `batalkanHapus` untuk tabel `riwayat`, plus tampilkan `estimasi_baru` pada dialog buang di `halaman_status_sinkronisasi.dart`). Sesuaikan dan tambah tes di `halaman_perbarui_estimasi_test.dart`, `rute_estimasi_test.dart`, `rute_ubah_ditolak_test.dart`, dan `batalkan_hapus_test.dart`.
+- Uji: Belum

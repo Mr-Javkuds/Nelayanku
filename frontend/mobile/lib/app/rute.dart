@@ -250,7 +250,11 @@ String? ruteUbah(ItemAntreanSinkron item) {
         queryParameters: {'ubah': item.idLokal},
       ).toString(),
     },
-    EntitasSinkron.pelayaran || EntitasSinkron.estimasi => null,
+    EntitasSinkron.estimasi => switch (_idPelayaranDariData(item.data)) {
+      null => null,
+      final id => '/nelayan/pelayaran/$id/estimasi',
+    },
+    EntitasSinkron.pelayaran => null,
   };
 }
 
