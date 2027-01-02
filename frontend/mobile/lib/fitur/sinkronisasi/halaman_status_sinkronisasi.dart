@@ -244,7 +244,9 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
     final rincian = [
       if (data['nama_item'] ?? data['lokasi'] case final String nama) nama,
       if (data['tanggal'] ?? data['tgl_tiba'] case final String tanggal)
-        formatTanggal(DateTime.parse(tanggal)),
+        formatTanggal(DateTime.parse(tanggal))
+      else if (data['estimasi_baru'] case final String estimasi)
+        formatTanggal(DateTime.parse(estimasi).toLocal()),
       if (data['berat_x100'] ?? data['jumlah_x100'] case final int berat)
         '${formatAngka(berat, desimal: 2)} kg',
       if (data['kuantitas_x100'] case final int kuantitas)
