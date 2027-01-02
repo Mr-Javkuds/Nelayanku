@@ -55,6 +55,7 @@ void main() {
     String idLokal = 'p1',
     String idKapal = 'kapal-1',
     bool denganAksi = false,
+    double? skalaHuruf,
     Future<void> Function()? isi,
   }) async {
     ditekan = [];
@@ -86,6 +87,7 @@ void main() {
         onTutup: aksi('Tutup pelayaran'),
       ),
       tinggi: 1200,
+      skalaHuruf: skalaHuruf,
     );
   }
 
@@ -143,6 +145,35 @@ void main() {
       tester.getCenter(find.text('Perbarui estimasi')).dy,
       tester.getCenter(find.text('Tutup pelayaran')).dy,
     );
+    await tester.tap(find.text('Perbarui estimasi'));
+    await tester.tap(find.text('Tutup pelayaran'));
+    expect(ditekan, ['Perbarui estimasi', 'Tutup pelayaran']);
+    await tutupLayar(tester, wadah);
+  });
+
+  testWidgets('Berlayar saat huruf besar menumpuk tombol aksi dan tanda item', (
+    tester,
+  ) async {
+    await tampilkan(
+      tester,
+      denganAksi: true,
+      skalaHuruf: 1.5,
+      isi: () async {
+        await itemSiap();
+        await ubah(StatusPelayaran.berlayar, _berangkat);
+      },
+    );
+    final perbarui = tester.getRect(
+      find.widgetWithText(Tombol, 'Perbarui estimasi'),
+    );
+    final tutup = tester.getRect(
+      find.widgetWithText(Tombol, 'Tutup pelayaran'),
+    );
+    expect(perbarui.left, tutup.left);
+    expect(tutup.top, greaterThanOrEqualTo(perbarui.bottom));
+    expect(find.byType(ChipLabel), findsNothing);
+    expect(find.text('Obat\nSiap'), findsOneWidget);
+
     await tester.tap(find.text('Perbarui estimasi'));
     await tester.tap(find.text('Tutup pelayaran'));
     expect(ditekan, ['Perbarui estimasi', 'Tutup pelayaran']);

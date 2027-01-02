@@ -15,3 +15,13 @@
 - ID: NEL-02, NEL-04, SRS-F03, SRS-F12, D05
 - Perubahan: Memindahkan komponen `TombolAksiCepat`, `KartuRingkasPelayaran`, `BilahProgresPelayaran`, dan `KartuSorotanKeuangan` ke `ui_kit` beserta ekspor di barrel utama dan tes widget-nya, lalu mengganti implementasi lokal di mobile agar mengimpor dari `ui_kit`.
 - Uji: Lulus (Zamil)
+
+---
+
+- Tanggal: 2027-01-02
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: fix
+- ID: NEL-02, NEL-04, NEL-05, D05
+- Perubahan: Meneruskan status terlambat ke kartu ringkas pelayaran di NEL-04 agar bilah progres memakai warna peringatan saat melewati estimasi pulang, menumpuk tombol Catat cepat di NEL-02 menjadi satu kolom saat huruf besar, serta melengkapi unit dan widget test kasus batas untuk progres pelayaran, ringkasan beranda, daftar pelayaran, dan detail pelayaran.
+- Uji: Belum

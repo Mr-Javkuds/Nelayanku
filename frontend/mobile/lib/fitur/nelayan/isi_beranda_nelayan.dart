@@ -184,52 +184,7 @@ class IsiBerandaNelayan extends ConsumerWidget {
                 'Catat cepat',
                 style: Huruf.titleMd.copyWith(color: Warna.onSurface),
               ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: Jarak.lg,
-                children: [
-                  Row(
-                    spacing: Jarak.lg,
-                    children: [
-                      Expanded(
-                        child: TombolAksiCepat(
-                          ikon: Ikon.setMeal,
-                          label: '+ Tangkapan',
-                          utama: true,
-                          onTekan: () => buka('/nelayan/tangkapan'),
-                        ),
-                      ),
-                      Expanded(
-                        child: TombolAksiCepat(
-                          ikon: Ikon.sell,
-                          label: '+ Penjualan',
-                          onTekan: () => buka('/nelayan/tangkapan'),
-                        ),
-                      ),
-                    ],
-                  ),
-                  Row(
-                    spacing: Jarak.lg,
-                    children: [
-                      Expanded(
-                        child: TombolAksiCepat(
-                          ikon: Ikon.anchor,
-                          label: '+ Persinggahan',
-                          onTekan: () =>
-                              buka('/nelayan/pelayaran/$id/persinggahan'),
-                        ),
-                      ),
-                      Expanded(
-                        child: TombolAksiCepat(
-                          ikon: Ikon.payments,
-                          label: '+ Biaya',
-                          onTekan: () => buka('/nelayan/biaya/tambah'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+              _catatCepat(context, id, buka),
             ],
           ],
           KartuBerandaNelayan(
@@ -243,6 +198,63 @@ class IsiBerandaNelayan extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _catatCepat(
+    BuildContext context,
+    String id,
+    Future<void> Function(String) buka,
+  ) {
+    final tombol = [
+      TombolAksiCepat(
+        ikon: Ikon.setMeal,
+        label: '+ Tangkapan',
+        utama: true,
+        onTekan: () => buka('/nelayan/tangkapan'),
+      ),
+      TombolAksiCepat(
+        ikon: Ikon.sell,
+        label: '+ Penjualan',
+        onTekan: () => buka('/nelayan/tangkapan'),
+      ),
+      TombolAksiCepat(
+        ikon: Ikon.anchor,
+        label: '+ Persinggahan',
+        onTekan: () => buka('/nelayan/pelayaran/$id/persinggahan'),
+      ),
+      TombolAksiCepat(
+        ikon: Ikon.payments,
+        label: '+ Biaya',
+        onTekan: () => buka('/nelayan/biaya/tambah'),
+      ),
+    ];
+    if (hurufBesar(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Jarak.lg,
+        children: tombol,
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Jarak.lg,
+      children: [
+        Row(
+          spacing: Jarak.lg,
+          children: [
+            Expanded(child: tombol[0]),
+            Expanded(child: tombol[1]),
+          ],
+        ),
+        Row(
+          spacing: Jarak.lg,
+          children: [
+            Expanded(child: tombol[2]),
+            Expanded(child: tombol[3]),
+          ],
+        ),
+      ],
     );
   }
 }

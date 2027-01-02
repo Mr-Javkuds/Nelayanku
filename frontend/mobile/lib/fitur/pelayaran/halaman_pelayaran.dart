@@ -157,6 +157,10 @@ class _KartuPelayaran extends StatelessWidget {
     final rencana = DateTime.parse(pelayaran.tglRencanaBerangkat);
     final estimasi = pelayaran.estimasiPulang.toLocal();
     final pulang = pelayaran.waktuPulangAktual?.toLocal();
+    final berlayar = status == StatusPelayaran.berlayar;
+    final terlambat =
+        berlayar &&
+        DateTime.now().toUtc().isAfter(pelayaran.estimasiPulang.toUtc());
 
     return KartuRingkasPelayaran(
       onTekan: onTekan,
@@ -166,7 +170,8 @@ class _KartuPelayaran extends StatelessWidget {
       chipTambahan: [
         if (!status.aktif) const ChipLabel('hanya-baca', nada: NadaLabel.info),
       ],
-      progres: status == StatusPelayaran.berlayar
+      terlambat: terlambat,
+      progres: berlayar
           ? hitungProgresPelayaran(
               waktuBerangkat: pelayaran.waktuBerangkat,
               estimasiPulang: pelayaran.estimasiPulang,

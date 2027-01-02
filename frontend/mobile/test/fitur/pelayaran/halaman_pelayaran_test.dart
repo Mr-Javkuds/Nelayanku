@@ -22,23 +22,31 @@ final _tombolSimpan = find.descendant(
 void main() {
   late DatabaseLokal db;
 
-  Future<Penolakan?> buka() => db.bukaPelayaran(
-    rencanaBerangkat: DateTime(2026, 1, 5),
-    estimasiPulang: DateTime(2026, 6, 30, 12).toUtc(),
+  Future<Penolakan?> buka({
+    DateTime? rencanaBerangkat,
+    DateTime? estimasiPulang,
+  }) => db.bukaPelayaran(
+    rencanaBerangkat: rencanaBerangkat ?? DateTime(2026, 1, 5),
+    estimasiPulang: estimasiPulang ?? DateTime(2026, 6, 30, 12).toUtc(),
     waktuPerubahan: DateTime.utc(2026, 7),
     sesi: buatSesi('1'),
   );
 
-  Future<void> ubah(StatusPelayaran ke, {DateTime? waktu}) async {
+  Future<void> ubah(
+    StatusPelayaran ke, {
+    DateTime? waktu,
+    DateTime? waktuPerubahan,
+  }) async {
     await siapkanChecklist(db);
-    await db.ubahStatusPelayaran(
+    final penolakan = await db.ubahStatusPelayaran(
       idLokalPelayaran: (await db.select(db.pelayaran).get()).last.idLokal,
       statusBaru: ke,
-      waktuPerubahan: DateTime.utc(2026, 7),
+      waktuPerubahan: waktuPerubahan ?? DateTime.utc(2026, 7),
       sesi: buatSesi('1'),
       waktu: waktu,
       alasan: 'cuaca buruk',
     );
+    expect(penolakan, isNull);
   }
 
   /// Menghapus tabelnya supaya baca dan simpan benar-benar gagal.
@@ -113,6 +121,14 @@ void main() {
     }
     expect(find.text('hanya-baca'), findsNWidgets(2));
     expect(find.text('Riwayat'), findsOneWidget);
+    // Kartu aktif tampil di atas judul Riwayat; kartu riwayat di bawahnya.
+    final yAktif = tester.getTopLeft(find.text('Persiapan')).dy;
+    final yRiwayat = tester.getTopLeft(find.text('Riwayat')).dy;
+    final ySelesai = tester.getTopLeft(find.text('Selesai')).dy;
+    final yDibatalkan = tester.getTopLeft(find.text('Dibatalkan')).dy;
+    expect(yAktif, lessThan(yRiwayat));
+    expect(yRiwayat, lessThan(ySelesai));
+    expect(yRiwayat, lessThan(yDibatalkan));
     expect(
       find.text('Satu kapal hanya boleh punya satu pelayaran aktif.'),
       findsOneWidget,
@@ -130,17 +146,79 @@ void main() {
   });
 
   testWidgets('tombol tersembunyi saat Berlayar', (tester) async {
+    final kini = DateTime.now();
+    final berangkat = kini.subtract(const Duration(days: 3));
+    final estimasi = kini.add(const Duration(days: 7)).toUtc();
     final wadah = await tampilkan(
       tester,
       isi: () async {
-        await buka();
-        await ubah(StatusPelayaran.berlayar, waktu: DateTime(2026, 1, 5, 5));
+        await buka(rencanaBerangkat: berangkat, estimasiPulang: estimasi);
+        await ubah(
+          StatusPelayaran.berlayar,
+          waktu: berangkat,
+          waktuPerubahan: kini.toUtc(),
+        );
       },
     );
     expect(find.text('Berlayar'), findsOneWidget);
     expect(find.text('hanya-baca'), findsNothing);
     expect(find.byType(BilahProgresPelayaran), findsOneWidget);
+    expect(
+      tester
+          .widget<KartuRingkasPelayaran>(find.byType(KartuRingkasPelayaran))
+          .terlambat,
+      isFalse,
+    );
+    expect(
+      tester
+          .widget<BilahProgresPelayaran>(find.byType(BilahProgresPelayaran))
+          .terlambat,
+      isFalse,
+    );
     expect(_tombolBuka, findsNothing);
+    await tutupLayar(tester, wadah);
+  });
+
+  testWidgets('Berlayar melewati estimasi pulang menandai bilah terlambat', (
+    tester,
+  ) async {
+    final kini = DateTime.now();
+    final berangkat = kini.subtract(const Duration(days: 10));
+    final estimasi = kini.subtract(const Duration(days: 2)).toUtc();
+    final wadah = await tampilkan(
+      tester,
+      isi: () async {
+        await buka(rencanaBerangkat: berangkat, estimasiPulang: estimasi);
+        await ubah(
+          StatusPelayaran.berlayar,
+          waktu: berangkat,
+          waktuPerubahan: kini.toUtc(),
+        );
+      },
+    );
+    expect(find.text('Berlayar'), findsOneWidget);
+    expect(
+      tester
+          .widget<KartuRingkasPelayaran>(find.byType(KartuRingkasPelayaran))
+          .terlambat,
+      isTrue,
+    );
+    expect(
+      tester
+          .widget<BilahProgresPelayaran>(find.byType(BilahProgresPelayaran))
+          .terlambat,
+      isTrue,
+    );
+    final isiBilah = tester.widget<Container>(
+      find.descendant(
+        of: find.descendant(
+          of: find.byType(BilahProgresPelayaran),
+          matching: find.byType(FractionallySizedBox),
+        ),
+        matching: find.byType(Container),
+      ),
+    );
+    expect((isiBilah.decoration! as BoxDecoration).color, Warna.warning);
     await tutupLayar(tester, wadah);
   });
 
