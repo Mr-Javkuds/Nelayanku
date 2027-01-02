@@ -272,9 +272,9 @@ paths:
         Permintaan dibatasi 3 kali per jam per email dan 10 kali per jam per alamat IP, dihitung sama untuk email
         yang terdaftar maupun tidak (SEC-8).
 
-        **USULAN**
-        - Tautan berlaku 30 menit dan hanya bisa dipakai sekali. Permintaan baru membatalkan tautan sebelumnya.
-        - Tautan di email berisi token: `{URL_WEB_ADMIN}/#/sandi-baru?token=...`.
+        Tautan berlaku 30 menit dan hanya bisa dipakai sekali. Permintaan baru membatalkan tautan sebelumnya.
+        Bentuk tautannya `{URL_WEB_ADMIN}/#/sandi-baru?token=...`. Token dibuat dari 32 byte acak kriptografis dan
+        ditulis sebagai base64url tanpa `=`, sehingga aman di URL.
       security: []
       requestBody:
         required: true
@@ -317,6 +317,8 @@ paths:
 
         Token yang salah, kedaluwarsa, atau sudah dipakai dijawab sama. Token tetap bisa dipakai bila hanya
         sandi barunya yang ditolak.
+
+        Dibatasi 10 kali per jam per alamat IP, dihitung terpisah dari `/auth/lupa-sandi` (SEC-8).
       security: []
       requestBody:
         required: true
@@ -352,6 +354,8 @@ paths:
                     kolom:
                       sandi_baru: Kata sandi minimal 8 karakter.
                     id_permintaan: req-01
+        '429':
+          $ref: '#/components/responses/TerlaluBanyak'
         '500':
           $ref: '#/components/responses/GalatServer'
 
@@ -471,11 +475,13 @@ paths:
     patch:
       tags: [Admin]
       operationId: ubahAkun
-      summary: Ubah nama, status aktif, atau tautan kapal (API-A1)
+      summary: Ubah nama, email, status aktif, atau tautan kapal (API-A1)
       description: |
         Khusus ADMIN. Kirim hanya kolom yang berubah. Peran dan nama pengguna tidak dapat diubah.
         Menonaktifkan akun mencabut semua sesinya.
         Akun Admin tidak bisa dinonaktifkan (SRS-F01); `aktif: false` ke akun Admin dijawab 409 `AKUN_ADMIN_DILINDUNGI`.
+        Email akun Admin bisa diganti, tetapi tidak bisa dikosongkan. Mengganti email membatalkan tautan reset yang
+        belum dipakai. `email` untuk peran lain dijawab 422.
       parameters:
         - $ref: '#/components/parameters/HeaderAntiCsrf'
       requestBody:
@@ -1965,7 +1971,7 @@ components:
                   id_kapal: Kapal ini sudah punya akun nelayan. Nonaktifkan akun lama dulu.
                 id_permintaan: req-01
     UbahAkunDitolak:
-      description: Kapal sudah punya akun Nelayan aktif, atau akun Admin akan dinonaktifkan
+      description: Email sudah dipakai, kapal sudah punya akun Nelayan aktif, atau akun Admin akan dinonaktifkan
       content:
         application/json:
           schema:
@@ -1976,6 +1982,13 @@ components:
                 kode: AKUN_ADMIN_DILINDUNGI
                 pesan: Akun Admin tidak bisa dinonaktifkan.
                 kolom: {}
+                id_permintaan: req-01
+            emailDipakai:
+              value:
+                kode: EMAIL_DIPAKAI
+                pesan: Email sudah dipakai akun lain.
+                kolom:
+                  email: Email sudah dipakai akun lain.
                 id_permintaan: req-01
             kapalSudahPunyaNelayan:
               value:
@@ -2263,7 +2276,7 @@ components:
 
     Akun:
       type: object
-      required: [id_pengguna, nama_pengguna, nama_lengkap, peran, kapal, status, aktif, gagal_login, terkunci_hingga]
+      required: [id_pengguna, nama_pengguna, nama_lengkap, peran, kapal, status, aktif, gagal_login, terkunci_hingga, email]
       properties:
         id_pengguna:
           $ref: '#/components/schemas/Id'
@@ -2373,6 +2386,9 @@ components:
           type: string
           format: uuid
           description: Hanya untuk akun NELAYAN
+        email:
+          description: Hanya untuk akun ADMIN
+          $ref: '#/components/schemas/Email'
 
     ResetSandi:
       type: object

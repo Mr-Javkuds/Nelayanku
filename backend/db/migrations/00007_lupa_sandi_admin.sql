@@ -2,6 +2,7 @@
 
 -- +goose Up
 -- Email hanya untuk akun Admin. Nelayan dan Pengelola dipulihkan lewat Admin.
+-- Kewajiban mengisinya untuk Admin menyusul setelah buat-admin meminta email.
 ALTER TABLE pengguna
     ADD COLUMN email text,
     ADD CONSTRAINT pengguna_email_hanya_admin CHECK (email IS NULL OR peran = 'ADMIN'),
@@ -25,10 +26,14 @@ CREATE TABLE token_reset_sandi (
     kedaluwarsa  timestamptz NOT NULL,
     -- Terisi saat dipakai atau dibatalkan, sehingga token hanya berlaku sekali.
     dipakai_pada timestamptz,
-    CONSTRAINT token_reset_sandi_berlaku CHECK (kedaluwarsa > dibuat_pada)
+    CONSTRAINT token_reset_sandi_berlaku CHECK (
+        kedaluwarsa > dibuat_pada AND kedaluwarsa <= dibuat_pada + interval '30 minutes'
+    )
 );
 
-CREATE INDEX token_reset_sandi_pengguna_idx ON token_reset_sandi (id_pengguna);
+-- Permintaan baru harus membatalkan token lama dulu, jadi hanya satu yang berlaku per akun.
+CREATE UNIQUE INDEX token_reset_sandi_berlaku_idx ON token_reset_sandi (id_pengguna)
+    WHERE dipakai_pada IS NULL;
 
 -- DELETE dipakai untuk membersihkan token lama.
 GRANT SELECT, INSERT, UPDATE, DELETE ON token_reset_sandi TO nelayanku_aplikasi;

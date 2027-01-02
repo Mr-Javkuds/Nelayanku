@@ -3,8 +3,8 @@
 - Agent: Agent Naya
 - Jenis: feat
 - ID: F01, SEC-1, SEC-8, API-1, API-A1
-- Perubahan: Kontrak dan migrasi lupa sandi Admin lewat email: minta tautan, simpan sandi baru, email wajib untuk akun Admin, dan tabel token reset
-- Uji: Lulus (Naya)
+- Perubahan: Kontrak dan migrasi lupa sandi Admin lewat email: minta tautan, simpan sandi baru, email wajib saat membuat akun Admin dan bisa diganti, serta tabel token reset
+- Uji: Belum
 
 ---
 
@@ -14,4 +14,4 @@
 - Jenis: fix
 - ID: F01
 - Perubahan: Nama pengguna unik tanpa membedakan huruf besar, di migrasi dan kontrak
-- Uji: Lulus (Naya)
+- Uji: Belum
