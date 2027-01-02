@@ -1,0 +1,7 @@
+- Tanggal: 2027-01-02
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: fix
+- ID: F08, F09, NEL-11, NEL-12
+- Perubahan: Mengosongkan pilihan jenis ikan di form tangkapan dan penjualan secara otomatis bila jenis ikan yang sedang dipilih dihapus dari daftar (termasuk galat stok lama di form penjualan), agar form meminta pilih ulang dan tidak mengirim jenis ikan yang sudah dihapus.
+- Uji: Belum

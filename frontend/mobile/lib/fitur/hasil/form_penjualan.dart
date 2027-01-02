@@ -67,9 +67,10 @@ class _FormPenjualanState extends ConsumerState<FormPenjualan>
       : hitungTotalPenjualan(jumlahX100: _isiJumlah, hargaPerKg: _isiHarga);
 
   Future<void> _simpan() async {
-    final isi = ref.read(isiHasilProvider).value!;
+    final hasil = ref.read(isiHasilProvider);
+    final isi = hasil.value!;
     final lama = widget.lama;
-    final idJenis = _idJenis;
+    final idJenis = hasil.isLoading ? _idJenis : idJenisMasihAda(isi, _idJenis);
     final lokasi = _lokasi.text.trim();
     final jumlah = _isiJumlah;
     final harga = _isiHarga;
@@ -78,6 +79,7 @@ class _FormPenjualanState extends ConsumerState<FormPenjualan>
         : stokX100(isi, idJenis, tanpaPenjualan: lama?.idLokal);
     final melebihi = idJenis != null && jumlah > stok;
     setState(() {
+      _idJenis = idJenis;
       galatUmum = null;
       _stokKurang = melebihi ? stok : null;
       _galatJenis = idJenis == null ? 'Jenis ikan wajib dipilih.' : null;
@@ -154,6 +156,17 @@ class _FormPenjualanState extends ConsumerState<FormPenjualan>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(isiHasilProvider, (_, berikutnya) {
+      if (berikutnya case AsyncData(:final value)
+          when !berikutnya.isLoading &&
+              _idJenis != null &&
+              idJenisMasihAda(value, _idJenis) == null) {
+        setState(() {
+          _idJenis = null;
+          _hapusGalatStok();
+        });
+      }
+    });
     final lama = widget.lama;
     final isi = ref.watch(isiHasilProvider).value!;
     final galat = galatUmum;
@@ -166,7 +179,7 @@ class _FormPenjualanState extends ConsumerState<FormPenjualan>
       children: [
         JenisDanStok(
           isi: isi,
-          idJenis: _idJenis,
+          idJenis: idJenisMasihAda(isi, _idJenis),
           tanpaPenjualan: lama?.idLokal,
           galat: _galatJenis,
           aktif: !menyimpan,

@@ -37,9 +37,12 @@ class _FormTangkapanState extends ConsumerState<FormTangkapan>
   }
 
   Future<void> _simpan() async {
-    final idJenis = _idJenis;
+    final hasil = ref.read(isiHasilProvider);
+    final isi = hasil.value!;
+    final idJenis = hasil.isLoading ? _idJenis : idJenisMasihAda(isi, _idJenis);
     final berat = bacaAngka(_berat.text, desimal: 2) ?? 0;
     setState(() {
+      _idJenis = idJenis;
       galatUmum = null;
       _galatJenis = idJenis == null ? 'Jenis ikan wajib dipilih.' : null;
       _galatBerat = galatBerat(berat);
@@ -66,6 +69,15 @@ class _FormTangkapanState extends ConsumerState<FormTangkapan>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(isiHasilProvider, (_, berikutnya) {
+      if (berikutnya case AsyncData(:final value)
+          when !berikutnya.isLoading &&
+              _idJenis != null &&
+              idJenisMasihAda(value, _idJenis) == null) {
+        setState(() => _idJenis = null);
+      }
+    });
+    final isi = ref.watch(isiHasilProvider).value!;
     final lama = widget.lama;
     final galat = galatUmum;
 
@@ -74,8 +86,8 @@ class _FormTangkapanState extends ConsumerState<FormTangkapan>
       spacing: Jarak.lg,
       children: [
         JenisDanStok(
-          isi: ref.watch(isiHasilProvider).value!,
-          idJenis: _idJenis,
+          isi: isi,
+          idJenis: idJenisMasihAda(isi, _idJenis),
           galat: _galatJenis,
           aktif: !menyimpan,
           onPilih: (id) => setState(() {
