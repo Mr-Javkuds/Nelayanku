@@ -75,3 +75,13 @@
 - ID: SRS-F12, D05, NEL-02, NEL-06
 - Perubahan: Menggabungkan `c527a87` (`origin/feat/NEL-06-estimasi`, memuat perbaikan estimasi dan PR 73) ke `feat/NEL-02-beranda` tanpa bentrok; tidak ada perubahan perilaku pada PR 72, PR 73, maupun beranda NEL-02.
 - Uji: Belum
+
+---
+
+- Tanggal: 2027-01-02
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: chore
+- ID: SRS-F12, D05, NEL-02, NEL-06
+- Perubahan: Menandai hasil squash PR 72 (`b7fe9ec221461b22eefb52fc67899771f80d7b57`, induk `527a353`) sudah tergabung di `feat/NEL-02-beranda` dengan `-s ours` tanpa perubahan kode, sehingga `origin/develop` sudah menjadi leluhur dan selisih hanya 8 berkas NEL-02.
+- Uji: Belum
