@@ -38,6 +38,7 @@ import '../fitur/perbekalan/halaman_perbekalan.dart';
 import '../fitur/persinggahan/persinggahan.dart';
 import '../fitur/profil_kapal/halaman_profil_kapal.dart';
 import '../fitur/sinkronisasi/halaman_status_sinkronisasi.dart';
+import '../fitur/tentang/halaman_tentang.dart';
 import 'lencana_antrean.dart';
 import 'peran.dart';
 import 'sesi_provider.dart';
@@ -45,8 +46,10 @@ import 'sesi_provider.dart';
 const String ruteMasuk = '/masuk';
 const String _ruteHasil = '/nelayan/tangkapan';
 const String _ruteProfilKapal = '/nelayan/profil-kapal';
+const String _ruteTentangNelayan = '/nelayan/tentang';
 const String _ruteBerandaPengelola = '/pengelola/beranda';
 const String _ruteAkunPengelola = '/pengelola/akun';
+const String _ruteTentangPengelola = '/pengelola/tentang';
 const String _ruteKapal = '/pengelola/kapal';
 
 /// Alamat dan judul halaman tiap tab. Urutannya sama dengan `TujuanMenu`.
@@ -101,6 +104,9 @@ final ruterProvider = Provider<GoRouter>((ref) {
                 onProfilKapal: tab == 'beranda'
                     ? () => context.push(_ruteProfilKapal)
                     : null,
+                onTentang: tab == 'beranda'
+                    ? () => context.push(_ruteTentangNelayan)
+                    : null,
               ),
             ),
           ),
@@ -125,6 +131,13 @@ final ruterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
+        path: _ruteTentangNelayan,
+        builder: (context, _) => HalamanTentang(
+          peran: Peran.nelayan,
+          onKembali: () => _kembali(context, '/nelayan/beranda'),
+        ),
+      ),
+      GoRoute(
         path: ruteSinkron,
         pageBuilder: (_, state) => _halamanTab(
           state,
@@ -145,13 +158,13 @@ final ruterProvider = Provider<GoRouter>((ref) {
           (context) => HalamanBerandaPengelola(
             onPilihTab: (i) => bukaTabPengelola(context, i),
             onIsiProfilKapal: () => context.go('$_ruteKapal/tambah'),
-            // Detail pelayaran, estimasi, keterlambatan, dan Tentang belum
-            // disambungkan pada tahap ini.
+            // Detail pelayaran, estimasi, dan keterlambatan belum disambungkan
+            // pada tahap ini.
             onBukaPelayaran: (_) {},
             onPerbaruiEstimasi: (_) {},
             onBukaKeterlambatan: (_) {},
             onBukaAkun: () => context.push(_ruteAkunPengelola),
-            onBukaTentang: () {},
+            onBukaTentang: () => context.push(_ruteTentangPengelola),
           ),
         ),
       ),
@@ -161,6 +174,14 @@ final ruterProvider = Provider<GoRouter>((ref) {
           onKembali: () => context.canPop()
               ? context.pop()
               : context.go(_ruteBerandaPengelola),
+        ),
+      ),
+      GoRoute(
+        path: _ruteTentangPengelola,
+        builder: (context, _) => HalamanTentang(
+          peran: Peran.pengelola,
+          jumlahAntrean: 0,
+          onKembali: () => _kembali(context, _ruteBerandaPengelola),
         ),
       ),
       for (final (urutan, (tab, judul)) in tabPengelola.indexed)
