@@ -14,4 +14,4 @@
 - Jenis: feat
 - ID: SRS-F01, NEL-18, PGL-11
 - Perubahan: Gabung `origin/develop` (`cd7a00f`), pasang rute `/nelayan/akun` dan tautan `Akun saya` di menu Beranda Nelayan, ganti `HalamanAkunPengelola` langsung ke `HalamanAkunSaya` di `/pengelola/akun` dan hapus kelas pembungkusnya, serta tambah tes rute dan pembatasan peran `rute_akun_saya_test.dart`.
-- Uji: Belum
+- Uji: Ada temuan (Zamil, Zadine 1) — format, analyze, tes (domain 30, api_client 52, mobile 710), dan build APK debug lulus; temuan T1-T3 (Sedang), T4 (Rendah-Sedang), T5 (Rendah) perlu ditindaklanjuti sebelum push/PR.
