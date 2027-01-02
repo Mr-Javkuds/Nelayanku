@@ -1,0 +1,7 @@
+- Tanggal: 2027-01-02
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: feat
+- ID: NEL-19, PGL-12, D05
+- Perubahan: Layar Tentang dan tombol Keluar untuk Nelayan dan Pengelola (tanpa rute); menampilkan empat butir batas fungsi D05 dan versi aplikasi, serta meminta konfirmasi bagi Nelayan bila masih ada antrean sinkron belum terkirim
+- Uji: Belum
