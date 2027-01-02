@@ -120,9 +120,17 @@ class SesiNotifier extends Notifier<Sesi?> {
     }
   }
 
-  Future<void> perbaruiNama(String namaLengkap) async {
+  Future<void> perbaruiNama(
+    String namaLengkap, {
+    String? idPengguna,
+    String? token,
+  }) async {
     final sesi = state;
     if (sesi == null) return;
+    if ((idPengguna != null && sesi.idPengguna != idPengguna) ||
+        (token != null && sesi.token != token)) {
+      return;
+    }
     final baru = Sesi(
       token: sesi.token,
       peran: sesi.peran,

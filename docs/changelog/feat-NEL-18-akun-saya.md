@@ -25,3 +25,13 @@
 - ID: SRS-F01, NEL-18, PGL-11
 - Perubahan: Perbaiki temuan T1-T3 di `HalamanAkunSaya`: tambah `perbaruiNama` di `SesiNotifier` untuk memperbarui `sesiProvider` dan `PenyimpananSesi` setelah ubah nama; tambah validasi lokal sebelum kirim (`nama lengkap`, `sandi lama`, `sandi baru` kosong/kurang dari 8 karakter, konfirmasi sama); panggil `keluar()` di luar `try gantiSandi()` tanpa syarat `mounted` agar galat hapus sesi tidak tampil sebagai gagal ganti sandi. Tambah 3 tes widget untuk T1-T3.
 - Uji: Ada temuan (Zamil, Zadine 1) — format, analyze, tes (domain 30, api_client 52, mobile 713), dan build APK debug lulus; T2 selesai di UI (belum di KlienLoginDummy), T1 dan T3 masih menyisakan celah lintas akun/gagal simpan saat !mounted.
+
+---
+
+- Tanggal: 2027-01-02
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: fix
+- ID: SRS-F01, NEL-18, PGL-11
+- Perubahan: Tambah pemeriksaan opsional `idPengguna` dan `token` di `SesiNotifier.perbaruiNama` sebelum `_penyimpanan.simpan(baru)` agar penulisan dibatalkan bila sesi sudah kosong atau berganti, sambil tetap mempertahankan cek ulang sesudah `await`. Tambah 1 tes di `sesi_provider_test.dart`.
+- Uji: Belum

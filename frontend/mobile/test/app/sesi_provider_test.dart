@@ -241,4 +241,26 @@ void main() {
     expect(c.read(sesiProvider), isNull);
     expect(c.read(peranProvider), isNull);
   });
+
+  test(
+    'perbaruiNama tidak menyimpan bila sesi kosong atau sudah berganti',
+    () async {
+      final c = wadah((_) async => http.Response('', 204));
+      final n = c.read(sesiProvider.notifier);
+
+      await n.perbaruiNama('Baru');
+      expect(await penyimpanan.baca(), isNull);
+      expect(c.read(sesiProvider), isNull);
+
+      await penyimpanan.simpan(sesi(Peran.pengelola, besok, token: 'tkn-baru'));
+      await n.pulihkan();
+      await n.perbaruiNama('Lama', idPengguna: 'u1', token: 'tkn-lama');
+      expect((await penyimpanan.baca())?.namaLengkap, 'Sutrisno');
+      expect(c.read(sesiProvider)?.namaLengkap, 'Sutrisno');
+
+      await n.perbaruiNama('Baru', idPengguna: 'u1', token: 'tkn-baru');
+      expect((await penyimpanan.baca())?.namaLengkap, 'Baru');
+      expect(c.read(sesiProvider)?.namaLengkap, 'Baru');
+    },
+  );
 }
