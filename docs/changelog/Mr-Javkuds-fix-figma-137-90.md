@@ -14,4 +14,4 @@
 - Jenis: refactor
 - ID: NEL-02, NEL-04, SRS-F03, SRS-F12, D05
 - Perubahan: Memindahkan komponen `TombolAksiCepat`, `KartuRingkasPelayaran`, `BilahProgresPelayaran`, dan `KartuSorotanKeuangan` ke `ui_kit` beserta ekspor di barrel utama dan tes widget-nya, lalu mengganti implementasi lokal di mobile agar mengimpor dari `ui_kit`.
-- Uji: Belum
+- Uji: Lulus (Zamil)
