@@ -23,6 +23,7 @@ import '../fitur/kapal/halaman_kapal.dart';
 import '../fitur/kapal/halaman_profil_kapal.dart';
 import '../fitur/laba_rugi/halaman_laba_rugi.dart';
 import '../fitur/nelayan/halaman_nelayan.dart';
+import '../fitur/nelayan/isi_beranda_nelayan.dart';
 import '../fitur/nelayan/menu_catatan.dart';
 import '../fitur/pelayaran/halaman_buka_pelayaran.dart';
 import '../fitur/pelayaran/halaman_detail_pelayaran.dart';
@@ -92,9 +93,11 @@ final ruterProvider = Provider<GoRouter>((ref) {
                 judul: judul,
                 tabAktif: urutan,
                 onPilihTab: (i) => _bukaTabNelayan(context, i),
-                isi: tab == 'catatan'
-                    ? MenuCatatan(onBuka: context.push)
-                    : null,
+                isi: switch (tab) {
+                  'beranda' => IsiBerandaNelayan(onBuka: context.push),
+                  'catatan' => MenuCatatan(onBuka: context.push),
+                  _ => null,
+                },
                 onProfilKapal: tab == 'beranda'
                     ? () => context.push(_ruteProfilKapal)
                     : null,
