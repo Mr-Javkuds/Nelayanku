@@ -35,3 +35,13 @@
 - ID: SRS-F01, NEL-18, PGL-11
 - Perubahan: Tambah pemeriksaan opsional `idPengguna` dan `token` di `SesiNotifier.perbaruiNama` sebelum `_penyimpanan.simpan(baru)` agar penulisan dibatalkan bila sesi sudah kosong atau berganti, sambil tetap mempertahankan cek ulang sesudah `await`. Tambah 1 tes di `sesi_provider_test.dart`.
 - Uji: Lulus (Zamil, Zadine 1) — celah (c) selesai tanpa regresi baru; format, analyze, tes (domain 30, api_client 52, mobile 714), dan build APK debug lulus.
+
+---
+
+- Tanggal: 2027-01-02
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: chore
+- ID: SRS-F01, NEL-18, PGL-11
+- Perubahan: Gabung `origin/develop` (`a82f8e7`, PR #75) ke `feat/NEL-18-akun-saya` dan selesaikan bentrok di `frontend/mobile/lib/app/rute.dart` dan `frontend/mobile/lib/fitur/nelayan/halaman_nelayan.dart` agar menu dan rute `Akun saya` maupun `Tentang` sama-sama terpasang.
+- Uji: Belum
