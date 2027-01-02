@@ -1,0 +1,7 @@
+- Tanggal: 2027-01-02
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: fix
+- ID: SRS-F16, SRS-F04, SRS-F05, SYS-AUTH-3, NEL-16
+- Perubahan: Mengamankan pembacaan JSON di `buangDataDitolak` dan dialog konfirmasi "Buang data ini" agar payload rusak tidak menimbulkan galat atau menghapus data lain. Mewajibkan parameter `sesi` pada `ambilAntreanDitolak` dan `kirimUlangPelayaran` (termasuk meneruskan sesi di layar Status Sinkronisasi) agar data lintas kapal, peran non-Nelayan, atau sesi tanpa kapal ditolak. Memastikan `hitungDitolakPelayaran` konsisten dengan daftar "Perlu diperbaiki" (mengecualikan `INDUK_DITOLAK`) serta mendukung penyaringan sesi. Memulihkan `estimasiPulang` pelayaran lokal ke nilai riwayat estimasi terbaru yang tersisa atau `nilaiLama` setelah operasi estimasi ditolak dibuang. Menambah tes negatif untuk JSON rusak, isolasi sesi, `INDUK_DITOLAK`, pemulihan estimasi, serta penjagaan penjualan menunggu/pindah persinggahan; perilaku pembuangan penjualan yang sudah ditolak bersama persinggahan induk tidak diubah menunggu keputusan aturan bisnis F16.
+- Uji: Belum
