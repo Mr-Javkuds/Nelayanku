@@ -85,3 +85,13 @@
 - ID: SRS-F12, D05, NEL-02, NEL-06
 - Perubahan: Menandai hasil squash PR 72 (`b7fe9ec221461b22eefb52fc67899771f80d7b57`, induk `527a353`) sudah tergabung di `feat/NEL-02-beranda` dengan `-s ours` tanpa perubahan kode, sehingga `origin/develop` sudah menjadi leluhur dan selisih hanya 8 berkas NEL-02.
 - Uji: Lulus (Zamil) - dart format 0 berubah (mobile 196 berkas, domain 9 berkas), flutter analyze dan dart analyze bersih, tes domain 30 lulus, tes mobile 691 lulus, build APK debug lulus (app-dev-debug.apk) pada commit db1f841. `git diff --stat origin/develop...HEAD` tepat 8 berkas NEL-02 (+1194/-3), tanpa berkas terlarang atau jejak AI. N07 belum terukur (tidak ada perangkat Android).
+
+---
+
+- Tanggal: 2027-01-02
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: fix
+- ID: SRS-F12, D05, NEL-02
+- Perubahan: Tambah `pantauBerandaNelayan` berbasis `db.tableUpdates` pada 8 tabel yang dibaca Beranda (`pelayaran`, `checklist`, `jenisIkan`, `tangkapan`, `penjualan`, `perbekalan`, `biaya`, `perawatan`), lalu ubah `berandaNelayanProvider` menjadi `StreamProvider.autoDispose` agar data Beranda selalu terbaru dari perubahan lokal maupun sinkron tanpa polling dan tanpa bergantung `ref.invalidate` di `onBuka`. Tambah 2 tes widget di `isi_beranda_nelayan_test.dart` untuk kasus tangkapan baru dan kode pelayaran yang terisi saat Beranda terbuka.
+- Uji: Belum

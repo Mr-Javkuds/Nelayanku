@@ -9,12 +9,12 @@ import '../catatan/kerangka_catatan.dart';
 import 'kartu_beranda_nelayan.dart';
 
 /// Ringkasan data Beranda Nelayan dari database lokal (SRS-F12, NEL-02).
-final berandaNelayanProvider = FutureProvider.autoDispose<DataBerandaNelayan?>((
+final berandaNelayanProvider = StreamProvider.autoDispose<DataBerandaNelayan?>((
   ref,
-) async {
+) {
   final sesi = ref.watch(sesiProvider);
-  if (sesi == null || sesi.idKapal == null) return null;
-  return bacaBerandaNelayan(ref.watch(databaseLokalProvider), sesi: sesi);
+  if (sesi == null || sesi.idKapal == null) return Stream.value(null);
+  return pantauBerandaNelayan(ref.watch(databaseLokalProvider), sesi: sesi);
 }, retry: (_, _) => null);
 
 String _tulisSelisih(int selisih) {
@@ -27,7 +27,7 @@ String _tulisSelisih(int selisih) {
 class IsiBerandaNelayan extends ConsumerWidget {
   const IsiBerandaNelayan({super.key, required this.onBuka});
 
-  /// Membuka rute lain; setelah kembali, data beranda dimuat ulang.
+  /// Membuka rute lain.
   final Future<Object?> Function(String alamat) onBuka;
 
   @override
@@ -45,10 +45,7 @@ class IsiBerandaNelayan extends ConsumerWidget {
       );
     }
 
-    Future<void> buka(String alamat) async {
-      await onBuka(alamat);
-      ref.invalidate(berandaNelayanProvider);
-    }
+    Future<void> buka(String alamat) => onBuka(alamat);
 
     if (data == null) {
       return Padding(

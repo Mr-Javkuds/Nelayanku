@@ -147,3 +147,26 @@ Future<DataBerandaNelayan> bacaBerandaNelayan(
     labaRugi: keuangan,
   );
 }
+
+/// Memantau perubahan tabel lokal yang dibaca Beranda Nelayan (SRS-F12,
+/// NEL-02), khusus kapal pada [sesi], tanpa polling waktu.
+Stream<DataBerandaNelayan> pantauBerandaNelayan(
+  DatabaseLokal db, {
+  required Sesi sesi,
+  DateTime? sekarang,
+}) async* {
+  yield await bacaBerandaNelayan(db, sesi: sesi, sekarang: sekarang);
+  final pantauan = TableUpdateQuery.onAllTables([
+    db.pelayaran,
+    db.checklist,
+    db.jenisIkan,
+    db.tangkapan,
+    db.penjualan,
+    db.perbekalan,
+    db.biaya,
+    db.perawatan,
+  ]);
+  await for (final _ in db.tableUpdates(pantauan)) {
+    yield await bacaBerandaNelayan(db, sesi: sesi, sekarang: sekarang);
+  }
+}

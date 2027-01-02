@@ -12,6 +12,7 @@ void main() {
   Future<({List<String> dibuka, DatabaseLokal db})> buka(
     WidgetTester tester, {
     String? status,
+    String? kode = 'PLY-2026-014',
     DateTime? estimasiPulang,
     bool tanpaWaktuBerangkat = false,
   }) async {
@@ -27,7 +28,7 @@ void main() {
             PelayaranCompanion.insert(
               idLokal: 'p1',
               idKapal: 'kapal-1',
-              kode: const Value('PLY-2026-014'),
+              kode: Value(kode),
               status: status,
               tglRencanaBerangkat: berangkat.toIso8601String().substring(0, 10),
               waktuBerangkat: status == 'Persiapan' || tanpaWaktuBerangkat
@@ -168,4 +169,51 @@ void main() {
     expect(find.textContaining('Berangkat '), findsNothing);
     expect(find.textContaining('Estimasi pulang '), findsOneWidget);
   });
+
+  testWidgets('tangkapan baru tampil tanpa memuat ulang manual', (
+    tester,
+  ) async {
+    final hasil = await buka(tester, status: 'Berlayar');
+    expect(find.text('Belum ada stok ikan.'), findsOneWidget);
+
+    await tester.tap(find.text('+ Tangkapan'));
+    await tester.pumpAndSettle();
+    expect(hasil.dibuka, ['/nelayan/tangkapan']);
+
+    await hasil.db
+        .into(hasil.db.jenisIkan)
+        .insert(JenisIkanCompanion.insert(idLokal: 'j1', namaIkan: 'Tongkol'));
+    await hasil.db
+        .into(hasil.db.tangkapan)
+        .insert(
+          TangkapanCompanion.insert(
+            idLokal: 't1',
+            idLokalPelayaran: 'p1',
+            idLokalJenis: 'j1',
+            tanggal: '2027-01-02',
+            beratX100: 1200,
+            namaIkan: 'Tongkol',
+          ),
+        );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Belum ada stok ikan.'), findsNothing);
+    expect(find.textContaining('Tongkol'), findsOneWidget);
+  });
+
+  testWidgets(
+    'kode pelayaran yang terisi saat Beranda terbuka langsung tampil',
+    (tester) async {
+      final hasil = await buka(tester, status: 'Berlayar', kode: null);
+      expect(find.text('Pelayaran baru · belum sinkron'), findsOneWidget);
+
+      await (hasil.db.update(hasil.db.pelayaran)
+            ..where((t) => t.idLokal.equals('p1')))
+          .write(const PelayaranCompanion(kode: Value('PLY-2026-099')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pelayaran baru · belum sinkron'), findsNothing);
+      expect(find.text('PLY-2026-099'), findsOneWidget);
+    },
+  );
 }
