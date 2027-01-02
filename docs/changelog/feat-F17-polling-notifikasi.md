@@ -1,0 +1,7 @@
+- Tanggal: 2027-01-02
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: feat
+- ID: F17, API-9
+- Perubahan: Menambah klien API-9 (`GET /api/v1/notifikasi`) beserta model `Notifikasi` di `api_client`, klien dummy untuk mode dev, dan pengatur polling notifikasi keterlambatan tiap 1 menit khusus Pengelola (belum dipasang di `rute.dart`)
+- Uji: Belum
