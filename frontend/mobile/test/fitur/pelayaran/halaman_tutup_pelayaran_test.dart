@@ -379,4 +379,38 @@ void main() {
     );
     await tutup(tester);
   });
+
+  testWidgets('lencana antrean tampil di bar atas saat antrean berisi', (
+    tester,
+  ) async {
+    await tampilkan(tester);
+    expect(find.byType(LencanaSinkron), findsNothing);
+
+    await db.tambahAntreanSinkron(
+      idOperasi: 'op-1',
+      entitas: EntitasSinkron.tangkapan,
+      operasi: OperasiSinkron.buat,
+      idLokal: 't1',
+      waktuPerubahan: DateTime.utc(2026, 1, 6),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(BarAtas),
+        matching: find.text('1 menunggu'),
+      ),
+      findsOneWidget,
+    );
+
+    await db.terapkanHasilSync(const [HasilSinkronOperasi.ditolak('op-1')]);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(BarAtas),
+        matching: find.text('Gagal sinkron'),
+      ),
+      findsOneWidget,
+    );
+    await tutup(tester);
+  });
 }
