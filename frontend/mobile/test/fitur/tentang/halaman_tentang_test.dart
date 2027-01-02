@@ -19,7 +19,7 @@ class _SesiPalsu extends SesiNotifier {
   Sesi? build() => null;
 
   @override
-  Future<void> keluar() async {
+  Future<void> keluar({String? idPengguna, String? token}) async {
     jumlahKeluar++;
     await tahan?.future;
   }

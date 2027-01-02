@@ -13,6 +13,7 @@ class HalamanNelayan extends StatelessWidget {
     required this.onPilihTab,
     this.isi,
     this.onProfilKapal,
+    this.onAkunSaya,
     this.onTentang,
   });
 
@@ -24,6 +25,9 @@ class HalamanNelayan extends StatelessWidget {
   /// Bila diisi, bilah atas punya ikon menu. Hanya dipakai di Beranda.
   final VoidCallback? onProfilKapal;
 
+  /// Bila diisi, menu bilah atas menampilkan tautan Akun saya (NEL-18).
+  final VoidCallback? onAkunSaya;
+
   /// Bila diisi, menu bilah atas menampilkan tautan Tentang (NEL-19).
   final VoidCallback? onTentang;
 
@@ -34,16 +38,21 @@ class HalamanNelayan extends StatelessWidget {
         judul: judul,
         kanan: [
           const LencanaAntrean(),
-          if (onProfilKapal != null || onTentang != null)
+          if (onProfilKapal != null || onAkunSaya != null || onTentang != null)
             PopupMenuButton<void>(
               tooltip: 'Menu',
               icon: const Icon(Ikon.moreVert),
-              // Pengingat dan akun menyusul.
+              // Pengingat menyusul.
               itemBuilder: (_) => [
                 if (onProfilKapal != null)
                   PopupMenuItem(
                     onTap: onProfilKapal,
                     child: const Text('Profil kapal'),
+                  ),
+                if (onAkunSaya != null)
+                  PopupMenuItem(
+                    onTap: onAkunSaya,
+                    child: const Text('Akun saya'),
                   ),
                 if (onTentang != null)
                   PopupMenuItem(onTap: onTentang, child: const Text('Tentang')),

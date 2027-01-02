@@ -11,7 +11,9 @@ class Sesi {
     required this.peran,
     required this.idPengguna,
     required this.namaLengkap,
+    this.namaPengguna,
     this.idKapal,
+    this.namaKapal,
     required this.kedaluwarsa,
   });
 
@@ -20,7 +22,9 @@ class Sesi {
     peran: Peran.values.byName(json['peran'] as String),
     idPengguna: json['id_pengguna'] as String,
     namaLengkap: json['nama_lengkap'] as String,
+    namaPengguna: json['nama_pengguna'] as String?,
     idKapal: json['id_kapal'] as String?,
+    namaKapal: json['nama_kapal'] as String?,
     kedaluwarsa: DateTime.parse(json['kedaluwarsa'] as String).toUtc(),
   );
 
@@ -28,7 +32,9 @@ class Sesi {
   final Peran peran;
   final String idPengguna;
   final String namaLengkap;
+  final String? namaPengguna;
   final String? idKapal;
+  final String? namaKapal;
 
   /// Waktu sesi berakhir, dalam UTC.
   final DateTime kedaluwarsa;
@@ -38,7 +44,9 @@ class Sesi {
     'peran': peran.name,
     'id_pengguna': idPengguna,
     'nama_lengkap': namaLengkap,
+    'nama_pengguna': namaPengguna,
     'id_kapal': idKapal,
+    'nama_kapal': namaKapal,
     'kedaluwarsa': kedaluwarsa.toUtc().toIso8601String(),
   };
 
