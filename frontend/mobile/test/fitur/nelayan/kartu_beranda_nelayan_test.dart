@@ -54,7 +54,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Stok ikan'), findsNothing);
+    expect(find.text('Stok ikan di kapal'), findsNothing);
     expect(find.text('Stok perbekalan cukup.'), findsOneWidget);
     expect(find.text('Belum ada perawatan terjadwal.'), findsOneWidget);
     expect(find.text('Laba sementara'), findsNothing);
@@ -114,8 +114,10 @@ void main() {
         ),
       );
 
+      expect(find.text('Stok ikan di kapal'), findsOneWidget);
       expect(find.text('Tongkol'), findsOneWidget);
-      expect(find.text('1.200 kg'), findsOneWidget);
+      // Total di header kartu dan nilai baris Tongkol.
+      expect(find.text('1.200 kg'), findsNWidgets(2));
       expect(find.text('1 perbekalan stok rendah'), findsOneWidget);
       expect(find.text('Solar'), findsOneWidget);
       expect(
@@ -124,7 +126,15 @@ void main() {
       );
       expect(find.text('Laba sementara'), findsOneWidget);
       expect(find.text('sementara'), findsOneWidget);
+      expect(
+        tester.widget<ChipLabel>(find.byType(ChipLabel)).nada,
+        NadaLabel.netral,
+      );
       expect(find.text('Rp90.000.000'), findsOneWidget);
+      expect(
+        find.text('Dihitung otomatis dari catatan pelayaran ini'),
+        findsOneWidget,
+      );
 
       await tester.tap(find.text('Tongkol'));
       await tester.tap(find.text('1 perbekalan stok rendah'));
@@ -133,4 +143,34 @@ void main() {
       expect(diketuk, ['stok', 'perbekalan', 'perawatan', 'keuangan']);
     },
   );
+
+  testWidgets('rugi sementara tampil dengan label Rugi dan warna error', (
+    tester,
+  ) async {
+    await buka(
+      tester,
+      data: (
+        keadaan: KeadaanBeranda.berlayar,
+        pelayaranAktif: null,
+        selisihHari: 2,
+        checklistBelumSiap: 0,
+        stokIkan: const [],
+        perbekalanStokRendah: const [],
+        perawatanTerdekat: null,
+        labaRugi: (
+          pendapatan: 1000000,
+          biayaOperasional: 5000000,
+          biayaPerawatan: 0,
+          labaRugi: -4000000,
+          biayaUmum: 0,
+          isFinal: false,
+          perluDicek: false,
+        ),
+      ),
+    );
+
+    expect(find.text('Rugi sementara'), findsOneWidget);
+    final angka = tester.widget<Text>(find.text(formatRupiah(-4000000)));
+    expect(angka.style?.color, Warna.error);
+  });
 }

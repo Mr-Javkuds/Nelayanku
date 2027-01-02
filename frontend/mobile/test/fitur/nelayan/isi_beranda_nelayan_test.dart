@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nelayanku/data/database_lokal.dart';
 import 'package:nelayanku/data/database_provider.dart';
 import 'package:nelayanku/fitur/nelayan/isi_beranda_nelayan.dart';
+import 'package:nelayanku/fitur/pelayaran/kartu_ringkas_pelayaran.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import '../pelayaran/bantuan_pelayaran.dart';
@@ -74,7 +75,9 @@ void main() {
     final hasil = await buka(tester);
     expect(find.byType(BannerBatasFungsi), findsOneWidget);
     expect(find.text('Belum ada pelayaran aktif'), findsOneWidget);
-    expect(find.text('Stok ikan'), findsNothing);
+    expect(find.text('Stok ikan di kapal'), findsNothing);
+    expect(find.text('Catat cepat'), findsNothing);
+    expect(find.byType(BilahProgresPelayaran), findsNothing);
     await tester.tap(find.text('Buka pelayaran'));
     await tester.pumpAndSettle();
     expect(hasil.dibuka, ['/nelayan/pelayaran/buka']);
@@ -88,7 +91,9 @@ void main() {
     expect(find.text('PLY-2026-014'), findsOneWidget);
     expect(find.text('1 item checklist belum siap'), findsOneWidget);
     expect(find.text('+ Tangkapan'), findsNothing);
-    expect(find.text('Stok ikan'), findsNothing);
+    expect(find.text('Stok ikan di kapal'), findsNothing);
+    expect(find.text('Catat cepat'), findsNothing);
+    expect(find.byType(BilahProgresPelayaran), findsNothing);
 
     await tester.tap(find.text('Buka checklist'));
     await tester.pumpAndSettle();
@@ -105,7 +110,16 @@ void main() {
   ) async {
     final hasil = await buka(tester, status: 'Berlayar');
     expect(find.byType(BannerBatasFungsi), findsOneWidget);
-    expect(find.text('Stok ikan'), findsOneWidget);
+    expect(find.text('Stok ikan di kapal'), findsOneWidget);
+    expect(find.text('Catat cepat'), findsOneWidget);
+    expect(find.textContaining('Hari ke-'), findsOneWidget);
+    expect(find.byType(BilahProgresPelayaran), findsOneWidget);
+    expect(
+      tester
+          .widget<BilahProgresPelayaran>(find.byType(BilahProgresPelayaran))
+          .terlambat,
+      isFalse,
+    );
     expect(find.text('+ Tangkapan'), findsOneWidget);
     expect(find.text('+ Penjualan'), findsOneWidget);
     expect(find.text('+ Persinggahan'), findsOneWidget);
@@ -138,6 +152,12 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('bahaya'), findsNothing);
+    expect(
+      tester
+          .widget<BilahProgresPelayaran>(find.byType(BilahProgresPelayaran))
+          .terlambat,
+      isTrue,
+    );
     await tester.tap(find.text('Perbarui'));
     await tester.pumpAndSettle();
     expect(hasil.dibuka, ['/nelayan/pelayaran/p1/estimasi']);
@@ -168,6 +188,7 @@ void main() {
     await buka(tester, status: 'Berlayar', tanpaWaktuBerangkat: true);
     expect(find.textContaining('Berangkat '), findsNothing);
     expect(find.textContaining('Estimasi pulang '), findsOneWidget);
+    expect(find.byType(BilahProgresPelayaran), findsNothing);
   });
 
   testWidgets('tangkapan baru tampil tanpa memuat ulang manual', (

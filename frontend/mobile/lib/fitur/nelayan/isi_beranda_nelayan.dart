@@ -6,6 +6,7 @@ import '../../app/sesi_provider.dart';
 import '../../data/beranda_nelayan_lokal.dart';
 import '../../data/database_provider.dart';
 import '../catatan/kerangka_catatan.dart';
+import '../pelayaran/kartu_ringkas_pelayaran.dart';
 import 'kartu_beranda_nelayan.dart';
 
 /// Ringkasan data Beranda Nelayan dari database lokal (SRS-F12, NEL-02).
@@ -21,6 +22,14 @@ String _tulisSelisih(int selisih) {
   if (selisih > 0) return 'H-$selisih';
   if (selisih == 0) return 'hari ini';
   return 'terlewat ${-selisih} hari';
+}
+
+String _sapaanWaktu(DateTime lokal) {
+  final jam = lokal.hour;
+  if (jam >= 4 && jam < 11) return 'Pagi';
+  if (jam >= 11 && jam < 15) return 'Siang';
+  if (jam >= 15 && jam < 18) return 'Sore';
+  return 'Malam';
 }
 
 /// Isi tab Beranda Nelayan (NEL-02, SRS-F12, D05, N07).
@@ -64,6 +73,14 @@ class IsiBerandaNelayan extends ConsumerWidget {
     final berlayar =
         data.keadaan == KeadaanBeranda.berlayar ||
         data.keadaan == KeadaanBeranda.estimasiTerlewat;
+    final kiniLokal = DateTime.now().toLocal();
+    final berangkat = aktif?.waktuBerangkat?.toLocal();
+    final hariKe = berlayar && berangkat != null
+        ? (kiniLokal.difference(berangkat).inDays + 1).clamp(1, 99999)
+        : null;
+    final teksSapaan =
+        '${_sapaanWaktu(kiniLokal)}, ${sesi.namaLengkap}'
+        '${hariKe == null ? '' : ' · Hari ke-$hariKe'}';
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(
@@ -76,6 +93,10 @@ class IsiBerandaNelayan extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Jarak.lg,
         children: [
+          Text(
+            teksSapaan,
+            style: Huruf.titleMd.copyWith(color: Warna.onSurface),
+          ),
           // Wajib tampil di semua keadaan (D05).
           const BannerBatasFungsi(),
           if (data.keadaan == KeadaanBeranda.estimasiTerlewat &&
@@ -98,53 +119,52 @@ class IsiBerandaNelayan extends ConsumerWidget {
               onAksi: () => buka('/nelayan/pelayaran/buka'),
             )
           else if (aktif != null && id != null) ...[
-            Kartu(
-              onTekan: () => buka('/nelayan/pelayaran/$id'),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: Jarak.xs,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          aktif.kode ?? 'Pelayaran baru · belum sinkron',
-                          style: Huruf.titleMd,
-                        ),
-                      ),
-                      ChipStatus(
-                        persiapan
-                            ? TandaStatus.persiapan
-                            : TandaStatus.berlayar,
-                      ),
-                    ],
-                  ),
-                  if (persiapan)
-                    Text(
-                      'Rencana berangkat '
-                      '${formatTanggal(DateTime.parse(aktif.tglRencanaBerangkat))}',
-                      style: Huruf.bodyMd,
+            KartuRingkasPelayaran(
+              judul: aktif.kode ?? 'Pelayaran baru · belum sinkron',
+              status: persiapan ? TandaStatus.persiapan : TandaStatus.berlayar,
+              terlambat: data.keadaan == KeadaanBeranda.estimasiTerlewat,
+              progres: berlayar
+                  ? hitungProgresPelayaran(
+                      waktuBerangkat: aktif.waktuBerangkat,
+                      estimasiPulang: aktif.estimasiPulang,
                     )
-                  else if (aktif.waktuBerangkat case final berangkat?)
-                    Text(
-                      'Berangkat ${formatTanggal(berangkat.toLocal())}',
-                      style: Huruf.bodyMd,
-                    ),
-                  Text(
-                    'Estimasi pulang '
-                    '${formatTanggal(aktif.estimasiPulang.toLocal())}'
-                    '${data.selisihHari == null ? '' : ' (${_tulisSelisih(data.selisihHari!)})'}',
-                    style: Huruf.bodyMd.copyWith(color: Warna.onSurfaceVariant),
+                  : null,
+              onTekan: () => buka('/nelayan/pelayaran/$id'),
+              barisInfo: [
+                (
+                  ikon: Ikon.event,
+                  teks:
+                      'Estimasi pulang '
+                      '${formatTanggal(aktif.estimasiPulang.toLocal())}'
+                      '${data.selisihHari == null ? '' : ' (${_tulisSelisih(data.selisihHari!)})'}',
+                  kecil: false,
+                ),
+                if (persiapan)
+                  (
+                    ikon: Ikon.directionsBoat,
+                    teks:
+                        'Rencana berangkat '
+                        '${formatTanggal(DateTime.parse(aktif.tglRencanaBerangkat))}',
+                    kecil: true,
+                  )
+                else if (berangkat != null)
+                  (
+                    ikon: Ikon.directionsBoat,
+                    teks: 'Berangkat ${formatTanggal(berangkat)}',
+                    kecil: true,
                   ),
-                  if (berlayar)
-                    Tombol(
-                      label: 'Perbarui estimasi',
-                      gaya: GayaTombol.teks,
-                      ukuran: UkuranTombol.sedang,
-                      onTekan: () => buka('/nelayan/pelayaran/$id/estimasi'),
-                    ),
-                ],
-              ),
+              ],
+              aksi: berlayar
+                  ? Align(
+                      alignment: Alignment.centerLeft,
+                      child: Tombol(
+                        label: 'Perbarui estimasi',
+                        gaya: GayaTombol.teks,
+                        ukuran: UkuranTombol.sedang,
+                        onTekan: () => buka('/nelayan/pelayaran/$id/estimasi'),
+                      ),
+                    )
+                  : null,
             ),
             if (persiapan) ...[
               if (data.checklistBelumSiap > 0)
@@ -159,25 +179,58 @@ class IsiBerandaNelayan extends ConsumerWidget {
                 onTekan: () => buka('/nelayan/pelayaran/$id'),
               ),
             ],
-            if (berlayar)
-              Wrap(
-                spacing: Jarak.sm,
-                runSpacing: Jarak.sm,
+            if (berlayar) ...[
+              Text(
+                'Catat cepat',
+                style: Huruf.titleMd.copyWith(color: Warna.onSurface),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: Jarak.lg,
                 children: [
-                  for (final (label, alamat) in [
-                    ('+ Tangkapan', '/nelayan/tangkapan'),
-                    ('+ Penjualan', '/nelayan/tangkapan'),
-                    ('+ Persinggahan', '/nelayan/pelayaran/$id/persinggahan'),
-                    ('+ Biaya', '/nelayan/biaya/tambah'),
-                  ])
-                    Tombol(
-                      label: label,
-                      gaya: GayaTombol.kedua,
-                      ukuran: UkuranTombol.sedang,
-                      onTekan: () => buka(alamat),
-                    ),
+                  Row(
+                    spacing: Jarak.lg,
+                    children: [
+                      Expanded(
+                        child: TombolAksiCepat(
+                          ikon: Ikon.setMeal,
+                          label: '+ Tangkapan',
+                          utama: true,
+                          onTekan: () => buka('/nelayan/tangkapan'),
+                        ),
+                      ),
+                      Expanded(
+                        child: TombolAksiCepat(
+                          ikon: Ikon.sell,
+                          label: '+ Penjualan',
+                          onTekan: () => buka('/nelayan/tangkapan'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Row(
+                    spacing: Jarak.lg,
+                    children: [
+                      Expanded(
+                        child: TombolAksiCepat(
+                          ikon: Ikon.anchor,
+                          label: '+ Persinggahan',
+                          onTekan: () =>
+                              buka('/nelayan/pelayaran/$id/persinggahan'),
+                        ),
+                      ),
+                      Expanded(
+                        child: TombolAksiCepat(
+                          ikon: Ikon.payments,
+                          label: '+ Biaya',
+                          onTekan: () => buka('/nelayan/biaya/tambah'),
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
+            ],
           ],
           KartuBerandaNelayan(
             data: data,
