@@ -14,4 +14,4 @@
 - Jenis: feat
 - ID: NEL-19, PGL-12, D05
 - Perubahan: Pasang rute `/nelayan/tentang` dan `/pengelola/tentang` ke `HalamanTentang` dengan `peran`, `jumlahAntrean` dari `isiSinkronProvider`, dan `onKembali`, serta sambungkan tautan Tentang di menu Beranda Nelayan dan menu Beranda Pengelola
-- Uji: Belum
+- Uji: Tes otomatis lulus (Zamil: format, analyze, domain 30, mobile 700, APK debug dev); 3 temuan Sedang dan 2 Rendah (lihat laporan QA)
