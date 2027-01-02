@@ -58,15 +58,22 @@ class _HalamanAkunSayaState extends ConsumerState<HalamanAkunSaya> {
     if (!ref.read(adaKoneksiProvider)) {
       return setState(() => _galatNama = 'Perlu koneksi untuk mengubah nama.');
     }
+    final nama = _nama.text.trim();
+    if (nama.isEmpty) {
+      return setState(() => _galatNama = 'Nama lengkap wajib diisi.');
+    }
     setState(() {
       _memuatNama = true;
       _galatNama = null;
     });
     final idAwal = sesi.idPengguna;
+    final sesiNotifier = ref.read(sesiProvider.notifier);
     try {
       final hasil = await ref
           .read(klienLoginProvider)
-          .ubahAkunSaya(namaLengkap: _nama.text.trim(), token: sesi.token);
+          .ubahAkunSaya(namaLengkap: nama, token: sesi.token);
+      if (mounted && ref.read(sesiProvider)?.idPengguna != idAwal) return;
+      await sesiNotifier.perbaruiNama(hasil.namaLengkap);
       if (!mounted || ref.read(sesiProvider)?.idPengguna != idAwal) return;
       setState(() {
         _idPemilikNama = idAwal;
@@ -94,13 +101,28 @@ class _HalamanAkunSayaState extends ConsumerState<HalamanAkunSaya> {
         () => _galatSandi = 'Perlu koneksi untuk mengganti kata sandi.',
       );
     }
-    if (_sandiBaru.text != _konfirmasi.text) {
-      return setState(
-        () => _galatKonfirmasi = 'Konfirmasi sandi baru tidak sama.',
-      );
+    final galatLama = _sandiLama.text.isEmpty
+        ? 'Sandi lama wajib diisi.'
+        : null;
+    final galatBaru = _sandiBaru.text.isEmpty
+        ? 'Sandi baru wajib diisi.'
+        : _sandiBaru.text.length < 8
+        ? 'Kata sandi minimal 8 karakter.'
+        : null;
+    final galatKonfirmasi = _sandiBaru.text != _konfirmasi.text
+        ? 'Konfirmasi sandi baru tidak sama.'
+        : null;
+    if (galatLama != null || galatBaru != null || galatKonfirmasi != null) {
+      return setState(() {
+        _galatLama = galatLama;
+        _galatBaru = galatBaru;
+        _galatKonfirmasi = galatKonfirmasi;
+      });
     }
     setState(() => _memuatSandi = true);
     final idAwal = sesi.idPengguna;
+    final sesiNotifier = ref.read(sesiProvider.notifier);
+    var berhasil = false;
     try {
       await ref
           .read(klienLoginProvider)
@@ -109,15 +131,7 @@ class _HalamanAkunSayaState extends ConsumerState<HalamanAkunSaya> {
             sandiBaru: _sandiBaru.text,
             token: sesi.token,
           );
-      if (!mounted || ref.read(sesiProvider)?.idPengguna != idAwal) return;
-      _sandiLama.clear();
-      _sandiBaru.clear();
-      _konfirmasi.clear();
-      tampilkanPesanSingkat(
-        context,
-        'Kata sandi diganti. Silakan masuk kembali.',
-      );
-      await ref.read(sesiProvider.notifier).keluar();
+      berhasil = true;
     } catch (g) {
       if (!mounted || ref.read(sesiProvider)?.idPengguna != idAwal) return;
       setState(() {
@@ -130,6 +144,28 @@ class _HalamanAkunSayaState extends ConsumerState<HalamanAkunSaya> {
         }
         _memuatSandi = false;
       });
+    }
+    if (!berhasil) return;
+    if (mounted) {
+      if (ref.read(sesiProvider)?.idPengguna != idAwal) return;
+      _sandiLama.clear();
+      _sandiBaru.clear();
+      _konfirmasi.clear();
+      tampilkanPesanSingkat(
+        context,
+        'Kata sandi diganti. Silakan masuk kembali.',
+      );
+    }
+    try {
+      await sesiNotifier.keluar();
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _galatSandi =
+              'Kata sandi sudah diganti. Gagal menghapus sesi, silakan keluar.';
+          _memuatSandi = false;
+        });
+      }
     }
   }
 
