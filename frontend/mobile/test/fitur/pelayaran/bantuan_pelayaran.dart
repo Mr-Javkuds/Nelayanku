@@ -82,14 +82,24 @@ Future<void> bukaLayar(
   ProviderContainer wadah,
   Widget layar, {
   double tinggi = 844,
+  double? skalaHuruf,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = Size(390, tinggi);
   addTearDown(tester.view.reset);
+  final isi = skalaHuruf == null
+      ? layar
+      : Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(skalaHuruf)),
+            child: layar,
+          ),
+        );
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: wadah,
-      child: MaterialApp(theme: temaTerang(), home: layar),
+      child: MaterialApp(theme: temaTerang(), home: isi),
     ),
   );
   await tester.pumpAndSettle();

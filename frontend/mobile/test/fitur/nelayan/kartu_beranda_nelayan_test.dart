@@ -54,7 +54,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Stok ikan'), findsNothing);
+    expect(find.text('Stok ikan di kapal'), findsNothing);
     expect(find.text('Stok perbekalan cukup.'), findsOneWidget);
     expect(find.text('Belum ada perawatan terjadwal.'), findsOneWidget);
     expect(find.text('Laba sementara'), findsNothing);
@@ -75,7 +75,10 @@ void main() {
           pelayaranAktif: null,
           selisihHari: 7,
           checklistBelumSiap: 0,
-          stokIkan: const [(namaIkan: 'Tongkol', stokX100: 120000)],
+          stokIkan: const [
+            (namaIkan: 'Tongkol', stokX100: 120000),
+            (namaIkan: 'Cakalang', stokX100: 35050),
+          ],
           perbekalanStokRendah: const [
             (
               idLokal: 'b1',
@@ -114,8 +117,13 @@ void main() {
         ),
       );
 
+      expect(find.text('Stok ikan di kapal'), findsOneWidget);
       expect(find.text('Tongkol'), findsOneWidget);
+      expect(find.text('Cakalang'), findsOneWidget);
       expect(find.text('1.200 kg'), findsOneWidget);
+      expect(find.text('350,5 kg'), findsOneWidget);
+      // Total penjumlahan di header kartu (1.200 + 350,5 = 1.550,5 kg).
+      expect(find.text('1.550,5 kg'), findsOneWidget);
       expect(find.text('1 perbekalan stok rendah'), findsOneWidget);
       expect(find.text('Solar'), findsOneWidget);
       expect(
@@ -124,7 +132,15 @@ void main() {
       );
       expect(find.text('Laba sementara'), findsOneWidget);
       expect(find.text('sementara'), findsOneWidget);
+      expect(
+        tester.widget<ChipLabel>(find.byType(ChipLabel)).nada,
+        NadaLabel.netral,
+      );
       expect(find.text('Rp90.000.000'), findsOneWidget);
+      expect(
+        find.text('Dihitung otomatis dari catatan pelayaran ini'),
+        findsOneWidget,
+      );
 
       await tester.tap(find.text('Tongkol'));
       await tester.tap(find.text('1 perbekalan stok rendah'));
@@ -133,4 +149,65 @@ void main() {
       expect(diketuk, ['stok', 'perbekalan', 'perawatan', 'keuangan']);
     },
   );
+
+  testWidgets('rugi sementara tampil dengan label Rugi dan warna error', (
+    tester,
+  ) async {
+    await buka(
+      tester,
+      data: (
+        keadaan: KeadaanBeranda.berlayar,
+        pelayaranAktif: null,
+        selisihHari: 2,
+        checklistBelumSiap: 0,
+        stokIkan: const [],
+        perbekalanStokRendah: const [],
+        perawatanTerdekat: null,
+        labaRugi: (
+          pendapatan: 1000000,
+          biayaOperasional: 5000000,
+          biayaPerawatan: 0,
+          labaRugi: -4000000,
+          biayaUmum: 0,
+          isFinal: false,
+          perluDicek: false,
+        ),
+      ),
+    );
+
+    expect(find.text('Rugi sementara'), findsOneWidget);
+    final angka = tester.widget<Text>(find.text(formatRupiah(-4000000)));
+    expect(angka.style?.color, Warna.error);
+  });
+
+  testWidgets('laba sementara bernilai 0 memakai label Laba dan warna netral', (
+    tester,
+  ) async {
+    await buka(
+      tester,
+      data: (
+        keadaan: KeadaanBeranda.berlayar,
+        pelayaranAktif: null,
+        selisihHari: 2,
+        checklistBelumSiap: 0,
+        stokIkan: const [],
+        perbekalanStokRendah: const [],
+        perawatanTerdekat: null,
+        labaRugi: (
+          pendapatan: 1000000,
+          biayaOperasional: 1000000,
+          biayaPerawatan: 0,
+          labaRugi: 0,
+          biayaUmum: 0,
+          isFinal: false,
+          perluDicek: false,
+        ),
+      ),
+    );
+
+    expect(find.text('Laba sementara'), findsOneWidget);
+    expect(find.text('Rugi sementara'), findsNothing);
+    final angka = tester.widget<Text>(find.text(formatRupiah(0)));
+    expect(angka.style?.color, Warna.onSurface);
+  });
 }

@@ -8,6 +8,7 @@ import '../../app/sesi_provider.dart';
 import '../../data/database_lokal.dart';
 import '../../data/database_provider.dart';
 import '../catatan/kerangka_catatan.dart';
+import 'kartu_ringkas_pelayaran.dart';
 
 /// Pelayaran kapal milik akun yang masuk. Ikut berubah saat akun berganti.
 final daftarPelayaranProvider = StreamProvider.autoDispose<List<DataPelayaran>>(
@@ -51,50 +52,87 @@ class HalamanPelayaran extends ConsumerWidget {
     final tanpaKapal = ref.watch(
       sesiProvider.select((s) => s != null && s.idKapal == null),
     );
+    // D01: tombol hanya tampil bila tidak ada pelayaran aktif.
     final bolehBuka = daftar != null && !daftar.any((p) => bacaStatus(p).aktif);
+    final aktif = daftar?.where((p) => bacaStatus(p).aktif).toList() ?? [];
+    final riwayat = daftar?.where((p) => !bacaStatus(p).aktif).toList() ?? [];
 
     return Scaffold(
       appBar: const BarAtas(judul: 'Pelayaran', kanan: [LencanaAntrean()]),
-      body: ListView(
-        // Ruang bawah supaya kartu terakhir tidak tertutup tombol.
-        padding: const EdgeInsets.fromLTRB(
-          Jarak.tepiLayar,
-          Jarak.sm,
-          Jarak.tepiLayar,
-          96,
-        ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (tanpaKapal)
-            const KeadaanKosong(
-              judul: 'Akun belum dapat digunakan. Hubungi Admin.',
-            )
-          else if (daftar == null)
-            KeadaanBelumDimuat(
-              hasil,
-              onCobaLagi: () => ref.invalidate(daftarPelayaranProvider),
-            )
-          else if (daftar.isEmpty)
-            const KeadaanKosong(judul: 'Belum ada pelayaran')
-          else
-            for (final pelayaran in daftar)
-              Padding(
-                padding: const EdgeInsets.only(bottom: Jarak.md),
-                child: _KartuPelayaran(
-                  pelayaran,
-                  onTekan: () => onBukaDetail(pelayaran.idLokal),
-                ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                Jarak.tepiLayar,
+                Jarak.sm,
+                Jarak.tepiLayar,
+                Jarak.xl,
               ),
+              children: [
+                if (tanpaKapal)
+                  const KeadaanKosong(
+                    judul: 'Akun belum dapat digunakan. Hubungi Admin.',
+                  )
+                else if (daftar == null)
+                  KeadaanBelumDimuat(
+                    hasil,
+                    onCobaLagi: () => ref.invalidate(daftarPelayaranProvider),
+                  )
+                else if (daftar.isEmpty)
+                  const KeadaanKosong(judul: 'Belum ada pelayaran')
+                else ...[
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: Jarak.lg),
+                    child: Text(
+                      'Satu kapal hanya boleh punya satu pelayaran aktif.',
+                      style: Huruf.bodySm.copyWith(
+                        color: Warna.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  for (final pelayaran in aktif)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: Jarak.lg),
+                      child: _KartuPelayaran(
+                        pelayaran,
+                        onTekan: () => onBukaDetail(pelayaran.idLokal),
+                      ),
+                    ),
+                  if (riwayat.isNotEmpty) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: Jarak.md),
+                      child: Text(
+                        'Riwayat',
+                        style: Huruf.titleMd.copyWith(color: Warna.onSurface),
+                      ),
+                    ),
+                    for (final pelayaran in riwayat)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: Jarak.lg),
+                        child: _KartuPelayaran(
+                          pelayaran,
+                          onTekan: () => onBukaDetail(pelayaran.idLokal),
+                        ),
+                      ),
+                  ],
+                ],
+              ],
+            ),
+          ),
+          if (bolehBuka)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Jarak.tepiLayar,
+                Jarak.sm,
+                Jarak.tepiLayar,
+                Jarak.lg,
+              ),
+              child: Tombol(label: 'Buka pelayaran', onTekan: onBukaPelayaran),
+            ),
         ],
       ),
-      floatingActionButton: bolehBuka
-          ? FloatingActionButton.extended(
-              backgroundColor: Warna.primaryContainer,
-              foregroundColor: Warna.onPrimary,
-              onPressed: onBukaPelayaran,
-              icon: const Icon(Ikon.add),
-              label: const Text('Buka pelayaran'),
-            )
-          : null,
       bottomNavigationBar: MenuBawah(
         tujuan: TujuanMenu.nelayan,
         aktif: 1,
@@ -119,39 +157,44 @@ class _KartuPelayaran extends StatelessWidget {
     final rencana = DateTime.parse(pelayaran.tglRencanaBerangkat);
     final estimasi = pelayaran.estimasiPulang.toLocal();
     final pulang = pelayaran.waktuPulangAktual?.toLocal();
+    final berlayar = status == StatusPelayaran.berlayar;
+    final terlambat =
+        berlayar &&
+        DateTime.now().toUtc().isAfter(pelayaran.estimasiPulang.toUtc());
 
-    return Kartu(
+    return KartuRingkasPelayaran(
       onTekan: onTekan,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: Jarak.sm,
-        children: [
-          Wrap(
-            spacing: Jarak.sm,
-            runSpacing: Jarak.xs,
-            children: [
-              // Nama nilai TandaStatus sama dengan StatusPelayaran.
-              ChipStatus(TandaStatus.values.byName(status.name)),
-              if (!status.aktif)
-                const ChipLabel('hanya-baca', nada: NadaLabel.info),
-            ],
+      judul: pelayaran.kode ?? 'Pelayaran baru (belum sinkron)',
+      // Nama nilai TandaStatus sama dengan StatusPelayaran.
+      status: TandaStatus.values.byName(status.name),
+      chipTambahan: [
+        if (!status.aktif) const ChipLabel('hanya-baca', nada: NadaLabel.info),
+      ],
+      terlambat: terlambat,
+      progres: berlayar
+          ? hitungProgresPelayaran(
+              waktuBerangkat: pelayaran.waktuBerangkat,
+              estimasiPulang: pelayaran.estimasiPulang,
+            )
+          : null,
+      barisInfo: [
+        (
+          ikon: Ikon.event,
+          teks: 'Estimasi pulang: ${formatTanggalJam(estimasi)}',
+          kecil: false,
+        ),
+        (
+          ikon: Ikon.directionsBoat,
+          teks: 'Rencana berangkat: ${formatTanggal(rencana)}',
+          kecil: true,
+        ),
+        if (pulang != null)
+          (
+            ikon: Ikon.anchor,
+            teks: 'Waktu pulang aktual: ${formatTanggalJam(pulang)}',
+            kecil: true,
           ),
-          Text(
-            pelayaran.kode ?? 'Pelayaran baru (belum sinkron)',
-            style: Huruf.titleMd,
-          ),
-          for (final baris in [
-            'Rencana berangkat: ${formatTanggal(rencana)}',
-            'Estimasi pulang: ${formatTanggalJam(estimasi)}',
-            if (pulang != null)
-              'Waktu pulang aktual: ${formatTanggalJam(pulang)}',
-          ])
-            Text(
-              baris,
-              style: Huruf.bodyMd.copyWith(color: Warna.onSurfaceVariant),
-            ),
-        ],
-      ),
+      ],
     );
   }
 }

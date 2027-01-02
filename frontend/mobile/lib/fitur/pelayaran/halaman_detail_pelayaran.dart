@@ -147,8 +147,25 @@ class HalamanDetailPelayaran extends ConsumerWidget {
       ),
     ],
     StatusPelayaran.berlayar => [
-      _tombolLuar('Perbarui estimasi', onPerbaruiEstimasi, GayaTombol.kedua),
-      _tombolLuar('Tutup pelayaran', onTutup, GayaTombol.utama),
+      if (hurufBesar(context)) ...[
+        _tombolLuar('Perbarui estimasi', onPerbaruiEstimasi, GayaTombol.kedua),
+        _tombolLuar('Tutup pelayaran', onTutup, GayaTombol.utama),
+      ] else
+        Row(
+          spacing: Jarak.md,
+          children: [
+            Expanded(
+              child: _tombolLuar(
+                'Perbarui estimasi',
+                onPerbaruiEstimasi,
+                GayaTombol.kedua,
+              ),
+            ),
+            Expanded(
+              child: _tombolLuar('Tutup pelayaran', onTutup, GayaTombol.utama),
+            ),
+          ],
+        ),
     ],
     StatusPelayaran.selesai || StatusPelayaran.dibatalkan => [
       BannerPesan('Pelayaran sudah ${status.teks} dan hanya dapat dibaca.'),

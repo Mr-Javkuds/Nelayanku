@@ -15,6 +15,8 @@ void main() {
     String? kode = 'PLY-2026-014',
     DateTime? estimasiPulang,
     bool tanpaWaktuBerangkat = false,
+    double? skalaHuruf,
+    double tinggi = 1400,
   }) async {
     final dibuka = <String>[];
     final wadah = buatWadah();
@@ -65,7 +67,8 @@ void main() {
           },
         ),
       ),
-      tinggi: 1400,
+      tinggi: tinggi,
+      skalaHuruf: skalaHuruf,
     );
     return (dibuka: dibuka, db: db);
   }
@@ -74,7 +77,9 @@ void main() {
     final hasil = await buka(tester);
     expect(find.byType(BannerBatasFungsi), findsOneWidget);
     expect(find.text('Belum ada pelayaran aktif'), findsOneWidget);
-    expect(find.text('Stok ikan'), findsNothing);
+    expect(find.text('Stok ikan di kapal'), findsNothing);
+    expect(find.text('Catat cepat'), findsNothing);
+    expect(find.byType(BilahProgresPelayaran), findsNothing);
     await tester.tap(find.text('Buka pelayaran'));
     await tester.pumpAndSettle();
     expect(hasil.dibuka, ['/nelayan/pelayaran/buka']);
@@ -88,7 +93,9 @@ void main() {
     expect(find.text('PLY-2026-014'), findsOneWidget);
     expect(find.text('1 item checklist belum siap'), findsOneWidget);
     expect(find.text('+ Tangkapan'), findsNothing);
-    expect(find.text('Stok ikan'), findsNothing);
+    expect(find.text('Stok ikan di kapal'), findsNothing);
+    expect(find.text('Catat cepat'), findsNothing);
+    expect(find.byType(BilahProgresPelayaran), findsNothing);
 
     await tester.tap(find.text('Buka checklist'));
     await tester.pumpAndSettle();
@@ -105,22 +112,55 @@ void main() {
   ) async {
     final hasil = await buka(tester, status: 'Berlayar');
     expect(find.byType(BannerBatasFungsi), findsOneWidget);
-    expect(find.text('Stok ikan'), findsOneWidget);
+    expect(find.text('Stok ikan di kapal'), findsOneWidget);
+    expect(find.text('Catat cepat'), findsOneWidget);
+    expect(find.textContaining('Hari ke-'), findsOneWidget);
+    expect(find.byType(BilahProgresPelayaran), findsOneWidget);
+    expect(
+      tester
+          .widget<BilahProgresPelayaran>(find.byType(BilahProgresPelayaran))
+          .terlambat,
+      isFalse,
+    );
+    final isiBilah = tester.widget<FractionallySizedBox>(
+      find.descendant(
+        of: find.byType(BilahProgresPelayaran),
+        matching: find.byType(FractionallySizedBox),
+      ),
+    );
+    expect(isiBilah.widthFactor, closeTo(10 / 17, 0.02));
     expect(find.text('+ Tangkapan'), findsOneWidget);
     expect(find.text('+ Penjualan'), findsOneWidget);
     expect(find.text('+ Persinggahan'), findsOneWidget);
     expect(find.text('+ Biaya'), findsOneWidget);
+    // Pada ukuran huruf normal, tombol tersusun grid 2x2.
+    expect(
+      tester.getCenter(find.widgetWithText(TombolAksiCepat, '+ Tangkapan')).dy,
+      tester.getCenter(find.widgetWithText(TombolAksiCepat, '+ Penjualan')).dy,
+    );
+    expect(
+      tester
+          .getCenter(find.widgetWithText(TombolAksiCepat, '+ Persinggahan'))
+          .dy,
+      tester.getCenter(find.widgetWithText(TombolAksiCepat, '+ Biaya')).dy,
+    );
 
     await tester.tap(find.text('Perbarui estimasi'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Lihat rincian'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('+ Penjualan'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('+ Persinggahan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('+ Biaya'));
     await tester.pumpAndSettle();
     expect(hasil.dibuka, [
       '/nelayan/pelayaran/p1/estimasi',
       '/nelayan/laba-rugi/p1',
+      '/nelayan/tangkapan',
       '/nelayan/pelayaran/p1/persinggahan',
+      '/nelayan/biaya/tambah',
     ]);
   });
 
@@ -138,6 +178,19 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('bahaya'), findsNothing);
+    expect(
+      tester
+          .widget<BilahProgresPelayaran>(find.byType(BilahProgresPelayaran))
+          .terlambat,
+      isTrue,
+    );
+    final isiBilah = tester.widget<FractionallySizedBox>(
+      find.descendant(
+        of: find.byType(BilahProgresPelayaran),
+        matching: find.byType(FractionallySizedBox),
+      ),
+    );
+    expect(isiBilah.widthFactor, 1.0);
     await tester.tap(find.text('Perbarui'));
     await tester.pumpAndSettle();
     expect(hasil.dibuka, ['/nelayan/pelayaran/p1/estimasi']);
@@ -168,6 +221,60 @@ void main() {
     await buka(tester, status: 'Berlayar', tanpaWaktuBerangkat: true);
     expect(find.textContaining('Berangkat '), findsNothing);
     expect(find.textContaining('Estimasi pulang '), findsOneWidget);
+    expect(find.byType(BilahProgresPelayaran), findsNothing);
+  });
+
+  testWidgets(
+    'estimasi terlewat tanpa waktuBerangkat tetap tampilkan banner tanpa bilah',
+    (tester) async {
+      await buka(
+        tester,
+        status: 'Berlayar',
+        estimasiPulang: DateTime.now().subtract(const Duration(days: 3)),
+        tanpaWaktuBerangkat: true,
+      );
+      expect(
+        find.textContaining('Estimasi pulang sudah terlewat'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Hari ke-'), findsNothing);
+      expect(find.textContaining('Berangkat '), findsNothing);
+      expect(find.byType(BilahProgresPelayaran), findsNothing);
+    },
+  );
+
+  testWidgets('huruf besar menumpuk tombol Catat cepat dalam satu kolom', (
+    tester,
+  ) async {
+    final hasil = await buka(
+      tester,
+      status: 'Berlayar',
+      tanpaWaktuBerangkat: true,
+      skalaHuruf: 1.5,
+      tinggi: 1800,
+    );
+    final tangkapan = tester.getRect(
+      find.widgetWithText(TombolAksiCepat, '+ Tangkapan'),
+    );
+    final penjualan = tester.getRect(
+      find.widgetWithText(TombolAksiCepat, '+ Penjualan'),
+    );
+    final persinggahan = tester.getRect(
+      find.widgetWithText(TombolAksiCepat, '+ Persinggahan'),
+    );
+    final biaya = tester.getRect(
+      find.widgetWithText(TombolAksiCepat, '+ Biaya'),
+    );
+    expect(tangkapan.left, penjualan.left);
+    expect(penjualan.left, persinggahan.left);
+    expect(persinggahan.left, biaya.left);
+    expect(tangkapan.bottom, lessThanOrEqualTo(penjualan.top));
+    expect(penjualan.bottom, lessThanOrEqualTo(persinggahan.top));
+    expect(persinggahan.bottom, lessThanOrEqualTo(biaya.top));
+
+    await tester.tap(find.text('+ Persinggahan'));
+    await tester.pumpAndSettle();
+    expect(hasil.dibuka, ['/nelayan/pelayaran/p1/persinggahan']);
   });
 
   testWidgets('tangkapan baru tampil tanpa memuat ulang manual', (
