@@ -24,4 +24,4 @@
 - Jenis: fix
 - ID: NEL-19, PGL-12, D05
 - Perubahan: Perlakukan antrean Nelayan yang masih loading/galat sebagai belum diketahui agar dialog peringatan keluar tetap tampil (rumus antrean dipusatkan di `HalamanTentang`), dan cegah ketuk ganda tombol Keluar dengan penanda `_sedangKeluar`
-- Uji: Belum
+- Uji: Lulus (Zamil: format, analyze, domain 30, mobile 703, APK debug dev)
