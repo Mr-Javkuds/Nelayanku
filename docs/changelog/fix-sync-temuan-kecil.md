@@ -14,4 +14,4 @@
 - Jenis: test
 - ID: SRS-F16, SRS-F04, SRS-F05, NEL-16
 - Perubahan: Memperkuat tes pemulihan `estimasiPulang` saat membuang estimasi ditolak (menyisakan beberapa riwayat estimasi berbeda dari `nilaiLama`, dua estimasi berwaktu sama untuk tie-breaker `rowId`, baris `STATUS` lebih baru, serta pembuangan estimasi yang lebih lama), menambah tes `pantauBelumTerkirim` untuk baris `diterima` + `INDUK_DITOLAK` basi dan gabungan `menunggu` + `INDUK_DITOLAK` pada `id_lokal` yang sama, serta memastikan `op-jual` tetap menunggu saat penjualan dipindah ke persinggahan lain.
-- Uji: Belum
+- Uji: Lulus (Zamil)
