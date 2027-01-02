@@ -132,7 +132,10 @@ final ruterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: _ruteTentangNelayan,
-        builder: (_, _) => _layarTentang(Peran.nelayan, '/nelayan/beranda'),
+        builder: (context, _) => HalamanTentang(
+          peran: Peran.nelayan,
+          onKembali: () => _kembali(context, '/nelayan/beranda'),
+        ),
       ),
       GoRoute(
         path: ruteSinkron,
@@ -175,8 +178,11 @@ final ruterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: _ruteTentangPengelola,
-        builder: (_, _) =>
-            _layarTentang(Peran.pengelola, _ruteBerandaPengelola),
+        builder: (context, _) => HalamanTentang(
+          peran: Peran.pengelola,
+          jumlahAntrean: 0,
+          onKembali: () => _kembali(context, _ruteBerandaPengelola),
+        ),
       ),
       for (final (urutan, (tab, judul)) in tabPengelola.indexed)
         if (tab != 'beranda' && tab != 'kapal')
@@ -294,24 +300,6 @@ String? _idPelayaranDariData(String? data) {
 /// langsung, tanpa `push`.
 void _kembali(BuildContext context, String asal) =>
     context.canPop() ? context.pop() : context.go(asal);
-
-Widget _layarTentang(Peran peran, String asal) => Consumer(
-  builder: (context, ref, _) {
-    final antrean = peran == Peran.nelayan
-        ? switch (ref.watch(isiSinkronProvider)) {
-            AsyncData(:final value) =>
-              value.belumTerkirim.values.fold(0, (total, n) => total + n) +
-                  value.perluDiperbaiki.length,
-            _ => 0,
-          }
-        : 0;
-    return HalamanTentang(
-      peran: peran,
-      jumlahAntrean: antrean,
-      onKembali: () => _kembali(context, asal),
-    );
-  },
-);
 
 /// Tab Pelayaran Nelayan: daftar, buka pelayaran, detail, checklist, dan tutup
 /// pelayaran.

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,12 +13,16 @@ import 'package:ui_kit/ui_kit.dart';
 
 class _SesiPalsu extends SesiNotifier {
   int jumlahKeluar = 0;
+  Completer<void>? tahan;
 
   @override
   Sesi? build() => null;
 
   @override
-  Future<void> keluar() async => jumlahKeluar++;
+  Future<void> keluar() async {
+    jumlahKeluar++;
+    await tahan?.future;
+  }
 }
 
 void main() {
@@ -25,14 +31,17 @@ void main() {
     Peran peran = Peran.nelayan,
     int? jumlahAntrean,
     IsiSinkron? isiSinkron,
+    Stream<IsiSinkron>? aliranSinkron,
+    Completer<void>? tahanKeluar,
   }) async {
-    final sesi = _SesiPalsu();
+    final sesi = _SesiPalsu()..tahan = tahanKeluar;
+    final aliran =
+        aliranSinkron ?? (isiSinkron == null ? null : Stream.value(isiSinkron));
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           sesiProvider.overrideWith(() => sesi),
-          if (isiSinkron != null)
-            isiSinkronProvider.overrideWith((_) => Stream.value(isiSinkron)),
+          if (aliran != null) isiSinkronProvider.overrideWith((_) => aliran),
         ],
         child: MaterialApp(
           theme: temaTerang(),
@@ -107,5 +116,48 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(sesi.jumlahKeluar, 1);
+  });
+
+  for (final (nama, aliran) in [
+    ('loading', () => const Stream<IsiSinkron>.empty()),
+    ('galat', () => Stream<IsiSinkron>.error('gagal')),
+  ]) {
+    testWidgets('nelayan saat antrean $nama tetap diberi peringatan', (
+      tester,
+    ) async {
+      final sesi = await buka(tester, aliranSinkron: aliran());
+      await tester.tap(find.widgetWithText(Tombol, 'Keluar'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Jumlah data belum terkirim belum bisa diperiksa. '
+          'Keluar sekarang dapat menunda pengiriman.',
+        ),
+        findsOneWidget,
+      );
+      expect(sesi.jumlahKeluar, 0);
+    });
+  }
+
+  testWidgets('ketuk Keluar dua kali hanya satu dialog dan satu keluar', (
+    tester,
+  ) async {
+    await buka(tester, jumlahAntrean: 2);
+    final tombol = find.widgetWithText(Tombol, 'Keluar');
+    await tester.tap(tombol);
+    await tester.tap(tombol, warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(find.byType(DialogKonfirmasi), findsOneWidget);
+    await tester.tap(find.widgetWithText(Tombol, 'Kembali'));
+    await tester.pumpAndSettle();
+
+    final tahan = Completer<void>();
+    final sesi = await buka(tester, jumlahAntrean: 0, tahanKeluar: tahan);
+    await tester.tap(tombol);
+    await tester.tap(tombol);
+    await tester.pump();
+    expect(sesi.jumlahKeluar, 1);
+    tahan.complete();
+    await tester.pumpAndSettle();
   });
 }
