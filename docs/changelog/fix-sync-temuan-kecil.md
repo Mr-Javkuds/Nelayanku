@@ -24,4 +24,4 @@
 - Jenis: fix
 - ID: SRS-F04, SRS-F16, NEL-16
 - Perubahan: Menyambung `nilaiLama` pada riwayat `ESTIMASI` berikutnya (berdasarkan urutan `waktuPerubahan` dan `rowId` naik pada pelayaran yang sama) saat satu riwayat estimasi ditolak dibuang di `buangDataDitolak`, sehingga pembuangan berurutan dari perubahan yang lebih lama atau tengah tetap mengembalikan `estimasiPulang` ke nilai awal sebelum seluruh perubahan yang ditolak. Menambah tes rantai 2 perubahan (kedua urutan buang) dan 3 perubahan dengan `waktuPerubahan` sama serta baris `STATUS` di antaranya.
-- Uji: Belum
+- Uji: Sebagian (Zamil) — format, analyze, flutter test 703/703, build APK debug dev lulus; tinjauan kode menemukan 1 Tinggi & 1 Sedang (SRS-F04), belum siap push
