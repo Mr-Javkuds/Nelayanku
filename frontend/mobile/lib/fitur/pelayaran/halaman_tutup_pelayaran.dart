@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+import '../../app/lencana_antrean.dart';
 import '../../app/sesi_provider.dart';
 import '../../data/database_lokal.dart';
 import '../../data/database_provider.dart';
@@ -80,6 +81,7 @@ class _HalamanTutupPelayaranState extends ConsumerState<HalamanTutupPelayaran> {
     return KerangkaFormulir(
       judul: 'Tutup pelayaran',
       onKembali: widget.onKembali,
+      kanan: const [LencanaAntrean()],
       aksi: berlayar && ikan != null && rekap != null
           ? Tombol(
               label: 'Tutup pelayaran',

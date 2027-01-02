@@ -1,0 +1,7 @@
+- Tanggal: 2027-01-02
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: fix
+- ID: SRS-F03, F16
+- Perubahan: Menampilkan lencana antrean sinkron di bar atas layar Tutup pelayaran sesuai pola layar Nelayan lain.
+- Uji: Belum
