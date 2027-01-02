@@ -1,9 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
-import '../../app/peran.dart';
-import '../akun/halaman_akun_saya.dart';
-
 /// Halaman sementara untuk tab Pengelola. Isinya baru judul dan menu bawah.
 class HalamanPengelola extends StatelessWidget {
   const HalamanPengelola({
@@ -27,17 +24,5 @@ class HalamanPengelola extends StatelessWidget {
         onPilih: onPilihTab,
       ),
     );
-  }
-}
-
-/// Layar profil akun Pengelola dari sesi aktif (PGL-11).
-class HalamanAkunPengelola extends StatelessWidget {
-  const HalamanAkunPengelola({super.key, required this.onKembali});
-
-  final VoidCallback onKembali;
-
-  @override
-  Widget build(BuildContext context) {
-    return HalamanAkunSaya(onKembali: onKembali, peranHarapan: Peran.pengelola);
   }
 }

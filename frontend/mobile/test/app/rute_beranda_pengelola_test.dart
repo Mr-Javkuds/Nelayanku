@@ -15,12 +15,12 @@ import 'package:nelayanku/app/rute.dart';
 import 'package:nelayanku/app/sesi_provider.dart';
 import 'package:nelayanku/data/database_provider.dart';
 import 'package:nelayanku/data/sesi.dart';
+import 'package:nelayanku/fitur/akun/halaman_akun_saya.dart';
 import 'package:nelayanku/fitur/akun/halaman_masuk.dart';
 import 'package:nelayanku/fitur/beranda_pengelola/beranda_pengelola.dart';
 import 'package:nelayanku/fitur/beranda_pengelola/halaman_beranda_pengelola.dart';
 import 'package:nelayanku/fitur/kapal/kapal.dart';
 import 'package:nelayanku/fitur/pantauan/pantauan.dart';
-import 'package:nelayanku/fitur/pengelola/halaman_pengelola.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import '../fitur/kapal/bantuan_kapal.dart'
@@ -232,7 +232,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(alamat(wadah), ruteMasuk);
       expect(find.byType(HalamanMasuk), findsOneWidget);
-      expect(find.byType(HalamanAkunPengelola), findsNothing);
+      expect(find.byType(HalamanAkunSaya), findsNothing);
 
       (wadah.read(sesiProvider.notifier) as _SesiKontrol).atur(
         _sesi(Peran.nelayan, id: 'nly-1', nama: 'Sutrisno'),
@@ -288,7 +288,7 @@ void main() {
         expect(alamat(wadah), ruteMasuk);
         expect(find.byType(HalamanMasuk), findsOneWidget);
         expect(find.byType(HalamanBerandaPengelola), findsNothing);
-        expect(find.byType(HalamanAkunPengelola), findsNothing);
+        expect(find.byType(HalamanAkunSaya), findsNothing);
         expect(wadah.read(sesiProvider), isNull);
         expect(wadah.read(idKapalPilihanProvider), isNull);
         await tester.pumpWidget(const SizedBox());
@@ -296,7 +296,7 @@ void main() {
     },
   );
 
-  testWidgets('ganti akun dan logout di HalamanAkunPengelola tidak bocor', (
+  testWidgets('ganti akun dan logout di HalamanAkunSaya tidak bocor', (
     tester,
   ) async {
     final wadah = ProviderContainer(
@@ -310,7 +310,10 @@ void main() {
         container: wadah,
         child: MaterialApp(
           theme: temaTerang(),
-          home: HalamanAkunPengelola(onKembali: () {}),
+          home: HalamanAkunSaya(
+            onKembali: () {},
+            peranHarapan: Peran.pengelola,
+          ),
         ),
       ),
     );

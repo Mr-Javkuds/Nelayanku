@@ -9,6 +9,7 @@ import 'package:ui_kit/ui_kit.dart';
 import '../data/database_lokal.dart' show GalatDatabase, ItemAntreanSinkron;
 import '../data/database_provider.dart';
 import '../data/tabel_antrean_sinkron.dart';
+import '../fitur/akun/halaman_akun_saya.dart';
 import '../fitur/akun/halaman_masuk.dart';
 import '../fitur/beranda_pengelola/halaman_beranda_pengelola.dart';
 import '../fitur/biaya/halaman_biaya.dart';
@@ -44,6 +45,7 @@ import 'sesi_provider.dart';
 
 const String ruteMasuk = '/masuk';
 const String _ruteHasil = '/nelayan/tangkapan';
+const String _ruteAkunNelayan = '/nelayan/akun';
 const String _ruteProfilKapal = '/nelayan/profil-kapal';
 const String _ruteBerandaPengelola = '/pengelola/beranda';
 const String _ruteAkunPengelola = '/pengelola/akun';
@@ -101,6 +103,9 @@ final ruterProvider = Provider<GoRouter>((ref) {
                 onProfilKapal: tab == 'beranda'
                     ? () => context.push(_ruteProfilKapal)
                     : null,
+                onAkunSaya: tab == 'beranda'
+                    ? () => context.push(_ruteAkunNelayan)
+                    : null,
               ),
             ),
           ),
@@ -139,6 +144,13 @@ final ruterProvider = Provider<GoRouter>((ref) {
       ),
       ..._ruteCatatan(),
       GoRoute(
+        path: _ruteAkunNelayan,
+        builder: (context, _) => HalamanAkunSaya(
+          onKembali: () => _kembali(context, '/nelayan/beranda'),
+          peranHarapan: Peran.nelayan,
+        ),
+      ),
+      GoRoute(
         path: _ruteBerandaPengelola,
         pageBuilder: (_, state) => _halamanTab(
           state,
@@ -157,10 +169,9 @@ final ruterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: _ruteAkunPengelola,
-        builder: (context, _) => HalamanAkunPengelola(
-          onKembali: () => context.canPop()
-              ? context.pop()
-              : context.go(_ruteBerandaPengelola),
+        builder: (context, _) => HalamanAkunSaya(
+          onKembali: () => _kembali(context, _ruteBerandaPengelola),
+          peranHarapan: Peran.pengelola,
         ),
       ),
       for (final (urutan, (tab, judul)) in tabPengelola.indexed)
