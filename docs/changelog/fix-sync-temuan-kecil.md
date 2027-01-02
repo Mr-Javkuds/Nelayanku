@@ -34,4 +34,4 @@
 - Jenis: fix
 - ID: SRS-F04, SRS-F16, NEL-16
 - Perubahan: Membatasi penyambungan `nilaiLama` di `buangDataDitolak` hanya bila `estimasiSebelum != null` dan riwayat `ESTIMASI` berikutnya masih murni lokal (`idRiwayat == null` serta seluruh baris antrean sinkronnya belum berstatus `diterima`), sehingga riwayat yang sudah diterima server dan `nilaiLama` valid tidak pernah tertimpa (SRS-F04). Memperbarui tes di `batalkan_hapus_test.dart` untuk memeriksa `nilaiLama` baris `ESTIMASI` tersisa, isolasi pelayaran kedua (`p-lain`), perlindungan baris diterima/server, serta penjagaan `nilaiLama` `null`.
-- Uji: Belum
+- Uji: Lulus (Zamil) — format, analyze, flutter test 704/704, build APK debug dev
