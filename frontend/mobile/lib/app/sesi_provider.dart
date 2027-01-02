@@ -76,7 +76,9 @@ class SesiNotifier extends Notifier<Sesi?> {
         peran: peran,
         idPengguna: akun.idPengguna,
         namaLengkap: akun.namaLengkap,
+        namaPengguna: akun.namaPengguna,
         idKapal: akun.kapal?.idKapal,
+        namaKapal: akun.kapal?.namaKapal,
         kedaluwarsa: login.kedaluwarsa.toUtc(),
       );
       await _penyimpanan.simpan(sesi);

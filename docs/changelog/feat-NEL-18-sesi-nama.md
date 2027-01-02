@@ -1,0 +1,7 @@
+- Tanggal: 2027-01-02
+- Anggota: Yusuf
+- Agent: Addin 2
+- Jenis: feat
+- ID: NEL-18, PGL-11, SYS-AUTH-3
+- Perubahan: Sesi tersimpan kini memuat nama pengguna dan nama kapal (opsional) dari `/auth/saya` agar tetap terbaca offline; sesi lama tanpa kolom baru tetap terbaca dan keluar menghapus semua kolom.
+- Uji: Belum

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nelayanku/app/peran.dart';
@@ -9,23 +11,41 @@ void main() {
   setUp(() => FlutterSecureStorage.setMockInitialValues(<String, String>{}));
 
   test('simpan lalu baca menghasilkan isi yang sama', () async {
-    for (final (peran, idKapal) in [
-      (Peran.nelayan, 'kpl-1'),
-      (Peran.pengelola, null),
+    for (final (peran, namaPengguna, idKapal, namaKapal) in [
+      (Peran.nelayan, 'sutrisno', 'kpl-1', 'KM Maju'),
+      (Peran.pengelola, 'bos', null, null),
     ]) {
       final sesi = Sesi(
         token: 'token-rahasia-123',
         peran: peran,
         idPengguna: 'usr-1',
         namaLengkap: 'Sutrisno',
+        namaPengguna: namaPengguna,
         idKapal: idKapal,
+        namaKapal: namaKapal,
         kedaluwarsa: DateTime.utc(2027, 1, 30, 9),
       );
       await penyimpanan.simpan(sesi);
       final s = (await penyimpanan.baca())!;
       expect(
-        [s.token, s.peran, s.idPengguna, s.namaLengkap, s.idKapal],
-        ['token-rahasia-123', peran, 'usr-1', 'Sutrisno', idKapal],
+        [
+          s.token,
+          s.peran,
+          s.idPengguna,
+          s.namaLengkap,
+          s.namaPengguna,
+          s.idKapal,
+          s.namaKapal,
+        ],
+        [
+          'token-rahasia-123',
+          peran,
+          'usr-1',
+          'Sutrisno',
+          namaPengguna,
+          idKapal,
+          namaKapal,
+        ],
       );
       expect(s.kedaluwarsa, sesi.kedaluwarsa);
       expect(s.kedaluwarsa.isUtc, isTrue);
@@ -34,6 +54,24 @@ void main() {
 
     await penyimpanan.hapus();
     expect(await penyimpanan.baca(), isNull);
+  });
+
+  test('sesi lama tanpa nama pengguna dan kapal tetap terbaca', () async {
+    FlutterSecureStorage.setMockInitialValues({
+      PenyimpananSesi.kunciSesi: jsonEncode({
+        'token': 'token-lama',
+        'peran': 'nelayan',
+        'id_pengguna': 'usr-1',
+        'nama_lengkap': 'Sutrisno',
+        'id_kapal': 'kpl-1',
+        'kedaluwarsa': '2027-01-30T09:00:00.000Z',
+      }),
+    });
+    final s = (await penyimpanan.baca())!;
+    expect(s.token, 'token-lama');
+    expect(s.namaPengguna, isNull);
+    expect(s.namaKapal, isNull);
+    expect(await penyimpanan.baca(), isNotNull);
   });
 
   test('isi rusak dibaca null lalu dihapus', () async {

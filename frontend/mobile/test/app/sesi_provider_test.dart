@@ -25,14 +25,18 @@ void main() {
   Sesi sesi(
     Peran peran,
     DateTime habis, {
+    String? namaPengguna,
     String? idKapal,
+    String? namaKapal,
     String token = 'tkn-rahasia',
   }) => Sesi(
     token: token,
     peran: peran,
     idPengguna: 'u1',
     namaLengkap: 'Sutrisno',
+    namaPengguna: namaPengguna,
     idKapal: idKapal,
+    namaKapal: namaKapal,
     kedaluwarsa: habis,
   );
 
@@ -93,15 +97,22 @@ void main() {
     await c1.read(sesiProvider.notifier).masuk('sutrisno', 'sandi-rahasia');
     final s = c1.read(sesiProvider)!;
     expect(c1.read(peranProvider), Peran.nelayan);
+    expect(s.namaPengguna, 'sutrisno');
     expect(s.idKapal, 'k1');
-    expect((await penyimpanan.baca())?.token, 'tkn-rahasia');
+    expect(s.namaKapal, 'Maju');
+    final tersimpan = (await penyimpanan.baca())!;
+    expect(tersimpan.token, 'tkn-rahasia');
+    expect(tersimpan.namaPengguna, 'sutrisno');
+    expect(tersimpan.namaKapal, 'Maju');
     expect(s.toString(), isNot(contains('tkn-rahasia')));
     expect(s.toString(), isNot(contains('sandi-rahasia')));
 
     final c2 = wadah(server('PENGELOLA'));
     await c2.read(sesiProvider.notifier).masuk('bos', 'sandi-bos');
     expect(c2.read(peranProvider), Peran.pengelola);
+    expect(c2.read(sesiProvider)?.namaPengguna, 'sutrisno');
     expect(c2.read(sesiProvider)?.idKapal, isNull);
+    expect(c2.read(sesiProvider)?.namaKapal, isNull);
   });
 
   test(
@@ -210,8 +221,18 @@ void main() {
       return http.Response('', 204);
     });
     final n = c.read(sesiProvider.notifier);
-    await penyimpanan.simpan(sesi(Peran.nelayan, besok, idKapal: 'k1'));
+    await penyimpanan.simpan(
+      sesi(
+        Peran.nelayan,
+        besok,
+        namaPengguna: 'sutrisno',
+        idKapal: 'k1',
+        namaKapal: 'Maju',
+      ),
+    );
     await n.pulihkan();
+    expect(c.read(sesiProvider)?.namaPengguna, 'sutrisno');
+    expect(c.read(sesiProvider)?.namaKapal, 'Maju');
     await n.keluar();
     expect(permintaan?.method, 'POST');
     expect(permintaan?.url.path, '/api/v1/auth/logout');
