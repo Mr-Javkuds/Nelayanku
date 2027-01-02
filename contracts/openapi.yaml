@@ -258,6 +258,107 @@ paths:
         '500':
           $ref: '#/components/responses/GalatServer'
 
+  /auth/lupa-sandi:
+    post:
+      tags: [Sesi]
+      operationId: mintaResetSandi
+      summary: Minta tautan reset sandi Admin lewat email (API-1)
+      description: |
+        Khusus akun Admin. Nelayan dan Pengelola menghubungi Admin.
+
+        Jawabannya selalu sama, baik email itu terdaftar maupun tidak (SEC-1). Email hanya dikirim bila email itu
+        milik akun Admin yang aktif. Kegagalan mengirim email juga tidak mengubah jawaban.
+
+        Permintaan dibatasi 3 kali per jam per email dan 10 kali per jam per alamat IP, dihitung sama untuk email
+        yang terdaftar maupun tidak (SEC-8).
+
+        Tautan berlaku 30 menit dan hanya bisa dipakai sekali. Permintaan baru membatalkan tautan sebelumnya.
+        Bentuk tautannya `{URL_WEB_ADMIN}/#/sandi-baru?token=...`. Token dibuat dari 32 byte acak kriptografis dan
+        ditulis sebagai base64url tanpa `=`, sehingga aman di URL.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MintaResetSandi'
+            example:
+              email: admin@contoh.test
+      responses:
+        '204':
+          description: Permintaan diterima. Tidak menandakan email itu terdaftar.
+        '400':
+          $ref: '#/components/responses/PermintaanSalah'
+        '422':
+          description: Email kosong atau bentuknya salah
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Galat'
+              example:
+                kode: ISIAN_TIDAK_SAH
+                pesan: Periksa kembali isian Anda.
+                kolom:
+                  email: Isi alamat email yang benar.
+                id_permintaan: req-01
+        '429':
+          $ref: '#/components/responses/TerlaluBanyak'
+        '500':
+          $ref: '#/components/responses/GalatServer'
+
+  /auth/sandi-baru:
+    post:
+      tags: [Sesi]
+      operationId: simpanSandiBaru
+      summary: Simpan sandi baru dari tautan reset (API-1)
+      description: |
+        Memakai token dari tautan email. Bila berhasil, token tidak bisa dipakai lagi, kunci login dibuka, dan
+        semua sesi akun itu dicabut. Admin perlu login dengan sandi baru.
+
+        Token yang salah, kedaluwarsa, atau sudah dipakai dijawab sama. Token tetap bisa dipakai bila hanya
+        sandi barunya yang ditolak.
+
+        Dibatasi 10 kali per jam per alamat IP, dihitung terpisah dari `/auth/lupa-sandi` (SEC-8).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SimpanSandiBaru'
+            example:
+              token: contoh-token-reset
+              sandi_baru: contoh-sandi-baru
+      responses:
+        '204':
+          description: Sandi baru tersimpan
+        '400':
+          $ref: '#/components/responses/PermintaanSalah'
+        '422':
+          description: Tautan tidak berlaku, atau sandi baru tidak memenuhi aturan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Galat'
+              examples:
+                tautanTidakBerlaku:
+                  value:
+                    kode: TAUTAN_RESET_TIDAK_BERLAKU
+                    pesan: Tautan tidak berlaku lagi. Minta tautan baru.
+                    kolom: {}
+                    id_permintaan: req-01
+                sandiPendek:
+                  value:
+                    kode: ISIAN_TIDAK_SAH
+                    pesan: Periksa kembali isian Anda.
+                    kolom:
+                      sandi_baru: Kata sandi minimal 8 karakter.
+                    id_permintaan: req-01
+        '429':
+          $ref: '#/components/responses/TerlaluBanyak'
+        '500':
+          $ref: '#/components/responses/GalatServer'
+
   /admin/akun:
     get:
       tags: [Admin]
@@ -300,7 +401,9 @@ paths:
       tags: [Admin]
       operationId: buatAkun
       summary: Buat akun (API-A1)
-      description: Khusus ADMIN. Satu kapal hanya boleh punya satu akun Nelayan aktif.
+      description: |
+        Khusus ADMIN. Satu kapal hanya boleh punya satu akun Nelayan aktif.
+        `email` wajib untuk akun Admin, karena dipakai memulihkan sandinya (SEC-1).
       parameters:
         - $ref: '#/components/parameters/HeaderAntiCsrf'
       requestBody:
@@ -372,11 +475,13 @@ paths:
     patch:
       tags: [Admin]
       operationId: ubahAkun
-      summary: Ubah nama, status aktif, atau tautan kapal (API-A1)
+      summary: Ubah nama, email, status aktif, atau tautan kapal (API-A1)
       description: |
         Khusus ADMIN. Kirim hanya kolom yang berubah. Peran dan nama pengguna tidak dapat diubah.
         Menonaktifkan akun mencabut semua sesinya.
         Akun Admin tidak bisa dinonaktifkan (SRS-F01); `aktif: false` ke akun Admin dijawab 409 `AKUN_ADMIN_DILINDUNGI`.
+        Email akun Admin bisa diganti, tetapi tidak bisa dikosongkan. Mengganti email membatalkan tautan reset yang
+        belum dipakai. `email` untuk peran lain dijawab 422.
       parameters:
         - $ref: '#/components/parameters/HeaderAntiCsrf'
       requestBody:
@@ -418,7 +523,8 @@ paths:
       summary: Reset kata sandi akun (API-A1)
       description: |
         Khusus ADMIN. Kunci login dibuka dan semua sesi akun itu dicabut.
-        Hanya untuk akun Nelayan dan Pengelola. Akun Admin dijawab 409 `AKUN_ADMIN_DILINDUNGI`.
+        Hanya untuk akun Nelayan dan Pengelola. Akun Admin dijawab 409 `AKUN_ADMIN_DILINDUNGI`;
+        sandinya dipulihkan lewat `POST /auth/lupa-sandi`.
       parameters:
         - $ref: '#/components/parameters/HeaderAntiCsrf'
       requestBody:
@@ -1837,7 +1943,7 @@ components:
             kolom: {}
             id_permintaan: req-01
     AkunBertentangan:
-      description: Nama pengguna sudah dipakai, atau kapal sudah punya akun Nelayan aktif
+      description: Nama pengguna atau email sudah dipakai, atau kapal sudah punya akun Nelayan aktif
       content:
         application/json:
           schema:
@@ -1850,6 +1956,13 @@ components:
                 kolom:
                   nama_pengguna: Nama pengguna sudah dipakai.
                 id_permintaan: req-01
+            emailDipakai:
+              value:
+                kode: EMAIL_DIPAKAI
+                pesan: Email sudah dipakai akun lain.
+                kolom:
+                  email: Email sudah dipakai akun lain.
+                id_permintaan: req-01
             kapalSudahPunyaNelayan:
               value:
                 kode: KAPAL_SUDAH_PUNYA_NELAYAN
@@ -1858,7 +1971,7 @@ components:
                   id_kapal: Kapal ini sudah punya akun nelayan. Nonaktifkan akun lama dulu.
                 id_permintaan: req-01
     UbahAkunDitolak:
-      description: Kapal sudah punya akun Nelayan aktif, atau akun Admin akan dinonaktifkan
+      description: Email sudah dipakai, kapal sudah punya akun Nelayan aktif, atau akun Admin akan dinonaktifkan
       content:
         application/json:
           schema:
@@ -1869,6 +1982,13 @@ components:
                 kode: AKUN_ADMIN_DILINDUNGI
                 pesan: Akun Admin tidak bisa dinonaktifkan.
                 kolom: {}
+                id_permintaan: req-01
+            emailDipakai:
+              value:
+                kode: EMAIL_DIPAKAI
+                pesan: Email sudah dipakai akun lain.
+                kolom:
+                  email: Email sudah dipakai akun lain.
                 id_permintaan: req-01
             kapalSudahPunyaNelayan:
               value:
@@ -2034,6 +2154,7 @@ components:
       type: string
       minLength: 4
       maxLength: 50
+      description: Huruf besar dan kecil dianggap sama, baik saat login maupun saat memeriksa nama yang sudah dipakai
 
     NamaLengkap:
       type: string
@@ -2047,6 +2168,32 @@ components:
       maxLength: 72
       writeOnly: true
       description: Minimal 8 karakter dan maksimal 72 byte. Yang lebih panjang ditolak, tidak dipotong.
+
+    Email:
+      type: string
+      format: email
+      maxLength: 254
+      description: Huruf besar dan kecil dianggap sama
+
+    MintaResetSandi:
+      type: object
+      required: [email]
+      properties:
+        email:
+          $ref: '#/components/schemas/Email'
+
+    SimpanSandiBaru:
+      type: object
+      required: [token, sandi_baru]
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 200
+          writeOnly: true
+          description: Token dari tautan email
+        sandi_baru:
+          $ref: '#/components/schemas/SandiBaru'
 
     PermintaanLogin:
       type: object
@@ -2129,7 +2276,7 @@ components:
 
     Akun:
       type: object
-      required: [id_pengguna, nama_pengguna, nama_lengkap, peran, kapal, status, aktif, gagal_login, terkunci_hingga]
+      required: [id_pengguna, nama_pengguna, nama_lengkap, peran, kapal, status, aktif, gagal_login, terkunci_hingga, email]
       properties:
         id_pengguna:
           $ref: '#/components/schemas/Id'
@@ -2155,6 +2302,11 @@ components:
           type: [string, 'null']
           format: date-time
           description: Null bila akun tidak terkunci
+        email:
+          description: Email pemulihan akun ADMIN, null untuk peran lain
+          anyOf:
+            - $ref: '#/components/schemas/Email'
+            - type: 'null'
 
     DaftarAkun:
       type: object
@@ -2216,6 +2368,11 @@ components:
           type: [string, 'null']
           format: uuid
           description: Wajib untuk NELAYAN. Untuk peran lain harus kosong.
+        email:
+          description: Wajib untuk ADMIN. Untuk peran lain harus kosong.
+          anyOf:
+            - $ref: '#/components/schemas/Email'
+            - type: 'null'
 
     UbahAkun:
       type: object
@@ -2229,6 +2386,9 @@ components:
           type: string
           format: uuid
           description: Hanya untuk akun NELAYAN
+        email:
+          description: Hanya untuk akun ADMIN
+          $ref: '#/components/schemas/Email'
 
     ResetSandi:
       type: object
