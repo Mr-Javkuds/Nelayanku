@@ -65,3 +65,13 @@
 - ID: SRS-F12, D05, NEL-02, NEL-06
 - Perubahan: Menggabungkan `origin/feat/NEL-06-estimasi` (`4498d85`) ke `feat/NEL-02-beranda` agar memuat perbaikan riwayat estimasi lokal Nelayan (`dataEstimasiLokalProvider`, tanpa provider Pengelola). Bentrok di `frontend/mobile/lib/app/rute.dart` diselesaikan dengan mempertahankan impor `dataEstimasiLokalProvider` dari `NEL-06` dan pemasangan `IsiBerandaNelayan` dari `NEL-02`.
 - Uji: Lulus (Zamil) - dart format 0 berubah (mobile 196 berkas, domain 9 berkas), flutter analyze dan dart analyze bersih, tes mobile 687 lulus, tes domain 30 lulus, build APK debug lulus (app-dev-debug.apk) pada commit 195d00d. Zadine 1: `_LayarEstimasi` hanya memakai `dataEstimasiLokalProvider` (tanpa provider Pengelola), `rute.dart` hasil gabungan utuh, dan tidak ada regresi. N07 belum terukur (tidak ada perangkat/emulator Android/iOS; hanya Windows, Chrome, Edge).
+
+---
+
+- Tanggal: 2027-01-02
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: chore
+- ID: SRS-F12, D05, NEL-02, NEL-06
+- Perubahan: Menggabungkan `c527a87` (`origin/feat/NEL-06-estimasi`, memuat perbaikan estimasi dan PR 73) ke `feat/NEL-02-beranda` tanpa bentrok; tidak ada perubahan perilaku pada PR 72, PR 73, maupun beranda NEL-02.
+- Uji: Belum

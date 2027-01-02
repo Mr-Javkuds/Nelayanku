@@ -65,9 +65,13 @@ void main() {
 
     await tester.tap(find.widgetWithText(Tombol, 'Simpan'));
     await tester.pumpAndSettle();
+    expect(find.text('Estimasi pulang wajib diisi.'), findsOneWidget);
     expect(find.text('Alasan perubahan wajib diisi.'), findsOneWidget);
     expect(await db.ambilAntreanMenunggu(), isEmpty);
 
+    tester
+        .widget<IsianTanggal>(find.byType(IsianTanggal))
+        .onPilih(DateTime.now().add(const Duration(days: 10)));
     await tester.enterText(find.byType(TextField), 'Cuaca buruk');
     await tester.tap(find.widgetWithText(Tombol, 'Simpan'));
     await tester.pumpAndSettle();
@@ -102,6 +106,10 @@ void main() {
     expect(find.text('Belum ada riwayat estimasi'), findsOneWidget);
     expect(find.text('Alasan status'), findsNothing);
 
+    final estimasiBaru = DateTime.now().add(const Duration(days: 10));
+    tester
+        .widget<IsianTanggal>(find.byType(IsianTanggal))
+        .onPilih(estimasiBaru);
     await tester.enterText(find.byType(TextField), 'Cuaca buruk');
     await tester.tap(find.widgetWithText(Tombol, 'Simpan'));
     await tester.pumpAndSettle();
@@ -109,6 +117,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Cuaca buruk'), findsOneWidget);
 
+    tester
+        .widget<IsianTanggal>(find.byType(IsianTanggal))
+        .onPilih(estimasiBaru.add(const Duration(days: 5)));
     await tester.enterText(find.byType(TextField), 'Ombak besar');
     await tester.tap(find.widgetWithText(Tombol, 'Simpan'));
     await tester.pumpAndSettle();

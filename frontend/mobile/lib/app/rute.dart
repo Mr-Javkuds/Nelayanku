@@ -253,7 +253,14 @@ String? ruteUbah(ItemAntreanSinkron item) {
         queryParameters: {'ubah': item.idLokal},
       ).toString(),
     },
-    EntitasSinkron.pelayaran || EntitasSinkron.estimasi => null,
+    EntitasSinkron.estimasi => switch (_idPelayaranDariData(item.data)) {
+      null => null,
+      final id => Uri(
+        path: '/nelayan/pelayaran/$id/estimasi',
+        queryParameters: {'perbaiki': item.idOperasi},
+      ).toString(),
+    },
+    EntitasSinkron.pelayaran => null,
   };
 }
 
@@ -341,6 +348,7 @@ RouteBase _rutePelayaran() {
               final id = state.pathParameters['id']!;
               return _LayarEstimasi(
                 idLokal: id,
+                idOperasiDitolak: state.uri.queryParameters['perbaiki'],
                 onKembali: () => _kembali(context, '$pelayaran/$id'),
               );
             },
@@ -492,10 +500,15 @@ class HalamanTidakDitemukan extends StatelessWidget {
 
 /// Penghubung layar Perbarui estimasi pulang ke `DatabaseLokal` (NEL-06).
 class _LayarEstimasi extends ConsumerWidget {
-  const _LayarEstimasi({required this.idLokal, required this.onKembali});
+  const _LayarEstimasi({
+    required this.idLokal,
+    required this.onKembali,
+    this.idOperasiDitolak,
+  });
 
   final String idLokal;
   final VoidCallback onKembali;
+  final String? idOperasiDitolak;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -552,6 +565,7 @@ class _LayarEstimasi extends ConsumerWidget {
                 alasan: alasan,
                 waktuPerubahan: DateTime.now().toUtc(),
                 sesi: sesi,
+                idOperasiDitolak: idOperasiDitolak,
               );
           return tolak?.pesan;
         } on GalatDatabase catch (g) {

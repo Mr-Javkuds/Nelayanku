@@ -225,10 +225,11 @@ class _FormulirState extends ConsumerState<_Formulir>
           denganJam: true,
           petunjuk: 'Pilih tanggal dan jam',
           nilai: _estimasi,
-          // Tanggal yang sudah lewat tetap diterima, dan lama pelayaran tidak
-          // dibatasi (D08).
-          palingAwal: DateTime(2000),
-          palingAkhir: DateTime(DateTime.now().year + 10, 12, 31),
+          // Tanggal yang sudah lewat tetap diterima. Lama pelayaran tidak
+          // dibatasi (D08), jadi batas akhirnya dibuat sangat jauh karena
+          // kalender wajib memilikinya.
+          palingAwal: widget.pelayaran.rencanaBerangkat,
+          palingAkhir: DateTime(2100, 12, 31),
           galat: _galatEstimasi,
           aktif: !sibuk,
           onPilih: (baru) => setState(() {

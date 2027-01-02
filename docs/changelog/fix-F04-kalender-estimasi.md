@@ -1,0 +1,7 @@
+- Tanggal: 2027-01-02
+- Anggota: Alin
+- Agent: Agent Alin
+- Jenis: fix
+- ID: SRS-F04, D08, PGL-06
+- Perubahan: Kalender estimasi pulang di layar Pengelola mulai dari tanggal rencana berangkat dan tidak lagi berhenti 10 tahun dari sekarang
+- Uji: Lulus (Alin)

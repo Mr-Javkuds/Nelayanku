@@ -170,6 +170,19 @@ void main() {
     expect(kembali, 1);
   });
 
+  testWidgets('kalender mulai dari rencana berangkat, tanpa batas lama', (
+    tester,
+  ) async {
+    await buka(tester);
+    await tekan(tester, find.byType(IsianTanggal));
+    final kalender = tester.widget<DatePickerDialog>(
+      find.byType(DatePickerDialog),
+    );
+    // Rencana berangkat pelayaran contoh.
+    expect(kalender.firstDate, DateTime(2026, 6, 2));
+    expect(kalender.lastDate, DateTime(2100, 12, 31));
+  });
+
   testWidgets('pesan server tampil di kolomnya', (tester) async {
     await buka(tester);
     await isi(tester);

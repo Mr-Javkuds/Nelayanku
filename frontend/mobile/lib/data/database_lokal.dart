@@ -500,6 +500,10 @@ class DatabaseLokal extends _$DatabaseLokal {
     EntitasSinkron.pelayaran || EntitasSinkron.estimasi => null,
   };
 
+  /// Tabel data untuk pelacakan pelayaran dan pembuangan operasi `buat`.
+  TableInfo? _tabelData(EntitasSinkron entitas) =>
+      entitas == EntitasSinkron.estimasi ? riwayat : _tabelCatatan(entitas);
+
   /// Memastikan operasi milik kapal pada [sesi] (SYS-AUTH-3).
   /// Data tanpa pelayaran (mis. jenis ikan, perbekalan, biaya umum) tetap
   /// diizinkan untuk akun Nelayan pemilik database lokal ini.
@@ -645,7 +649,7 @@ class DatabaseLokal extends _$DatabaseLokal {
   Future<String?> _idPelayaran(ItemAntreanSinkron operasi) async {
     if (operasi.entitas == EntitasSinkron.pelayaran) return operasi.idLokal;
     // Dibaca dari tabelnya, karena operasi "hapus" tidak punya isi.
-    final tabel = _tabelCatatan(operasi.entitas);
+    final tabel = _tabelData(operasi.entitas);
     if (tabel?.columnsByName['id_lokal_pelayaran'] == null) return null;
     final baris = await customSelect(
       'SELECT id_lokal_pelayaran AS id FROM ${tabel!.actualTableName} '
@@ -670,7 +674,7 @@ class DatabaseLokal extends _$DatabaseLokal {
   /// pernah ada di server dan tidak bisa diperbaiki lagi.
   Future<bool> bisaDibuang(ItemAntreanSinkron ditolak) async {
     if (ditolak.operasi != OperasiSinkron.buat) return false;
-    if (_tabelCatatan(ditolak.entitas) == null) return false;
+    if (_tabelData(ditolak.entitas) == null) return false;
     final id = await _idPelayaran(ditolak);
     if (id == null) return false;
     final induk = await (select(
@@ -754,7 +758,7 @@ class DatabaseLokal extends _$DatabaseLokal {
       if (buat.entitas == EntitasSinkron.pembelian) {
         await _ubahStokPembelian(buat, -1);
       }
-      final tabel = _tabelCatatan(buat.entitas)!;
+      final tabel = _tabelData(buat.entitas)!;
       await customUpdate(
         'DELETE FROM ${tabel.actualTableName} WHERE id_lokal = ?',
         variables: [Variable(buat.idLokal)],
@@ -1104,6 +1108,7 @@ class DatabaseLokal extends _$DatabaseLokal {
     required DateTime waktuPerubahan,
     required Sesi sesi,
     String? idLokalRiwayat,
+    String? idOperasiDitolak,
   }) => _transaksiAman(() async {
     if (sesi.peran != Peran.nelayan || sesi.idKapal == null) {
       return const Penolakan('AKSES_DITOLAK', 'Hak akses tidak mencukupi.');
@@ -1140,34 +1145,64 @@ class DatabaseLokal extends _$DatabaseLokal {
     final idRiwayat = idLokalRiwayat ?? const Uuid().v4();
     final estimasiUtc = estimasiBaru.toUtc();
     final waktuUtc = waktuPerubahan.toUtc();
+    final payload = jsonEncode({
+      'id_lokal_pelayaran': idLokalPelayaran,
+      'estimasi_baru': estimasiUtc.toIso8601String(),
+      'alasan': alasanBersih,
+    });
+    final ditolak = idOperasiDitolak == null
+        ? null
+        : await _cariDitolak(idOperasiDitolak);
+    final perbaiki =
+        ditolak != null &&
+        ditolak.entitas == EntitasSinkron.estimasi &&
+        ditolak.operasi == OperasiSinkron.buat &&
+        await _idPelayaran(ditolak) == idLokalPelayaran;
     await (update(pelayaran)..where((t) => t.idLokal.equals(idLokalPelayaran)))
         .write(PelayaranCompanion(estimasiPulang: Value(estimasiUtc)));
-    await into(riwayat).insert(
-      RiwayatCompanion.insert(
-        idLokal: idRiwayat,
-        idLokalPelayaran: idLokalPelayaran,
-        jenis: JenisRiwayat.estimasi,
-        nilaiLama: Value(lama.estimasiPulang.toUtc().toIso8601String()),
-        nilaiBaru: estimasiUtc.toIso8601String(),
-        alasan: Value(alasanBersih),
+    if (perbaiki) {
+      await (update(
+        riwayat,
+      )..where((t) => t.idLokal.equals(ditolak.idLokal))).write(
+        RiwayatCompanion(
+          nilaiBaru: Value(estimasiUtc.toIso8601String()),
+          alasan: Value(alasanBersih),
+          waktuPerubahan: Value(waktuUtc),
+          namaPelaku: Value(sesi.namaLengkap),
+          peranPelaku: Value(sesi.peran.name.toUpperCase()),
+          sumber: const Value('offline'),
+        ),
+      );
+      await perbaikiOperasiDitolak(
+        idOperasiLama: ditolak.idOperasi,
+        idOperasiBaru: const Uuid().v4(),
         waktuPerubahan: waktuUtc,
-        namaPelaku: sesi.namaLengkap,
-        peranPelaku: sesi.peran.name.toUpperCase(),
-        sumber: 'offline',
-      ),
-    );
-    await tambahAntreanSinkron(
-      idOperasi: const Uuid().v4(),
-      entitas: EntitasSinkron.estimasi,
-      operasi: OperasiSinkron.buat,
-      idLokal: idRiwayat,
-      waktuPerubahan: waktuUtc,
-      data: jsonEncode({
-        'id_lokal_pelayaran': idLokalPelayaran,
-        'estimasi_baru': estimasiUtc.toIso8601String(),
-        'alasan': alasanBersih,
-      }),
-    );
+        data: payload,
+      );
+    } else {
+      await into(riwayat).insert(
+        RiwayatCompanion.insert(
+          idLokal: idRiwayat,
+          idLokalPelayaran: idLokalPelayaran,
+          jenis: JenisRiwayat.estimasi,
+          nilaiLama: Value(lama.estimasiPulang.toUtc().toIso8601String()),
+          nilaiBaru: estimasiUtc.toIso8601String(),
+          alasan: Value(alasanBersih),
+          waktuPerubahan: waktuUtc,
+          namaPelaku: sesi.namaLengkap,
+          peranPelaku: sesi.peran.name.toUpperCase(),
+          sumber: 'offline',
+        ),
+      );
+      await tambahAntreanSinkron(
+        idOperasi: const Uuid().v4(),
+        entitas: EntitasSinkron.estimasi,
+        operasi: OperasiSinkron.buat,
+        idLokal: idRiwayat,
+        waktuPerubahan: waktuUtc,
+        data: payload,
+      );
+    }
     return null;
   });
 
