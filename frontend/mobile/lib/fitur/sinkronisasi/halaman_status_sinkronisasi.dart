@@ -184,10 +184,9 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
       });
     } else if (item.entitas == EntitasSinkron.pelayaran) {
       label = 'Kirim ulang';
-      aksi = () => _jalankan(
-        context,
-        () => ref.read(databaseLokalProvider).kirimUlangPelayaran(id),
-      );
+      aksi = () => _jalankan(context, () async {
+        if (sesi != null) await db.kirimUlangPelayaran(id, sesi: sesi);
+      });
     } else if (bisaDibuang) {
       label = 'Buang data ini';
       aksi = () =>
@@ -240,13 +239,29 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
 
   /// Contoh: `Tangkapan (21 Des 2026, 400 kg)`.
   String _sebutData(ItemAntreanSinkron item) {
-    final data = jsonDecode(item.data!) as Map<String, dynamic>;
+    Map<String, dynamic> data = const {};
+    if (item.data case final teks?) {
+      try {
+        final isi = jsonDecode(teks);
+        if (isi is Map<String, dynamic>) data = isi;
+      } on FormatException {
+        // Abaikan JSON rusak agar dialog konfirmasi tetap aman ditampilkan.
+      }
+    }
+    final tanggal = switch (data['tanggal'] ?? data['tgl_tiba']) {
+      final String t => DateTime.tryParse(t),
+      _ => null,
+    };
+    final estimasi = switch (data['estimasi_baru']) {
+      final String e => DateTime.tryParse(e)?.toLocal(),
+      _ => null,
+    };
     final rincian = [
       if (data['nama_item'] ?? data['lokasi'] case final String nama) nama,
-      if (data['tanggal'] ?? data['tgl_tiba'] case final String tanggal)
-        formatTanggal(DateTime.parse(tanggal))
-      else if (data['estimasi_baru'] case final String estimasi)
-        formatTanggal(DateTime.parse(estimasi).toLocal()),
+      if (tanggal != null)
+        formatTanggal(tanggal)
+      else if (estimasi != null)
+        formatTanggal(estimasi),
       if (data['berat_x100'] ?? data['jumlah_x100'] case final int berat)
         '${formatAngka(berat, desimal: 2)} kg',
       if (data['kuantitas_x100'] case final int kuantitas)
@@ -258,7 +273,8 @@ class HalamanStatusSinkronisasi extends ConsumerWidget {
     final turunan = item.entitas == EntitasSinkron.persinggahan
         ? ' beserta penjualannya'
         : '';
-    return '${_namaJenis(item.entitas)} (${rincian.join(', ')})$turunan';
+    final detail = rincian.isEmpty ? '' : ' (${rincian.join(', ')})';
+    return '${_namaJenis(item.entitas)}$detail$turunan';
   }
 
   /// Penolakan ditampilkan sebagai pesan singkat.

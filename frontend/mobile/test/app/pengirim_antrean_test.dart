@@ -26,6 +26,7 @@ class _SesiTes extends SesiNotifier {
         peran: peran,
         idPengguna: id,
         namaLengkap: 'Sutrisno',
+        idKapal: peran == Peran.nelayan ? 'k1' : null,
         kedaluwarsa: DateTime.utc(2027, 1, 30),
       );
   void keluarTes() => state = null;
@@ -248,7 +249,7 @@ void main() {
     await sinkronkan();
 
     expect(klien.kiriman, hasLength(1));
-    final ditolak = await db().ambilAntreanDitolak();
+    final ditolak = await db().ambilAntreanDitolak(sesi: sesi().state!);
     expect(ditolak.single.kodePenolakan, 'STOK_TIDAK_CUKUP');
     expect(await sisa(), 1);
   });
@@ -306,7 +307,7 @@ void main() {
       expect(klien.kiriman.last.single['id_lokal'], 'op-2');
       await sinkronkan(ulangTurunan: true);
       expect(klien.kiriman, hasLength(3));
-      final ditolak = await db().ambilAntreanDitolak();
+      final ditolak = await db().ambilAntreanDitolak(sesi: sesi().state!);
       expect(ditolak.single.idOperasi, 'op-1');
       expect(await sisa(), 0);
     },

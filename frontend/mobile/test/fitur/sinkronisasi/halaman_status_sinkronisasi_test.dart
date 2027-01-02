@@ -37,6 +37,7 @@ class _SesiTes extends SesiNotifier {
     peran: Peran.nelayan,
     idPengguna: idPengguna,
     namaLengkap: 'Nelayan $idPengguna',
+    idKapal: 'k1',
     kedaluwarsa: DateTime.utc(2027, 1, 30),
   );
 
@@ -236,7 +237,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(label), findsNothing);
     }
-    final ditolak = await db.ambilAntreanDitolak();
+    final ditolak = await db.ambilAntreanDitolak(sesi: sesi.state!);
     expect(ditolak.single.idOperasi, 'j-1');
     expect((await db.ambilAntreanMenunggu()).single.idLokal, 'p-1');
   });
@@ -320,11 +321,14 @@ void main() {
     }
 
     await pilih('Kembali');
-    expect(await db.ambilAntreanDitolak(), hasLength(2));
+    expect(await db.ambilAntreanDitolak(sesi: sesi.state!), hasLength(2));
     await pilih('Buang');
     expect(find.text('Buang data ini'), findsNothing);
     expect(await db.select(db.biaya).get(), isEmpty);
-    expect((await db.ambilAntreanDitolak()).single.idOperasi, 'h-1');
+    expect(
+      (await db.ambilAntreanDitolak(sesi: sesi.state!)).single.idOperasi,
+      'h-1',
+    );
 
     await tester.tap(find.text('Batalkan hapus'));
     await tester.pump();
@@ -408,12 +412,12 @@ void main() {
 
       expect(find.textContaining('Terjadi gangguan'), findsNothing);
       expect(await dbB.select(dbB.biaya).get(), hasLength(1));
-      expect(await dbB.ambilAntreanDitolak(), hasLength(1));
+      expect(await dbB.ambilAntreanDitolak(sesi: sesi.state!), hasLength(1));
 
       sesi.ganti('a');
       final dbA = wadah.read(databaseLokalProvider);
       expect(await dbA.select(dbA.biaya).get(), hasLength(1));
-      expect(await dbA.ambilAntreanDitolak(), hasLength(1));
+      expect(await dbA.ambilAntreanDitolak(sesi: sesi.state!), hasLength(1));
 
       await tester.pumpWidget(const SizedBox());
       tutup();
@@ -440,7 +444,7 @@ void main() {
       sesi.ganti('a');
       final dbA = wadah.read(databaseLokalProvider);
       expect(await dbA.select(dbA.biaya).get(), hasLength(1));
-      expect(await dbA.ambilAntreanDitolak(), hasLength(1));
+      expect(await dbA.ambilAntreanDitolak(sesi: sesi.state!), hasLength(1));
 
       await tester.pumpWidget(const SizedBox());
       tutup();
@@ -457,5 +461,51 @@ void main() {
     expect(find.text('Perlu diperbaiki'), findsNothing);
     expect(find.text(_semuaTerkirim), findsNothing);
     expect(await tekan(tester), [true]);
+  });
+
+  testWidgets('dialog "Buang data ini" aman saat payload JSON rusak', (
+    tester,
+  ) async {
+    await db
+        .into(db.pelayaran)
+        .insert(
+          PelayaranCompanion.insert(
+            idLokal: 'p1',
+            idKapal: 'k1',
+            status: 'Selesai',
+            tglRencanaBerangkat: '2026-12-20',
+            waktuBerangkat: Value(DateTime.utc(2026, 12, 20)),
+            estimasiPulang: DateTime.utc(2027),
+          ),
+        );
+    await db
+        .into(db.biaya)
+        .insert(
+          BiayaCompanion.insert(
+            idLokal: 'b-rusak',
+            idLokalPelayaran: const Value('p1'),
+            kategori: 'Pelabuhan',
+            tanggal: '2026-12-21',
+            jumlah: 50000,
+          ),
+        );
+    await db.tambahAntreanSinkron(
+      idOperasi: 'op-rusak',
+      entitas: EntitasSinkron.biaya,
+      operasi: OperasiSinkron.buat,
+      idLokal: 'b-rusak',
+      waktuPerubahan: DateTime.utc(2027),
+      data: '{json rusak',
+    );
+    await db.terapkanHasilSync(const [HasilSinkronOperasi.ditolak('op-rusak')]);
+    await buka(tester, const KeadaanPengirim(serverTerjangkau: true));
+
+    await tester.tap(find.text('Buang data ini'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Biaya akan dihapus dari HP'), findsOneWidget);
+    await tester.tap(find.text('Buang'));
+    await tester.pumpAndSettle();
+    expect(await db.select(db.biaya).get(), isEmpty);
+    expect(await db.ambilAntreanDitolak(sesi: sesi.state!), isEmpty);
   });
 }

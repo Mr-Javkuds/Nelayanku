@@ -1,7 +1,18 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nelayanku/app/peran.dart';
 import 'package:nelayanku/data/database_lokal.dart';
+import 'package:nelayanku/data/sesi.dart';
 import 'package:nelayanku/data/tabel_antrean_sinkron.dart';
+
+final _sesi = Sesi(
+  token: 't',
+  peran: Peran.nelayan,
+  idPengguna: 'u1',
+  namaLengkap: 'Sutrisno',
+  idKapal: 'k1',
+  kedaluwarsa: DateTime.utc(2100),
+);
 
 void main() {
   group('logika antrean sinkron', () {
@@ -55,7 +66,7 @@ void main() {
       ]);
 
       final siapKirim = await db.ambilAntreanSiapKirim();
-      final ditolak = await db.ambilAntreanDitolak();
+      final ditolak = await db.ambilAntreanDitolak(sesi: _sesi);
 
       expect(siapKirim.map((e) => e.idOperasi).toList(), ['op-3']);
       expect(ditolak.map((e) => e.idOperasi).toList(), ['op-1']);
@@ -80,7 +91,7 @@ void main() {
         ]);
 
         final siapKirim = await db.ambilAntreanSiapKirim();
-        final ditolak = await db.ambilAntreanDitolak();
+        final ditolak = await db.ambilAntreanDitolak(sesi: _sesi);
 
         expect(siapKirim.map((e) => e.idOperasi).toList(), ['op-3']);
         expect(siapKirim.single.status, StatusSinkron.menunggu);
@@ -122,12 +133,15 @@ void main() {
         () => perbaiki('op-lama', 'op-lain'),
         throwsA(anything),
       );
-      expect((await db.ambilAntreanDitolak()).single.idOperasi, 'op-lama');
+      expect(
+        (await db.ambilAntreanDitolak(sesi: _sesi)).single.idOperasi,
+        'op-lama',
+      );
 
       final waktuPerbaikan = DateTime(2026, 12, 30, 16, 30, 0);
       await perbaiki('op-lama', 'op-baru', waktuPerbaikan);
 
-      expect(await db.ambilAntreanDitolak(), isEmpty);
+      expect(await db.ambilAntreanDitolak(sesi: _sesi), isEmpty);
       final siapKirim = await db.ambilAntreanSiapKirim();
       expect(siapKirim.map((e) => e.idOperasi).toList(), [
         'op-baru',
@@ -207,10 +221,10 @@ void main() {
       final sebelum = await db.select(db.antreanSinkron).get();
 
       // Daftar perbaikan pengguna tidak memuat turunan.
-      expect((await db.ambilAntreanDitolak()).map((e) => e.idOperasi), [
-        'induk',
-        'sebab-lain',
-      ]);
+      expect(
+        (await db.ambilAntreanDitolak(sesi: _sesi)).map((e) => e.idOperasi),
+        ['induk', 'sebab-lain'],
+      );
       expect(await db.ambilAntreanSiapKirim(), isEmpty);
 
       await db.perbaikiOperasiDitolak(
@@ -240,7 +254,7 @@ void main() {
         ),
       );
       // Penolakan karena sebab lain tidak ikut berubah.
-      expect((await db.ambilAntreanDitolak()).single, sebelum[2]);
+      expect((await db.ambilAntreanDitolak(sesi: _sesi)).single, sebelum[2]);
     });
 
     test('"ubah" pada "buat" yang ditolak melengkapi "buat" itu', () async {
@@ -262,7 +276,7 @@ void main() {
         data: '{"berat_x100":500}',
       );
 
-      expect(await db.ambilAntreanDitolak(), isEmpty);
+      expect(await db.ambilAntreanDitolak(sesi: _sesi), isEmpty);
       final [buat, menunggu, baru] = await db.ambilAntreanSiapKirim();
       expect(buat.idOperasi, isNot('buat'));
       expect(buat.operasi, OperasiSinkron.buat);
@@ -339,7 +353,10 @@ void main() {
         ]);
         await db.antreUlangTurunanTertahan();
 
-        expect((await db.ambilAntreanDitolak()).single.idOperasi, 'induk');
+        expect(
+          (await db.ambilAntreanDitolak(sesi: _sesi)).single.idOperasi,
+          'induk',
+        );
 
         final siapKirim = await db.ambilAntreanSiapKirim();
         expect(siapKirim.single.idLokal, 'lokal-b');
