@@ -20,6 +20,7 @@ class _SesiTes extends SesiNotifier {
     peran: Peran.nelayan,
     idPengguna: id,
     namaLengkap: 'Sutrisno',
+    idKapal: 'k1',
     kedaluwarsa: DateTime.utc(2027, 1, 30),
   );
 }
@@ -110,6 +111,63 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('1 menunggu'), findsOneWidget);
+  });
+
+  testWidgets('turunan yang tertahan ikut dihitung', (tester) async {
+    await buka(tester, 'akun-a');
+    await tambah('op-1');
+    await tambah('op-2');
+    await wadah.read(databaseLokalProvider).terapkanHasilSync(const [
+      HasilSinkronOperasi.diterima('op-1'),
+      HasilSinkronOperasi.ditolak('op-2', kodePenolakan: 'INDUK_DITOLAK'),
+    ]);
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 menunggu'), findsOneWidget);
+  });
+
+  testWidgets('ada data ditolak: lencana gagal sampai diperbaiki', (
+    tester,
+  ) async {
+    await buka(tester, 'akun-a');
+    await tambah('op-1');
+    final db = wadah.read(databaseLokalProvider);
+    await db.terapkanHasilSync(const [HasilSinkronOperasi.ditolak('op-1')]);
+    await tester.pumpAndSettle();
+    expect(find.text('Gagal sinkron'), findsOneWidget);
+
+    // Data lain yang menunggu tidak menutupi kegagalannya.
+    await tambah('op-lain');
+    await tester.pumpAndSettle();
+    expect(find.text('Gagal sinkron'), findsOneWidget);
+
+    await db.perbaikiOperasiDitolak(
+      idOperasiLama: 'op-1',
+      idOperasiBaru: 'op-2',
+      waktuPerubahan: DateTime.utc(2027),
+      data: '{}',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Gagal sinkron'), findsNothing);
+    expect(find.text('2 menunggu'), findsOneWidget);
+  });
+
+  testWidgets('hapus ditolak: lencana gagal sampai hapus dibatalkan', (
+    tester,
+  ) async {
+    await buka(tester, 'akun-a');
+    await tambah('op-1', operasi: OperasiSinkron.hapus);
+    final db = wadah.read(databaseLokalProvider);
+    await db.terapkanHasilSync(const [HasilSinkronOperasi.ditolak('op-1')]);
+    await tester.pumpAndSettle();
+    expect(find.text('Gagal sinkron'), findsOneWidget);
+
+    expect(
+      await db.batalkanHapus('op-1', sesi: wadah.read(sesiProvider)!),
+      isTrue,
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(LencanaSinkron), findsNothing);
   });
 
   testWidgets('akun lain tidak melihat jumlah akun sebelumnya', (tester) async {

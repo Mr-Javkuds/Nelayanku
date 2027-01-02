@@ -1,0 +1,7 @@
+- Tanggal: 2027-01-01
+- Anggota: Yusuf
+- Agent: Addin 2
+- Jenis: feat
+- ID: NEL-12, SRS-F08
+- Perubahan: Lembar tambah jenis ikan mengembalikan ID lokal agar formulir hasil dapat memilih jenis baru
+- Uji: Belum

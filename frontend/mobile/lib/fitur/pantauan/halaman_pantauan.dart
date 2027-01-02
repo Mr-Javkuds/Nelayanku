@@ -27,7 +27,7 @@ class HalamanPantauan extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final hasil = ref.watch(daftarKapalProvider);
-    final semua = hasil.value;
+    final semua = kapalAkunIni(ref, hasil);
     final kapal = semua == null
         ? null
         : kapalTerpilih(semua, ref.watch(idKapalPilihanProvider));

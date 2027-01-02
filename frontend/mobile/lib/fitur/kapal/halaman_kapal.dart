@@ -27,7 +27,7 @@ class HalamanKapal extends ConsumerWidget {
     return KerangkaKapal(
       judul: 'Kapal Saya',
       onPilihTab: onPilihTab,
-      child: switch (hasil.value) {
+      child: switch (kapalAkunIni(ref, hasil)) {
         // Tanpa pesan ini kapal yang baru ditambah terlihat hilang, lalu
         // ditambah lagi.
         final kapal? when hasil.hasError => Column(

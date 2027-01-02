@@ -17,9 +17,17 @@ import (
 	"github.com/Mr-Javkuds/Nelayanku/backend/internal/platform/httpx"
 )
 
-type bdTiruan struct{ err error }
+type bdTiruan struct {
+	ping       error
+	belumCocok bool
+	migrasi    error
+}
 
-func (b bdTiruan) Ping(context.Context) error { return b.err }
+func (b bdTiruan) Ping(context.Context) error { return b.ping }
+
+func (b bdTiruan) MigrasiCocok(context.Context) (bool, error) {
+	return !b.belumCocok && b.migrasi == nil, b.migrasi
+}
 
 func panggil(t *testing.T, h http.Handler, metode, alamat string) (int, map[string]any) {
 	t.Helper()
@@ -33,7 +41,7 @@ func panggil(t *testing.T, h http.Handler, metode, alamat string) (int, map[stri
 }
 
 func TestHealthTetapHidupSaatBasisDataMati(t *testing.T) {
-	h := Router(slog.New(slog.DiscardHandler), "1.2.3", bdTiruan{errors.New("mati")})
+	h := Router(slog.New(slog.DiscardHandler), "1.2.3", bdTiruan{ping: errors.New("mati")})
 	status, isi := panggil(t, h, "GET", "/health")
 	if status != 200 || len(isi) != 2 || isi["status"] != "ok" || isi["versi_aplikasi"] != "1.2.3" {
 		t.Errorf("jawaban = %d %v", status, isi)
@@ -42,18 +50,20 @@ func TestHealthTetapHidupSaatBasisDataMati(t *testing.T) {
 
 func TestReady(t *testing.T) {
 	for _, k := range []struct {
-		nama   string
-		galat  error
-		status int
-		siap   bool
+		nama                     string
+		bd                       bdTiruan
+		status                   int
+		siap, basisData, migrasi bool
 	}{
-		{"siap", nil, 200, true},
-		{"basis data mati", errors.New("rincian-internal"), 503, false},
+		{"siap", bdTiruan{}, 200, true, true, true},
+		{"basis data mati", bdTiruan{ping: errors.New("rincian-internal")}, 503, false, false, false},
+		{"migrasi belum lengkap", bdTiruan{belumCocok: true}, 503, false, true, false},
+		{"migrasi gagal dibaca", bdTiruan{migrasi: errors.New("rincian-internal")}, 503, false, true, false},
 	} {
 		t.Run(k.nama, func(t *testing.T) {
-			h := Router(slog.New(slog.DiscardHandler), "1", bdTiruan{k.galat})
+			h := Router(slog.New(slog.DiscardHandler), "1", k.bd)
 			status, isi := panggil(t, h, "GET", "/ready")
-			harus := map[string]any{"siap": k.siap, "basis_data": k.siap, "migrasi": true, "penjadwal": true}
+			harus := map[string]any{"siap": k.siap, "basis_data": k.basisData, "migrasi": k.migrasi, "penjadwal": true}
 			if status != k.status || !maps.Equal(isi, harus) {
 				t.Errorf("jawaban = %d %v, harus %d %v", status, isi, k.status, harus)
 			}

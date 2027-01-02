@@ -1,0 +1,7 @@
+- Tanggal: 2027-01-01
+- Anggota: Alin
+- Agent: Agent Alin
+- Jenis: feat
+- ID: SRS-F17, N06, API-8, PGL-09
+- Perubahan: Pengelola bisa mencatat tindak lanjut kasus keterlambatan: cara kontak (Radio, Telepon, Lainnya), hasil, dan catatan. Setelah tersimpan, kasus yang masih aktif menawarkan perbarui estimasi pulang. Datanya masih contoh, dan rutenya belum dipasang
+- Uji: Lulus (Alin)

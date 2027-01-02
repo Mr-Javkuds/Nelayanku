@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+import '../../app/lencana_antrean.dart';
 import '../catatan/kerangka_catatan.dart';
 import '../perbekalan/perbekalan.dart';
 import 'biaya.dart';
@@ -35,7 +36,11 @@ class HalamanBiaya extends ConsumerWidget {
       ..invalidate(isiBiayaProvider);
 
     return Scaffold(
-      appBar: BarAtas(judul: 'Biaya', onKembali: onKembali),
+      appBar: BarAtas(
+        judul: 'Biaya',
+        onKembali: onKembali,
+        kanan: const [LencanaAntrean()],
+      ),
       floatingActionButton: isi == null
           ? null
           : TombolTambah(label: 'Catat biaya', onTekan: onCatat),

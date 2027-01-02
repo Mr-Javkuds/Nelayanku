@@ -5,6 +5,7 @@ export 'src/chip_status.dart';
 export 'src/daftar.dart';
 export 'src/dialog.dart';
 export 'src/format.dart';
+export 'src/garis_tahap.dart';
 export 'src/garis_waktu.dart';
 export 'src/huruf.dart';
 export 'src/ikon.dart';

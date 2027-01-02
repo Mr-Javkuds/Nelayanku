@@ -118,7 +118,7 @@ void main() {
 
   test('berlayar ditolak bila checklist kosong, 1 item siap diterima', () {
     final kosong = mulai(berangkat, 0, total: 0);
-    expect(kosong?.kode, 'ISIAN_TIDAK_SAH');
+    expect(kosong?.kode, 'CHECKLIST_BELUM_SIAP');
     expect(kosong?.pesan, 'Checklist masih kosong. Tambahkan minimal 1 item.');
     expect(mulai(berangkat, 0), isNull);
   });
