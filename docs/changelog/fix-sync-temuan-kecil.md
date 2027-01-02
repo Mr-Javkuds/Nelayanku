@@ -15,3 +15,13 @@
 - ID: SRS-F16, SRS-F04, SRS-F05, NEL-16
 - Perubahan: Memperkuat tes pemulihan `estimasiPulang` saat membuang estimasi ditolak (menyisakan beberapa riwayat estimasi berbeda dari `nilaiLama`, dua estimasi berwaktu sama untuk tie-breaker `rowId`, baris `STATUS` lebih baru, serta pembuangan estimasi yang lebih lama), menambah tes `pantauBelumTerkirim` untuk baris `diterima` + `INDUK_DITOLAK` basi dan gabungan `menunggu` + `INDUK_DITOLAK` pada `id_lokal` yang sama, serta memastikan `op-jual` tetap menunggu saat penjualan dipindah ke persinggahan lain.
 - Uji: Lulus (Zamil)
+
+---
+
+- Tanggal: 2027-01-02
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: fix
+- ID: SRS-F04, SRS-F16, NEL-16
+- Perubahan: Menyambung `nilaiLama` pada riwayat `ESTIMASI` berikutnya (berdasarkan urutan `waktuPerubahan` dan `rowId` naik pada pelayaran yang sama) saat satu riwayat estimasi ditolak dibuang di `buangDataDitolak`, sehingga pembuangan berurutan dari perubahan yang lebih lama atau tengah tetap mengembalikan `estimasiPulang` ke nilai awal sebelum seluruh perubahan yang ditolak. Menambah tes rantai 2 perubahan (kedua urutan buang) dan 3 perubahan dengan `waktuPerubahan` sama serta baris `STATUS` di antaranya.
+- Uji: Belum

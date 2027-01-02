@@ -743,6 +743,158 @@ void main() {
     },
   );
 
+  test('buangDataDitolak rantai estimasi 20 -> 25 -> 30 kembali ke 20 untuk '
+      'kedua urutan buang', () async {
+    Future<({String id1, String id2})> siapkanRantai(String idPel) async {
+      await db
+          .into(db.pelayaran)
+          .insert(
+            PelayaranCompanion.insert(
+              idLokal: idPel,
+              idKapal: 'k1',
+              status: 'Berlayar',
+              tglRencanaBerangkat: '2026-12-01',
+              waktuBerangkat: Value(DateTime.utc(2026, 12, 1)),
+              estimasiPulang: DateTime.utc(2026, 12, 20),
+            ),
+          );
+      await db.ubahEstimasiPelayaran(
+        idLokalPelayaran: idPel,
+        idLokalRiwayat: '$idPel-r1',
+        estimasiBaru: DateTime.utc(2026, 12, 25),
+        alasan: 'Cuaca buruk',
+        waktuPerubahan: DateTime.utc(2026, 12, 5),
+        sesi: _sesi,
+      );
+      final id1 = await tolakTerakhir();
+      // Baris STATUS di antara dua estimasi tidak boleh tersentuh.
+      await db
+          .into(db.riwayat)
+          .insert(
+            RiwayatCompanion.insert(
+              idLokal: '$idPel-status',
+              idLokalPelayaran: idPel,
+              jenis: JenisRiwayat.status,
+              nilaiLama: const Value('Persiapan'),
+              nilaiBaru: 'Berlayar',
+              waktuPerubahan: DateTime.utc(2026, 12, 6),
+              namaPelaku: 'Sutrisno',
+              peranPelaku: 'NELAYAN',
+              sumber: 'offline',
+            ),
+          );
+      await db.ubahEstimasiPelayaran(
+        idLokalPelayaran: idPel,
+        idLokalRiwayat: '$idPel-r2',
+        estimasiBaru: DateTime.utc(2026, 12, 30),
+        alasan: 'Ombak tinggi',
+        waktuPerubahan: DateTime.utc(2026, 12, 7),
+        sesi: _sesi,
+      );
+      final id2 = await tolakTerakhir();
+      await (db.update(db.pelayaran)..where((t) => t.idLokal.equals(idPel)))
+          .write(const PelayaranCompanion(status: Value('Selesai')));
+      return (id1: id1, id2: id2);
+    }
+
+    Future<DateTime> estimasiPelayaran(String idPel) async => (await (db.select(
+      db.pelayaran,
+    )..where((t) => t.idLokal.equals(idPel))).getSingle()).estimasiPulang;
+
+    // 1. Buang lama dulu (25 Des) lalu baru (30 Des) -> kembali ke 20 Des.
+    final lamaDulu = await siapkanRantai('p-lama');
+    expect(await db.buangDataDitolak(lamaDulu.id1, sesi: _sesi), isTrue);
+    expect(await estimasiPelayaran('p-lama'), DateTime.utc(2026, 12, 30));
+    final statusRow = await (db.select(
+      db.riwayat,
+    )..where((t) => t.idLokal.equals('p-lama-status'))).getSingle();
+    expect(statusRow.nilaiLama, 'Persiapan');
+
+    expect(await db.buangDataDitolak(lamaDulu.id2, sesi: _sesi), isTrue);
+    expect(await estimasiPelayaran('p-lama'), DateTime.utc(2026, 12, 20));
+
+    // 2. Buang baru dulu (30 Des) lalu lama (25 Des) -> kembali ke 20 Des.
+    final baruDulu = await siapkanRantai('p-baru');
+    expect(await db.buangDataDitolak(baruDulu.id2, sesi: _sesi), isTrue);
+    expect(await estimasiPelayaran('p-baru'), DateTime.utc(2026, 12, 25));
+    expect(await db.buangDataDitolak(baruDulu.id1, sesi: _sesi), isTrue);
+    expect(await estimasiPelayaran('p-baru'), DateTime.utc(2026, 12, 20));
+  });
+
+  test(
+    'buangDataDitolak rantai 3 estimasi dengan waktu sama menjaga nilaiLama',
+    () async {
+      Future<List<String>> siapkan3(String idPel) async {
+        await db
+            .into(db.pelayaran)
+            .insert(
+              PelayaranCompanion.insert(
+                idLokal: idPel,
+                idKapal: 'k1',
+                status: 'Berlayar',
+                tglRencanaBerangkat: '2026-12-01',
+                waktuBerangkat: Value(DateTime.utc(2026, 12, 1)),
+                estimasiPulang: DateTime.utc(2026, 12, 20),
+              ),
+            );
+        // r1 dan r2 punya waktuPerubahan sama untuk menguji tie-breaker rowId.
+        await db.ubahEstimasiPelayaran(
+          idLokalPelayaran: idPel,
+          idLokalRiwayat: '$idPel-r1',
+          estimasiBaru: DateTime.utc(2026, 12, 25),
+          alasan: 'Alasan 1',
+          waktuPerubahan: DateTime.utc(2026, 12, 5),
+          sesi: _sesi,
+        );
+        final id1 = await tolakTerakhir();
+        await db.ubahEstimasiPelayaran(
+          idLokalPelayaran: idPel,
+          idLokalRiwayat: '$idPel-r2',
+          estimasiBaru: DateTime.utc(2026, 12, 30),
+          alasan: 'Alasan 2',
+          waktuPerubahan: DateTime.utc(2026, 12, 5),
+          sesi: _sesi,
+        );
+        final id2 = await tolakTerakhir();
+        await db.ubahEstimasiPelayaran(
+          idLokalPelayaran: idPel,
+          idLokalRiwayat: '$idPel-r3',
+          estimasiBaru: DateTime.utc(2026, 12, 31),
+          alasan: 'Alasan 3',
+          waktuPerubahan: DateTime.utc(2026, 12, 6),
+          sesi: _sesi,
+        );
+        final id3 = await tolakTerakhir();
+        await (db.update(db.pelayaran)..where((t) => t.idLokal.equals(idPel)))
+            .write(const PelayaranCompanion(status: Value('Selesai')));
+        return [id1, id2, id3];
+      }
+
+      Future<DateTime> estimasiPelayaran(String idPel) async =>
+          (await (db.select(
+            db.pelayaran,
+          )..where((t) => t.idLokal.equals(idPel))).getSingle()).estimasiPulang;
+
+      // Buang tengah dulu (30 Des), lalu lama (25 Des), lalu baru (31 Des).
+      final [t1, t2, t3] = await siapkan3('p-tengah');
+      expect(await db.buangDataDitolak(t2, sesi: _sesi), isTrue);
+      expect(await estimasiPelayaran('p-tengah'), DateTime.utc(2026, 12, 31));
+      expect(await db.buangDataDitolak(t1, sesi: _sesi), isTrue);
+      expect(await estimasiPelayaran('p-tengah'), DateTime.utc(2026, 12, 31));
+      expect(await db.buangDataDitolak(t3, sesi: _sesi), isTrue);
+      expect(await estimasiPelayaran('p-tengah'), DateTime.utc(2026, 12, 20));
+
+      // Buang urut lama ke baru (25 Des, 30 Des, 31 Des).
+      final [u1, u2, u3] = await siapkan3('p-urut');
+      expect(await db.buangDataDitolak(u1, sesi: _sesi), isTrue);
+      expect(await estimasiPelayaran('p-urut'), DateTime.utc(2026, 12, 31));
+      expect(await db.buangDataDitolak(u2, sesi: _sesi), isTrue);
+      expect(await estimasiPelayaran('p-urut'), DateTime.utc(2026, 12, 31));
+      expect(await db.buangDataDitolak(u3, sesi: _sesi), isTrue);
+      expect(await estimasiPelayaran('p-urut'), DateTime.utc(2026, 12, 20));
+    },
+  );
+
   test(
     'pantauBelumTerkirim mengabaikan diterima dengan INDUK_DITOLAK basi dan '
     'menghitung menunggu serta INDUK_DITOLAK pada id_lokal sama sebagai satu',

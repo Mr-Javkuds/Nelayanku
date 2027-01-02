@@ -766,11 +766,27 @@ class DatabaseLokal extends _$DatabaseLokal {
         await _ubahStokPembelian(buat, -1);
       }
       String? estimasiSebelum;
+      String? idEstimasiBerikutnya;
       if (buat.entitas == EntitasSinkron.estimasi) {
-        final baris = await (select(
-          riwayat,
-        )..where((t) => t.idLokal.equals(buat.idLokal))).getSingleOrNull();
-        estimasiSebelum = baris?.nilaiLama;
+        final daftar =
+            await (select(riwayat)
+                  ..where(
+                    (t) =>
+                        t.idLokalPelayaran.equals(idPelayaran) &
+                        t.jenis.equals(JenisRiwayat.estimasi),
+                  )
+                  ..orderBy([
+                    (t) => OrderingTerm.asc(t.waktuPerubahan),
+                    (t) => OrderingTerm.asc(t.rowId),
+                  ]))
+                .get();
+        final indeks = daftar.indexWhere((r) => r.idLokal == buat.idLokal);
+        if (indeks != -1) {
+          estimasiSebelum = daftar[indeks].nilaiLama;
+          if (indeks + 1 < daftar.length) {
+            idEstimasiBerikutnya = daftar[indeks + 1].idLokal;
+          }
+        }
       }
       final tabel = _tabelData(buat.entitas)!;
       await customUpdate(
@@ -783,6 +799,13 @@ class DatabaseLokal extends _$DatabaseLokal {
         antreanSinkron,
       )..where((t) => t.idLokal.equals(buat.idLokal))).go();
       if (buat.entitas == EntitasSinkron.estimasi) {
+        // Sambung rantai nilaiLama agar pembuangan berurutan dari yang lama
+        // tetap kembali ke estimasi awal saat seluruh riwayat dibuang.
+        if (idEstimasiBerikutnya != null) {
+          await (update(riwayat)
+                ..where((t) => t.idLokal.equals(idEstimasiBerikutnya!)))
+              .write(RiwayatCompanion(nilaiLama: Value(estimasiSebelum)));
+        }
         await _pulihkanEstimasiPelayaran(idPelayaran, estimasiSebelum);
       }
     }
