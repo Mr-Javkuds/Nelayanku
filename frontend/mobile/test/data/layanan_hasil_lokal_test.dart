@@ -424,7 +424,7 @@ void main() {
       await db.terapkanHasilSync([HasilSinkronOperasi.ditolak(buat.idOperasi)]);
       await layanan.ubahTangkapan(id, tangkap(tongkol, 250));
 
-      expect(await db.ambilAntreanDitolak(), isEmpty);
+      expect(await db.ambilAntreanDitolak(sesi: sesi()), isEmpty);
       final siap = (await db.ambilAntreanSiapKirim()).where(
         (o) => o.idLokal == id,
       );

@@ -2,10 +2,21 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nelayanku/app/peran.dart';
 import 'package:nelayanku/data/database_lokal.dart';
 import 'package:nelayanku/data/layanan_perawatan_lokal.dart';
+import 'package:nelayanku/data/sesi.dart';
 import 'package:nelayanku/data/tabel_antrean_sinkron.dart';
 import 'package:nelayanku/fitur/perawatan/perawatan.dart';
+
+final _sesi = Sesi(
+  token: 't',
+  peran: Peran.nelayan,
+  idPengguna: 'u1',
+  namaLengkap: 'Sutrisno',
+  idKapal: 'k1',
+  kedaluwarsa: DateTime.utc(2100),
+);
 
 const PelayaranCatatan pelayaran = (idLokal: 'p1', kode: null, ditutup: false);
 
@@ -171,7 +182,7 @@ void main() {
 
     final siap = await db.ambilAntreanSiapKirim();
     expect(siap.single.operasi, OperasiSinkron.hapus);
-    expect(await db.ambilAntreanDitolak(), isEmpty);
+    expect(await db.ambilAntreanDitolak(sesi: _sesi), isEmpty);
   });
 
   test('antrean gagal ditulis membatalkan perubahan data', () async {

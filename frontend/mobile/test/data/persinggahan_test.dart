@@ -431,6 +431,67 @@ void main() {
     expect((await db.ambilAntreanMenunggu()).single.idOperasi, 'op-jual');
   });
 
+  test('buangDataDitolak menolak persinggahan yang masih dipakai penjualan menunggu', () async {
+    await isiPelayaran(status: 'Berlayar');
+    await catat(id: 's-1');
+    final opSinggah = (await db.ambilAntreanMenunggu()).single.idOperasi;
+    await isiPenjualan(id: 'pj-1', idPersinggahan: 's-1');
+    await db.tambahAntreanSinkron(
+      idOperasi: 'op-jual',
+      entitas: EntitasSinkron.penjualan,
+      operasi: OperasiSinkron.buat,
+      idLokal: 'pj-1',
+      waktuPerubahan: _kini,
+      data: '{"id_lokal_persinggahan":"s-1"}',
+    );
+    await db.terapkanHasilSync([HasilSinkronOperasi.ditolak(opSinggah)]);
+    await (db.update(db.pelayaran)..where((t) => t.idLokal.equals('p-1')))
+        .write(const PelayaranCompanion(status: Value('Selesai')));
+
+    await expectLater(
+      db.buangDataDitolak(opSinggah, sesi: _sesi()),
+      throwsA(
+        isA<GalatCatatan>().having(
+          (e) => e.pesan,
+          'pesan',
+          'Pelabuhan Juwana sudah dipakai dan tidak bisa dihapus.',
+        ),
+      ),
+    );
+    expect(await db.select(db.persinggahan).get(), hasLength(1));
+    expect(await db.select(db.penjualan).get(), hasLength(1));
+    expect((await db.ambilAntreanMenunggu()).single.idOperasi, 'op-jual');
+  });
+
+  test('buangDataDitolak tidak membuang penjualan yang pindah ke persinggahan lain', () async {
+    await isiPelayaran(status: 'Berlayar');
+    await catat(id: 's-1');
+    final opSinggah = (await db.ambilAntreanMenunggu()).single.idOperasi;
+    await catat(id: 's-2', lokasi: 'Pelabuhan Rembang');
+    await isiPenjualan(id: 'pj-1', idPersinggahan: 's-2');
+    await db.tambahAntreanSinkron(
+      idOperasi: 'op-jual',
+      entitas: EntitasSinkron.penjualan,
+      operasi: OperasiSinkron.buat,
+      idLokal: 'pj-1',
+      waktuPerubahan: _kini,
+      data: '{"id_lokal_persinggahan":"s-1"}',
+    );
+    await db.terapkanHasilSync([HasilSinkronOperasi.ditolak(opSinggah)]);
+    await (db.update(db.pelayaran)..where((t) => t.idLokal.equals('p-1')))
+        .write(const PelayaranCompanion(status: Value('Selesai')));
+
+    expect(await db.buangDataDitolak(opSinggah, sesi: _sesi()), isTrue);
+    expect((await db.select(db.persinggahan).get()).map((s) => s.idLokal), [
+      's-2',
+    ]);
+    expect((await db.select(db.penjualan).getSingle()).idLokal, 'pj-1');
+    expect(
+      (await db.ambilAntreanMenunggu()).map((o) => o.idOperasi),
+      contains('op-jual'),
+    );
+  });
+
   test(
     'batalkanHapus penjualan ditolak bila persinggahan sudah dihapus',
     () async {
