@@ -44,4 +44,4 @@
 - Jenis: chore
 - ID: SRS-F01, NEL-18, PGL-11
 - Perubahan: Gabung `origin/develop` (`a82f8e7`, PR #75) ke `feat/NEL-18-akun-saya` dan selesaikan bentrok di `frontend/mobile/lib/app/rute.dart` dan `frontend/mobile/lib/fitur/nelayan/halaman_nelayan.dart` agar menu dan rute `Akun saya` maupun `Tentang` sama-sama terpasang.
-- Uji: Belum
+- Uji: Lulus (Zamil, Zadine 1) — penyelesaian bentrok PR #75 bersih tanpa temuan baru; format, analyze, tes (domain 30, api_client 52, mobile 724), dan build APK debug lulus.
