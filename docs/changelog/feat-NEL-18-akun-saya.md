@@ -54,4 +54,4 @@
 - Jenis: fix
 - ID: SRS-F01, NEL-18, PGL-11
 - Perubahan: Tindak lanjut poin 2-4 review Alin dan penyesuaian teks `Hubungi Admin`: tambah aksi `Coba lagi` di banner offline untuk `ref.invalidate(statusKoneksiProvider)`; tambah parameter opsional `idPengguna` dan `token` di `SesiNotifier.keluar` lalu teruskan `idAwal`/`tokenAwal` di `perbaruiNama` dan `keluar` pada `HalamanAkunSaya` agar lintas akun saat `!mounted` dibatalkan; tambah teks `Lupa kata sandi? Hubungi Admin.`; sesuaikan tanda tangan override `keluar` di 2 tes lain (`halaman_status_sinkronisasi_test.dart`, `halaman_tentang_test.dart`); tambah tes konfirmasi berbeda, batas 7/8 karakter, `Coba lagi`, dan lintas akun `!mounted`.
-- Uji: Belum
+- Uji: Lulus (Zamil, Zadine 1) — poin 2-4 dan teks lupa sandi sesuai (3 catatan minor non-blocking dicatat di laporan); format, analyze, tes (domain 30, api_client 52, mobile 728), dan build APK debug lulus.
