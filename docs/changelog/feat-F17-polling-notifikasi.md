@@ -4,4 +4,4 @@
 - Jenis: feat
 - ID: F17, API-9
 - Perubahan: Menambah klien API-9 (`GET /api/v1/notifikasi`) beserta model `Notifikasi` di `api_client`, klien dummy untuk mode dev, dan pengatur polling notifikasi keterlambatan tiap 1 menit khusus Pengelola (belum dipasang di `rute.dart`)
-- Uji: Belum
+- Uji: Lulus (Zamil: api_client 54/54, mobile 701/701, APK dev debug OK); Zadine 1 selesai tanpa temuan Kritis/Tinggi (3 Sedang, 5 Rendah tercatat di laporan)
