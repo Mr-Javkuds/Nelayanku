@@ -1,0 +1,228 @@
+import 'package:api_client/api_client.dart' as api;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:nelayanku/app/koneksi_provider.dart';
+import 'package:nelayanku/app/peran.dart';
+import 'package:nelayanku/app/sesi_provider.dart';
+import 'package:nelayanku/data/sesi.dart';
+import 'package:nelayanku/fitur/akun/halaman_akun_saya.dart';
+import 'package:ui_kit/ui_kit.dart';
+
+class _SesiTetap extends SesiNotifier {
+  _SesiTetap(this._awal);
+  final Sesi _awal;
+
+  @override
+  Sesi? build() => _awal;
+}
+
+class _KlienAkunTiruan extends api.KlienLogin {
+  _KlienAkunTiruan({this.galatSandi})
+    : super(
+        alamatServer: 'https://contoh.test',
+        platform: api.PlatformLogin.android,
+      );
+
+  final api.GalatServer? galatSandi;
+  int panggilUbah = 0;
+  int panggilSandi = 0;
+  String? namaDikirim;
+  String? tokenDikirim;
+
+  @override
+  Future<api.AkunSaya> ubahAkunSaya({
+    required String namaLengkap,
+    String? token,
+  }) async {
+    panggilUbah++;
+    namaDikirim = namaLengkap;
+    tokenDikirim = token;
+    return api.AkunSaya(
+      idPengguna: 'pgl-1',
+      namaPengguna: 'budi',
+      namaLengkap: namaLengkap,
+      peran: api.Peran.pengelola,
+      kapal: null,
+    );
+  }
+
+  @override
+  Future<void> gantiSandi({
+    required String sandiLama,
+    required String sandiBaru,
+    String? token,
+  }) async {
+    panggilSandi++;
+    tokenDikirim = token;
+    if (galatSandi != null) throw galatSandi!;
+  }
+
+  @override
+  Future<void> logout({String? token}) async {}
+}
+
+Sesi _sesiNelayan() => Sesi(
+  token: 'tkn-nly',
+  peran: Peran.nelayan,
+  idPengguna: 'nly-1',
+  namaPengguna: 'sutrisno',
+  namaLengkap: 'Sutrisno',
+  idKapal: 'kpl-1',
+  namaKapal: 'KM Jaya',
+  kedaluwarsa: DateTime.utc(2028),
+);
+
+Sesi _sesiPengelola() => Sesi(
+  token: 'tkn-pgl',
+  peran: Peran.pengelola,
+  idPengguna: 'pgl-1',
+  namaPengguna: 'budi',
+  namaLengkap: 'Budi Hartono',
+  kedaluwarsa: DateTime.utc(2028),
+);
+
+Future<ProviderContainer> _pasang(
+  WidgetTester tester, {
+  required Sesi sesi,
+  required _KlienAkunTiruan klien,
+  bool terhubung = true,
+}) async {
+  FlutterSecureStorage.setMockInitialValues({});
+  final wadah = ProviderContainer(
+    overrides: [
+      sesiProvider.overrideWith(() => _SesiTetap(sesi)),
+      klienLoginProvider.overrideWithValue(klien),
+      cekKoneksiProvider.overrideWithValue(() async => terhubung),
+    ],
+  );
+  addTearDown(wadah.dispose);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: wadah,
+      child: MaterialApp(
+        theme: temaTerang(),
+        home: HalamanAkunSaya(onKembali: () {}),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return wadah;
+}
+
+Future<void> _isiSandiDanKirim(
+  WidgetTester tester,
+  String lama,
+  String baru,
+  String konfirmasi,
+) async {
+  final fields = find.byType(TextField);
+  await tester.enterText(fields.at(0), lama);
+  await tester.enterText(fields.at(1), baru);
+  await tester.enterText(fields.at(2), konfirmasi);
+  final tombol = find.text('Ganti sandi');
+  await tester.ensureVisible(tombol);
+  await tester.tap(tombol);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('nelayan tampil offline dari sesi tanpa tombol ubah nama', (
+    tester,
+  ) async {
+    final klien = _KlienAkunTiruan();
+    await _pasang(tester, sesi: _sesiNelayan(), klien: klien, terhubung: false);
+
+    expect(find.text('sutrisno'), findsOneWidget);
+    expect(find.text('Sutrisno'), findsOneWidget);
+    expect(find.text('KM Jaya'), findsOneWidget);
+    expect(find.textContaining('Tidak ada koneksi'), findsOneWidget);
+    expect(find.text('Ubah nama'), findsNothing);
+    expect(klien.panggilUbah, 0);
+  });
+
+  testWidgets('pengelola bisa ubah nama lengkap saat online', (tester) async {
+    final klien = _KlienAkunTiruan();
+    await _pasang(tester, sesi: _sesiPengelola(), klien: klien);
+
+    await tester.tap(find.text('Ubah nama'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Budi Baru');
+    await tester.tap(find.text('Simpan nama'));
+    await tester.pumpAndSettle();
+
+    expect(klien.panggilUbah, 1);
+    expect(klien.namaDikirim, 'Budi Baru');
+    expect(klien.tokenDikirim, 'tkn-pgl');
+    expect(find.text('Budi Baru'), findsOneWidget);
+  });
+
+  testWidgets('ganti sandi sukses memanggil keluar dan mengosongkan sesi', (
+    tester,
+  ) async {
+    final klien = _KlienAkunTiruan();
+    final wadah = await _pasang(tester, sesi: _sesiNelayan(), klien: klien);
+
+    await _isiSandiDanKirim(tester, 'Lama1234', 'Baru12345', 'Baru12345');
+
+    expect(klien.panggilSandi, 1);
+    expect(klien.tokenDikirim, 'tkn-nly');
+    expect(wadah.read(sesiProvider), isNull);
+  });
+
+  testWidgets('sandi lama salah tampil dari jawaban klien', (tester) async {
+    final klien = _KlienAkunTiruan(
+      galatSandi: api.GalatServer(
+        status: 422,
+        kode: 'SANDI_LAMA_SALAH',
+        pesan: 'Kata sandi lama salah.',
+        kolom: const {'sandi_lama': 'Kata sandi lama salah.'},
+      ),
+    );
+    final wadah = await _pasang(tester, sesi: _sesiNelayan(), klien: klien);
+
+    await _isiSandiDanKirim(tester, 'Salah', 'Baru12345', 'Baru12345');
+
+    expect(find.text('Kata sandi lama salah.'), findsOneWidget);
+    expect(wadah.read(sesiProvider), isNotNull);
+  });
+
+  testWidgets('sandi pendek tampil dari jawaban klien', (tester) async {
+    final klien = _KlienAkunTiruan(
+      galatSandi: api.GalatServer(
+        status: 422,
+        kode: 'ISIAN_TIDAK_SAH',
+        pesan: 'Periksa kembali isian Anda.',
+        kolom: const {'sandi_baru': 'Kata sandi minimal 8 karakter.'},
+      ),
+    );
+    final wadah = await _pasang(tester, sesi: _sesiNelayan(), klien: klien);
+
+    await _isiSandiDanKirim(tester, 'Lama1234', '1234', '1234');
+
+    expect(find.text('Kata sandi minimal 8 karakter.'), findsOneWidget);
+    expect(wadah.read(sesiProvider), isNotNull);
+  });
+
+  testWidgets('offline saat ganti sandi tampil pesan tanpa memanggil klien', (
+    tester,
+  ) async {
+    final klien = _KlienAkunTiruan();
+    final wadah = await _pasang(
+      tester,
+      sesi: _sesiNelayan(),
+      klien: klien,
+      terhubung: false,
+    );
+
+    await _isiSandiDanKirim(tester, 'Lama1234', 'Baru12345', 'Baru12345');
+
+    expect(
+      find.text('Perlu koneksi untuk mengganti kata sandi.'),
+      findsOneWidget,
+    );
+    expect(klien.panggilSandi, 0);
+    expect(wadah.read(sesiProvider), isNotNull);
+  });
+}
