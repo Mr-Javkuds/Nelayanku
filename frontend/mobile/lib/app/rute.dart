@@ -1,16 +1,22 @@
 import 'dart:convert';
 
+import 'package:domain/domain.dart' show StatusPelayaran;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ui_kit/ui_kit.dart';
 
-import '../data/database_lokal.dart' show ItemAntreanSinkron;
+import '../data/database_lokal.dart' show GalatDatabase, ItemAntreanSinkron;
+import '../data/database_provider.dart';
 import '../data/tabel_antrean_sinkron.dart';
 import '../fitur/akun/halaman_masuk.dart';
 import '../fitur/beranda_pengelola/halaman_beranda_pengelola.dart';
 import '../fitur/biaya/halaman_biaya.dart';
 import '../fitur/biaya/halaman_form_biaya.dart';
+import '../fitur/catatan/kerangka_catatan.dart';
 import '../fitur/checklist/halaman_checklist.dart';
+import '../fitur/estimasi/estimasi.dart' show dataEstimasiLokalProvider;
+import '../fitur/estimasi/halaman_perbarui_estimasi.dart';
 import '../fitur/hasil/halaman_hasil.dart';
 import '../fitur/hasil/lembar_jenis_ikan.dart';
 import '../fitur/kapal/halaman_kapal.dart';
@@ -33,6 +39,7 @@ import '../fitur/profil_kapal/halaman_profil_kapal.dart';
 import '../fitur/sinkronisasi/halaman_status_sinkronisasi.dart';
 import 'lencana_antrean.dart';
 import 'peran.dart';
+import 'sesi_provider.dart';
 
 const String ruteMasuk = '/masuk';
 const String _ruteHasil = '/nelayan/tangkapan';
@@ -243,7 +250,14 @@ String? ruteUbah(ItemAntreanSinkron item) {
         queryParameters: {'ubah': item.idLokal},
       ).toString(),
     },
-    EntitasSinkron.pelayaran || EntitasSinkron.estimasi => null,
+    EntitasSinkron.estimasi => switch (_idPelayaranDariData(item.data)) {
+      null => null,
+      final id => Uri(
+        path: '/nelayan/pelayaran/$id/estimasi',
+        queryParameters: {'perbaiki': item.idOperasi},
+      ).toString(),
+    },
+    EntitasSinkron.pelayaran => null,
   };
 }
 
@@ -297,6 +311,7 @@ RouteBase _rutePelayaran() {
             onBukaPersinggahan: () =>
                 context.push('$pelayaran/$id/persinggahan'),
             onBukaHasil: () => context.push(_ruteHasil),
+            onPerbaruiEstimasi: () => context.push('$pelayaran/$id/estimasi'),
             onTutup: () => context.push('$pelayaran/$id/tutup'),
           );
         },
@@ -318,6 +333,19 @@ RouteBase _rutePelayaran() {
               return LayarPersinggahan(
                 idLokalPelayaran: id,
                 idDiubah: state.uri.queryParameters['ubah'],
+                onKembali: () => _kembali(context, '$pelayaran/$id'),
+                onPerbaruiEstimasi: () =>
+                    context.push('$pelayaran/$id/estimasi'),
+              );
+            },
+          ),
+          GoRoute(
+            path: 'estimasi',
+            builder: (context, state) {
+              final id = state.pathParameters['id']!;
+              return _LayarEstimasi(
+                idLokal: id,
+                idOperasiDitolak: state.uri.queryParameters['perbaiki'],
                 onKembali: () => _kembali(context, '$pelayaran/$id'),
               );
             },
@@ -464,5 +492,83 @@ class HalamanTidakDitemukan extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Scaffold(body: Center(child: Text('Halaman tidak ditemukan')));
+  }
+}
+
+/// Penghubung layar Perbarui estimasi pulang ke `DatabaseLokal` (NEL-06).
+class _LayarEstimasi extends ConsumerWidget {
+  const _LayarEstimasi({
+    required this.idLokal,
+    required this.onKembali,
+    this.idOperasiDitolak,
+  });
+
+  final String idLokal;
+  final VoidCallback onKembali;
+  final String? idOperasiDitolak;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hasil = ref.watch(dataEstimasiLokalProvider(idLokal));
+    final data = switch (hasil) {
+      AsyncData(:final value) => value,
+      _ => null,
+    };
+    if (data == null) {
+      return Scaffold(
+        appBar: BarAtas(judul: 'Perbarui estimasi', onKembali: onKembali),
+        body: Padding(
+          padding: const EdgeInsets.all(Jarak.tepiLayar),
+          child: KeadaanBelumDimuat(
+            hasil,
+            onCobaLagi: () =>
+                ref.invalidate(dataEstimasiLokalProvider(idLokal)),
+          ),
+        ),
+      );
+    }
+    final pelayaran = data.pelayaran;
+    if (pelayaran.status != StatusPelayaran.berlayar.teks) {
+      final ditutup =
+          pelayaran.status == StatusPelayaran.selesai.teks ||
+          pelayaran.status == StatusPelayaran.dibatalkan.teks;
+      return Scaffold(
+        appBar: BarAtas(judul: 'Perbarui estimasi', onKembali: onKembali),
+        body: Padding(
+          padding: const EdgeInsets.all(Jarak.tepiLayar),
+          child: BannerPesan(
+            ditutup
+                ? 'Pelayaran sudah Selesai/Dibatalkan dan hanya dapat dibaca.'
+                : 'Estimasi hanya dapat diubah saat pelayaran Berlayar.',
+          ),
+        ),
+      );
+    }
+    return HalamanPerbaruiEstimasi(
+      idPelayaran: idLokal,
+      estimasiSaatIni: pelayaran.estimasiPulang,
+      rencanaBerangkat: DateTime.parse(pelayaran.tglRencanaBerangkat),
+      riwayat: data.riwayat,
+      onKembali: onKembali,
+      onSimpan: (estimasiBaru, alasan) async {
+        final sesi = ref.read(sesiProvider);
+        if (sesi == null) return 'Sesi berakhir. Masuk lagi.';
+        try {
+          final tolak = await ref
+              .read(databaseLokalProvider)
+              .ubahEstimasiPelayaran(
+                idLokalPelayaran: idLokal,
+                estimasiBaru: estimasiBaru,
+                alasan: alasan,
+                waktuPerubahan: DateTime.now().toUtc(),
+                sesi: sesi,
+                idOperasiDitolak: idOperasiDitolak,
+              );
+          return tolak?.pesan;
+        } on GalatDatabase catch (g) {
+          return '$g';
+        }
+      },
+    );
   }
 }

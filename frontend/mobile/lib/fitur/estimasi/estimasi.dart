@@ -1,9 +1,49 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/sesi_provider.dart';
+import '../../data/database_lokal.dart';
+import '../../data/database_provider.dart';
+import '../../data/tabel_pelayaran.dart';
 import '../pantauan/pantauan.dart';
 import 'layanan_estimasi_tiruan.dart';
 
 export '../../app/koneksi_provider.dart' show adaKoneksiProvider;
+
+/// Pelayaran kapal di sesi beserta riwayat `ESTIMASI` dari database lokal
+/// (NEL-06, SRS-F04). `null` bila tidak ada atau milik kapal lain.
+final dataEstimasiLokalProvider = StreamProvider.autoDispose
+    .family<
+      ({DataPelayaran pelayaran, List<PerubahanEstimasi> riwayat})?,
+      String
+    >((ref, idPelayaran) {
+      final idKapal = ref.watch(sesiProvider.select((s) => s?.idKapal)) ?? '';
+      return ref
+          .watch(databaseLokalProvider)
+          .pantauPelayaran(idLokal: idPelayaran, idKapal: idKapal)
+          .map(
+            (hasil) => hasil == null
+                ? null
+                : (
+                    pelayaran: hasil.pelayaran,
+                    riwayat: [
+                      for (final r in hasil.riwayat)
+                        if (r.jenis == JenisRiwayat.estimasi)
+                          (
+                            lama: r.nilaiLama == null
+                                ? null
+                                : DateTime.parse(r.nilaiLama!).toUtc(),
+                            baru: DateTime.parse(r.nilaiBaru).toUtc(),
+                            alasan: r.alasan,
+                            waktu: r.waktuPerubahan.toUtc(),
+                            pelaku: r.namaPelaku,
+                            peranPelaku: r.peranPelaku == 'PENGELOLA'
+                                ? Peran.pengelola
+                                : Peran.nelayan,
+                          ),
+                    ],
+                  ),
+          );
+    }, retry: (_, _) => null);
 
 /// Mengikuti skema `PerbaruiEstimasi` di `contracts/openapi.yaml`. Waktu dalam
 /// UTC.

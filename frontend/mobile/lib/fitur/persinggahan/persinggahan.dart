@@ -94,11 +94,15 @@ class LayarPersinggahan extends ConsumerWidget {
     super.key,
     required this.idLokalPelayaran,
     required this.onKembali,
+    this.onPerbaruiEstimasi,
     this.idDiubah,
   });
 
   final String idLokalPelayaran;
   final VoidCallback onKembali;
+
+  /// Bila diisi, ditawarkan setelah persinggahan berhasil tersimpan (NEL-06).
+  final VoidCallback? onPerbaruiEstimasi;
 
   /// Bila diisi (dari NEL-16), langsung membuka form ubah persinggahan itu.
   final String? idDiubah;
@@ -159,7 +163,22 @@ class LayarPersinggahan extends ConsumerWidget {
                 waktuPerubahan: sekarang,
                 sesi: sesi,
               );
-        if (tolak == null) ref.invalidate(isiHasilProvider);
+        if (tolak == null) {
+          ref.invalidate(isiHasilProvider);
+          final tawarkan = onPerbaruiEstimasi;
+          if (tawarkan != null && context.mounted) {
+            WidgetsBinding.instance.addPostFrameCallback((_) async {
+              if (!context.mounted) return;
+              final ya = await tanyaKonfirmasi(
+                context,
+                judul: 'Perbarui estimasi pulang?',
+                isi: 'Persinggahan tersimpan. Perbarui estimasi pulang sekarang?',
+                labelSetuju: 'Perbarui',
+              );
+              if (ya && context.mounted) tawarkan();
+            });
+          }
+        }
         return tolak?.pesan;
       } on GalatDatabase catch (g) {
         return '$g';
