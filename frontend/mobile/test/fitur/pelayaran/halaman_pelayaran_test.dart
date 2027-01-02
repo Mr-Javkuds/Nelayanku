@@ -6,12 +6,19 @@ import 'package:nelayanku/data/database_lokal.dart';
 import 'package:nelayanku/data/database_provider.dart';
 import 'package:nelayanku/fitur/pelayaran/halaman_buka_pelayaran.dart';
 import 'package:nelayanku/fitur/pelayaran/halaman_pelayaran.dart';
+import 'package:nelayanku/fitur/pelayaran/kartu_ringkas_pelayaran.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import 'bantuan_pelayaran.dart';
 
-final _tombolBuka = find.byType(FloatingActionButton);
-final _tombolSimpan = find.widgetWithText(Tombol, 'Buka pelayaran');
+final _tombolBuka = find.descendant(
+  of: find.byType(HalamanPelayaran),
+  matching: find.widgetWithText(Tombol, 'Buka pelayaran'),
+);
+final _tombolSimpan = find.descendant(
+  of: find.byType(HalamanBukaPelayaran),
+  matching: find.widgetWithText(Tombol, 'Buka pelayaran'),
+);
 
 void main() {
   late DatabaseLokal db;
@@ -106,6 +113,12 @@ void main() {
       expect(find.text(status), findsOneWidget);
     }
     expect(find.text('hanya-baca'), findsNWidgets(2));
+    expect(find.text('Riwayat'), findsOneWidget);
+    expect(
+      find.text('Satu kapal hanya boleh punya satu pelayaran aktif.'),
+      findsOneWidget,
+    );
+    expect(find.byType(BilahProgresPelayaran), findsNothing);
     expect(find.text('Pelayaran baru (belum sinkron)'), findsNWidgets(3));
     expect(find.text('Rencana berangkat: 5 Jan 2026'), findsNWidgets(3));
     expect(find.text('Estimasi pulang: 30 Jun 2026, 12.00'), findsNWidgets(3));
@@ -127,6 +140,7 @@ void main() {
     );
     expect(find.text('Berlayar'), findsOneWidget);
     expect(find.text('hanya-baca'), findsNothing);
+    expect(find.byType(BilahProgresPelayaran), findsOneWidget);
     expect(_tombolBuka, findsNothing);
     await tutupLayar(tester, wadah);
   });

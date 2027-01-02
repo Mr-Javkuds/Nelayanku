@@ -138,6 +138,11 @@ void main() {
       'Tutup pelayaran',
       'Buka checklist',
     ]);
+    // Tombol Perbarui estimasi dan Tutup pelayaran sejajar 2 kolom.
+    expect(
+      tester.getCenter(find.text('Perbarui estimasi')).dy,
+      tester.getCenter(find.text('Tutup pelayaran')).dy,
+    );
     await tester.tap(find.text('Perbarui estimasi'));
     await tester.tap(find.text('Tutup pelayaran'));
     expect(ditekan, ['Perbarui estimasi', 'Tutup pelayaran']);
