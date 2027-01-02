@@ -7,6 +7,7 @@ import 'package:nelayanku/data/layanan_perbekalan_lokal.dart';
 import 'package:nelayanku/data/sesi.dart';
 import 'package:nelayanku/data/stok_ikan_lokal.dart';
 import 'package:nelayanku/data/tabel_antrean_sinkron.dart';
+import 'package:nelayanku/data/tabel_pelayaran.dart' show JenisRiwayat;
 import 'package:nelayanku/fitur/catatan/catatan.dart';
 
 final _sesi = Sesi(
@@ -657,32 +658,134 @@ void main() {
           );
       await db.ubahEstimasiPelayaran(
         idLokalPelayaran: 'p1',
+        idLokalRiwayat: 'riw-0',
+        estimasiBaru: DateTime.utc(2026, 12, 22),
+        alasan: 'Perkiraan awal',
+        waktuPerubahan: DateTime.utc(2026, 12, 5),
+        sesi: _sesi,
+      );
+      final id0 = await tolakTerakhir();
+      await db.ubahEstimasiPelayaran(
+        idLokalPelayaran: 'p1',
         idLokalRiwayat: 'riw-1',
         estimasiBaru: DateTime.utc(2026, 12, 25),
         alasan: 'Cuaca buruk',
-        waktuPerubahan: DateTime.utc(2026, 12, 5),
+        waktuPerubahan: DateTime.utc(2026, 12, 6),
+        sesi: _sesi,
+      );
+      await terimaSemua();
+      // Dua estimasi dengan waktuPerubahan sama menguji tie-breaker rowId.
+      await db.ubahEstimasiPelayaran(
+        idLokalPelayaran: 'p1',
+        idLokalRiwayat: 'riw-2',
+        estimasiBaru: DateTime.utc(2026, 12, 28),
+        alasan: 'Ombak sedang',
+        waktuPerubahan: DateTime.utc(2026, 12, 7),
         sesi: _sesi,
       );
       await terimaSemua();
       await db.ubahEstimasiPelayaran(
         idLokalPelayaran: 'p1',
-        idLokalRiwayat: 'riw-2',
+        idLokalRiwayat: 'riw-3',
         estimasiBaru: DateTime.utc(2026, 12, 30),
         alasan: 'Ombak tinggi',
-        waktuPerubahan: DateTime.utc(2026, 12, 6),
+        waktuPerubahan: DateTime.utc(2026, 12, 7),
         sesi: _sesi,
       );
-      final id2 = await tolakTerakhir();
+      await terimaSemua();
+      await db.ubahEstimasiPelayaran(
+        idLokalPelayaran: 'p1',
+        idLokalRiwayat: 'riw-4',
+        estimasiBaru: DateTime.utc(2026, 12, 31),
+        alasan: 'Badai',
+        waktuPerubahan: DateTime.utc(2026, 12, 8),
+        sesi: _sesi,
+      );
+      final id4 = await tolakTerakhir();
+      // Baris STATUS lebih baru tidak boleh dianggap riwayat ESTIMASI.
+      await db
+          .into(db.riwayat)
+          .insert(
+            RiwayatCompanion.insert(
+              idLokal: 'riw-status',
+              idLokalPelayaran: 'p1',
+              jenis: JenisRiwayat.status,
+              nilaiLama: const Value('Berlayar'),
+              nilaiBaru: 'Selesai',
+              waktuPerubahan: DateTime.utc(2026, 12, 10),
+              namaPelaku: 'Sutrisno',
+              peranPelaku: 'NELAYAN',
+              sumber: 'offline',
+            ),
+          );
       await tutupPelayaran();
 
-      expect(await db.buangDataDitolak(id2, sesi: _sesi), isTrue);
+      // Buang estimasi terbaru: kembali ke riw-3 (30 Des), bukan riw-2 (28 Des)
+      // atau tetap 31 Des karena baris STATUS lebih baru.
+      expect(await db.buangDataDitolak(id4, sesi: _sesi), isTrue);
       expect(
         (await db.select(db.pelayaran).getSingle()).estimasiPulang,
-        DateTime.utc(2026, 12, 25),
+        DateTime.utc(2026, 12, 30),
+      );
+
+      // Buang estimasi lebih lama (nilaiLama 20 Des): tetap di riw-3 (30 Des).
+      expect(await db.buangDataDitolak(id0, sesi: _sesi), isTrue);
+      expect(
+        (await db.select(db.pelayaran).getSingle()).estimasiPulang,
+        DateTime.utc(2026, 12, 30),
       );
       expect((await db.select(db.riwayat).get()).map((r) => r.idLokal), [
         'riw-1',
+        'riw-2',
+        'riw-3',
+        'riw-status',
       ]);
+    },
+  );
+
+  test(
+    'pantauBelumTerkirim mengabaikan diterima dengan INDUK_DITOLAK basi dan '
+    'menghitung menunggu serta INDUK_DITOLAK pada id_lokal sama sebagai satu',
+    () async {
+      await db
+          .into(db.antreanSinkron)
+          .insert(
+            AntreanSinkronCompanion.insert(
+              idOperasi: 'op-basi',
+              entitas: EntitasSinkron.biaya,
+              operasi: OperasiSinkron.buat,
+              idLokal: 'b-basi',
+              waktuPerubahan: DateTime.utc(2026, 12, 20),
+              status: const Value(StatusSinkron.diterima),
+              kodePenolakan: const Value('INDUK_DITOLAK'),
+            ),
+          );
+      expect(await db.pantauBelumTerkirim().first, isEmpty);
+
+      await db.tambahAntreanSinkron(
+        idOperasi: 'op-induk-ditolak',
+        entitas: EntitasSinkron.tangkapan,
+        operasi: OperasiSinkron.buat,
+        idLokal: 't-sama',
+        waktuPerubahan: DateTime.utc(2026, 12, 21),
+      );
+      await db.terapkanHasilSync(const [
+        HasilSinkronOperasi.ditolak(
+          'op-induk-ditolak',
+          kodePenolakan: 'INDUK_DITOLAK',
+        ),
+      ]);
+      await db.tambahAntreanSinkron(
+        idOperasi: 'op-ubah-menunggu',
+        entitas: EntitasSinkron.tangkapan,
+        operasi: OperasiSinkron.ubah,
+        idLokal: 't-sama',
+        waktuPerubahan: DateTime.utc(2026, 12, 22),
+      );
+
+      expect(await db.pantauBelumTerkirim().first, {
+        EntitasSinkron.tangkapan: 1,
+      });
     },
   );
 

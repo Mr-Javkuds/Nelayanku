@@ -486,6 +486,10 @@ void main() {
       's-2',
     ]);
     expect((await db.select(db.penjualan).getSingle()).idLokal, 'pj-1');
+    expect(
+      (await db.ambilAntreanMenunggu()).map((o) => o.idOperasi),
+      contains('op-jual'),
+    );
   });
 
   test(
