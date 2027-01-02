@@ -25,3 +25,13 @@
 - ID: SRS-F04, SRS-F16, NEL-16
 - Perubahan: Menyambung `nilaiLama` pada riwayat `ESTIMASI` berikutnya (berdasarkan urutan `waktuPerubahan` dan `rowId` naik pada pelayaran yang sama) saat satu riwayat estimasi ditolak dibuang di `buangDataDitolak`, sehingga pembuangan berurutan dari perubahan yang lebih lama atau tengah tetap mengembalikan `estimasiPulang` ke nilai awal sebelum seluruh perubahan yang ditolak. Menambah tes rantai 2 perubahan (kedua urutan buang) dan 3 perubahan dengan `waktuPerubahan` sama serta baris `STATUS` di antaranya.
 - Uji: Sebagian (Zamil) — format, analyze, flutter test 703/703, build APK debug dev lulus; tinjauan kode menemukan 1 Tinggi & 1 Sedang (SRS-F04), belum siap push
+
+---
+
+- Tanggal: 2027-01-02
+- Anggota: Yusuf
+- Agent: Gana
+- Jenis: fix
+- ID: SRS-F04, SRS-F16, NEL-16
+- Perubahan: Membatasi penyambungan `nilaiLama` di `buangDataDitolak` hanya bila `estimasiSebelum != null` dan riwayat `ESTIMASI` berikutnya masih murni lokal (`idRiwayat == null` serta seluruh baris antrean sinkronnya belum berstatus `diterima`), sehingga riwayat yang sudah diterima server dan `nilaiLama` valid tidak pernah tertimpa (SRS-F04). Memperbarui tes di `batalkan_hapus_test.dart` untuk memeriksa `nilaiLama` baris `ESTIMASI` tersisa, isolasi pelayaran kedua (`p-lain`), perlindungan baris diterima/server, serta penjagaan `nilaiLama` `null`.
+- Uji: Belum

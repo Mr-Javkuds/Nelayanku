@@ -766,7 +766,7 @@ class DatabaseLokal extends _$DatabaseLokal {
         await _ubahStokPembelian(buat, -1);
       }
       String? estimasiSebelum;
-      String? idEstimasiBerikutnya;
+      DataRiwayat? estimasiBerikutnya;
       if (buat.entitas == EntitasSinkron.estimasi) {
         final daftar =
             await (select(riwayat)
@@ -784,7 +784,7 @@ class DatabaseLokal extends _$DatabaseLokal {
         if (indeks != -1) {
           estimasiSebelum = daftar[indeks].nilaiLama;
           if (indeks + 1 < daftar.length) {
-            idEstimasiBerikutnya = daftar[indeks + 1].idLokal;
+            estimasiBerikutnya = daftar[indeks + 1];
           }
         }
       }
@@ -799,11 +799,13 @@ class DatabaseLokal extends _$DatabaseLokal {
         antreanSinkron,
       )..where((t) => t.idLokal.equals(buat.idLokal))).go();
       if (buat.entitas == EntitasSinkron.estimasi) {
-        // Sambung rantai nilaiLama agar pembuangan berurutan dari yang lama
-        // tetap kembali ke estimasi awal saat seluruh riwayat dibuang.
-        if (idEstimasiBerikutnya != null) {
+        // Sambung rantai nilaiLama hanya ke riwayat lokal yang belum diterima
+        // server dan bila nilaiLama yang dibuang tersedia (SRS-F04).
+        if (estimasiBerikutnya != null &&
+            estimasiSebelum != null &&
+            await _estimasiBelumDiterima(estimasiBerikutnya)) {
           await (update(riwayat)
-                ..where((t) => t.idLokal.equals(idEstimasiBerikutnya!)))
+                ..where((t) => t.idLokal.equals(estimasiBerikutnya!.idLokal)))
               .write(RiwayatCompanion(nilaiLama: Value(estimasiSebelum)));
         }
         await _pulihkanEstimasiPelayaran(idPelayaran, estimasiSebelum);
@@ -814,6 +816,23 @@ class DatabaseLokal extends _$DatabaseLokal {
     }
     return true;
   });
+
+  /// Benar hanya bila riwayat `ESTIMASI` [baris] masih murni lokal: belum
+  /// punya `idRiwayat` server dan seluruh operasinya di antrean belum berstatus
+  /// `diterima`. Riwayat yang sudah diterima server tidak boleh diubah
+  /// (SRS-F04).
+  Future<bool> _estimasiBelumDiterima(DataRiwayat baris) async {
+    if (baris.idRiwayat != null) return false;
+    final antrean =
+        await (select(antreanSinkron)..where(
+              (t) =>
+                  t.entitas.equalsValue(EntitasSinkron.estimasi) &
+                  t.idLokal.equals(baris.idLokal),
+            ))
+            .get();
+    if (antrean.isEmpty) return false;
+    return antrean.every((o) => o.status != StatusSinkron.diterima);
+  }
 
   /// Mengembalikan `estimasi_pulang` lokal setelah riwayat estimasi ditolak
   /// dibuang: memakai riwayat `ESTIMASI` terbaru yang tersisa, atau

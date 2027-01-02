@@ -728,18 +728,24 @@ void main() {
         DateTime.utc(2026, 12, 30),
       );
 
-      // Buang estimasi lebih lama (nilaiLama 20 Des): tetap di riw-3 (30 Des).
+      // Buang estimasi lebih lama (nilaiLama 20 Des): tetap di riw-3 (30 Des),
+      // dan nilaiLama riw-1 yang sudah diterima server tidak tertimpa.
       expect(await db.buangDataDitolak(id0, sesi: _sesi), isTrue);
       expect(
         (await db.select(db.pelayaran).getSingle()).estimasiPulang,
         DateTime.utc(2026, 12, 30),
       );
-      expect((await db.select(db.riwayat).get()).map((r) => r.idLokal), [
+      final sisaRiwayat = await db.select(db.riwayat).get();
+      expect(sisaRiwayat.map((r) => r.idLokal), [
         'riw-1',
         'riw-2',
         'riw-3',
         'riw-status',
       ]);
+      expect(
+        sisaRiwayat.firstWhere((r) => r.idLokal == 'riw-1').nilaiLama,
+        '2026-12-22T00:00:00.000Z',
+      );
     },
   );
 
@@ -801,22 +807,54 @@ void main() {
       db.pelayaran,
     )..where((t) => t.idLokal.equals(idPel))).getSingle()).estimasiPulang;
 
+    Future<String?> nilaiLamaRiwayat(String idRiwayat) async =>
+        (await (db.select(
+          db.riwayat,
+        )..where((t) => t.idLokal.equals(idRiwayat))).getSingle()).nilaiLama;
+
+    // Pelayaran kedua hadir bersamaan dengan riwayat di tengah waktu p-lama
+    // agar penghapusan filter idLokalPelayaran pasti tertangkap.
+    await db
+        .into(db.pelayaran)
+        .insert(
+          PelayaranCompanion.insert(
+            idLokal: 'p-lain',
+            idKapal: 'k1',
+            status: 'Berlayar',
+            tglRencanaBerangkat: '2026-12-01',
+            waktuBerangkat: Value(DateTime.utc(2026, 12, 1)),
+            estimasiPulang: DateTime.utc(2026, 12, 24),
+          ),
+        );
+    await db.ubahEstimasiPelayaran(
+      idLokalPelayaran: 'p-lain',
+      idLokalRiwayat: 'p-lain-r1',
+      estimasiBaru: DateTime.utc(2026, 12, 29),
+      alasan: 'Estimasi pelayaran lain',
+      waktuPerubahan: DateTime.utc(2026, 12, 6),
+      sesi: _sesi,
+    );
+    await tolakTerakhir();
+    await (db.update(db.pelayaran)..where((t) => t.idLokal.equals('p-lain')))
+        .write(const PelayaranCompanion(status: Value('Selesai')));
+
     // 1. Buang lama dulu (25 Des) lalu baru (30 Des) -> kembali ke 20 Des.
     final lamaDulu = await siapkanRantai('p-lama');
     expect(await db.buangDataDitolak(lamaDulu.id1, sesi: _sesi), isTrue);
     expect(await estimasiPelayaran('p-lama'), DateTime.utc(2026, 12, 30));
-    final statusRow = await (db.select(
-      db.riwayat,
-    )..where((t) => t.idLokal.equals('p-lama-status'))).getSingle();
-    expect(statusRow.nilaiLama, 'Persiapan');
+    expect(await nilaiLamaRiwayat('p-lama-r2'), '2026-12-20T00:00:00.000Z');
+    expect(await nilaiLamaRiwayat('p-lama-status'), 'Persiapan');
+    expect(await nilaiLamaRiwayat('p-lain-r1'), '2026-12-24T00:00:00.000Z');
 
     expect(await db.buangDataDitolak(lamaDulu.id2, sesi: _sesi), isTrue);
     expect(await estimasiPelayaran('p-lama'), DateTime.utc(2026, 12, 20));
+    expect(await nilaiLamaRiwayat('p-lain-r1'), '2026-12-24T00:00:00.000Z');
 
     // 2. Buang baru dulu (30 Des) lalu lama (25 Des) -> kembali ke 20 Des.
     final baruDulu = await siapkanRantai('p-baru');
     expect(await db.buangDataDitolak(baruDulu.id2, sesi: _sesi), isTrue);
     expect(await estimasiPelayaran('p-baru'), DateTime.utc(2026, 12, 25));
+    expect(await nilaiLamaRiwayat('p-baru-r1'), '2026-12-20T00:00:00.000Z');
     expect(await db.buangDataDitolak(baruDulu.id1, sesi: _sesi), isTrue);
     expect(await estimasiPelayaran('p-baru'), DateTime.utc(2026, 12, 20));
   });
@@ -879,8 +917,22 @@ void main() {
       final [t1, t2, t3] = await siapkan3('p-tengah');
       expect(await db.buangDataDitolak(t2, sesi: _sesi), isTrue);
       expect(await estimasiPelayaran('p-tengah'), DateTime.utc(2026, 12, 31));
+      expect(
+        (await (db.select(
+              db.riwayat,
+            )..where((t) => t.idLokal.equals('p-tengah-r3'))).getSingle())
+            .nilaiLama,
+        '2026-12-25T00:00:00.000Z',
+      );
       expect(await db.buangDataDitolak(t1, sesi: _sesi), isTrue);
       expect(await estimasiPelayaran('p-tengah'), DateTime.utc(2026, 12, 31));
+      expect(
+        (await (db.select(
+              db.riwayat,
+            )..where((t) => t.idLokal.equals('p-tengah-r3'))).getSingle())
+            .nilaiLama,
+        '2026-12-20T00:00:00.000Z',
+      );
       expect(await db.buangDataDitolak(t3, sesi: _sesi), isTrue);
       expect(await estimasiPelayaran('p-tengah'), DateTime.utc(2026, 12, 20));
 
@@ -888,12 +940,103 @@ void main() {
       final [u1, u2, u3] = await siapkan3('p-urut');
       expect(await db.buangDataDitolak(u1, sesi: _sesi), isTrue);
       expect(await estimasiPelayaran('p-urut'), DateTime.utc(2026, 12, 31));
+      expect(
+        (await (db.select(
+          db.riwayat,
+        )..where((t) => t.idLokal.equals('p-urut-r2'))).getSingle()).nilaiLama,
+        '2026-12-20T00:00:00.000Z',
+      );
       expect(await db.buangDataDitolak(u2, sesi: _sesi), isTrue);
       expect(await estimasiPelayaran('p-urut'), DateTime.utc(2026, 12, 31));
+      expect(
+        (await (db.select(
+          db.riwayat,
+        )..where((t) => t.idLokal.equals('p-urut-r3'))).getSingle()).nilaiLama,
+        '2026-12-20T00:00:00.000Z',
+      );
       expect(await db.buangDataDitolak(u3, sesi: _sesi), isTrue);
       expect(await estimasiPelayaran('p-urut'), DateTime.utc(2026, 12, 20));
     },
   );
+
+  test('buangDataDitolak tidak menimpa nilaiLama baris estimasi dari server '
+      'maupun dengan nilaiLama null', () async {
+    await db
+        .into(db.pelayaran)
+        .insert(
+          PelayaranCompanion.insert(
+            idLokal: 'p-guard',
+            idKapal: 'k1',
+            status: 'Berlayar',
+            tglRencanaBerangkat: '2026-12-01',
+            waktuBerangkat: Value(DateTime.utc(2026, 12, 1)),
+            estimasiPulang: DateTime.utc(2026, 12, 20),
+          ),
+        );
+    // 1. Baris r-null punya nilaiLama null: tidak boleh mengosongkan r-lokal.
+    await db.ubahEstimasiPelayaran(
+      idLokalPelayaran: 'p-guard',
+      idLokalRiwayat: 'r-null',
+      estimasiBaru: DateTime.utc(2026, 12, 25),
+      alasan: 'Awal tanpa nilaiLama',
+      waktuPerubahan: DateTime.utc(2026, 12, 5),
+      sesi: _sesi,
+    );
+    final opNull = await tolakTerakhir();
+    await (db.update(db.riwayat)..where((t) => t.idLokal.equals('r-null')))
+        .write(const RiwayatCompanion(nilaiLama: Value(null)));
+    await db.ubahEstimasiPelayaran(
+      idLokalPelayaran: 'p-guard',
+      idLokalRiwayat: 'r-lokal',
+      estimasiBaru: DateTime.utc(2026, 12, 28),
+      alasan: 'Perubahan lokal',
+      waktuPerubahan: DateTime.utc(2026, 12, 6),
+      sesi: _sesi,
+    );
+    final opLokal = await tolakTerakhir();
+
+    // 2. Baris dari server (punya idRiwayat) tidak boleh diubah saat r-lokal
+    // dibuang.
+    await db
+        .into(db.riwayat)
+        .insert(
+          RiwayatCompanion.insert(
+            idRiwayat: const Value('srv-riw-1'),
+            idLokal: 'r-server',
+            idLokalPelayaran: 'p-guard',
+            jenis: JenisRiwayat.estimasi,
+            nilaiLama: const Value('2026-12-28T00:00:00.000Z'),
+            nilaiBaru: '2026-12-30T00:00:00.000Z',
+            alasan: const Value('Dari server'),
+            waktuPerubahan: DateTime.utc(2026, 12, 7),
+            namaPelaku: 'Pengelola',
+            peranPelaku: 'PENGELOLA',
+            sumber: 'online',
+          ),
+        );
+    await (db.update(db.pelayaran)..where((t) => t.idLokal.equals('p-guard')))
+        .write(const PelayaranCompanion(status: Value('Selesai')));
+
+    expect(await db.buangDataDitolak(opNull, sesi: _sesi), isTrue);
+    expect(
+      (await (db.select(
+        db.riwayat,
+      )..where((t) => t.idLokal.equals('r-lokal'))).getSingle()).nilaiLama,
+      '2026-12-25T00:00:00.000Z',
+    );
+
+    expect(await db.buangDataDitolak(opLokal, sesi: _sesi), isTrue);
+    expect(
+      (await (db.select(
+        db.riwayat,
+      )..where((t) => t.idLokal.equals('r-server'))).getSingle()).nilaiLama,
+      '2026-12-28T00:00:00.000Z',
+    );
+    expect(
+      (await db.select(db.pelayaran).getSingle()).estimasiPulang,
+      DateTime.utc(2026, 12, 30),
+    );
+  });
 
   test(
     'pantauBelumTerkirim mengabaikan diterima dengan INDUK_DITOLAK basi dan '
