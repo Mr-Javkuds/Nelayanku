@@ -3,7 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
-import '../../app/koneksi_provider.dart' show adaKoneksiProvider;
+import '../../app/koneksi_provider.dart'
+    show adaKoneksiProvider, statusKoneksiProvider;
 import '../../app/peran.dart';
 import '../../app/sesi_provider.dart';
 import '../../data/sesi.dart';
@@ -67,14 +68,24 @@ class _HalamanAkunSayaState extends ConsumerState<HalamanAkunSaya> {
       _galatNama = null;
     });
     final idAwal = sesi.idPengguna;
+    final tokenAwal = sesi.token;
     final sesiNotifier = ref.read(sesiProvider.notifier);
     try {
       final hasil = await ref
           .read(klienLoginProvider)
-          .ubahAkunSaya(namaLengkap: nama, token: sesi.token);
-      if (mounted && ref.read(sesiProvider)?.idPengguna != idAwal) return;
-      await sesiNotifier.perbaruiNama(hasil.namaLengkap);
-      if (!mounted || ref.read(sesiProvider)?.idPengguna != idAwal) return;
+          .ubahAkunSaya(namaLengkap: nama, token: tokenAwal);
+      if (mounted) {
+        final kini = ref.read(sesiProvider);
+        if (kini?.idPengguna != idAwal || kini?.token != tokenAwal) return;
+      }
+      await sesiNotifier.perbaruiNama(
+        hasil.namaLengkap,
+        idPengguna: idAwal,
+        token: tokenAwal,
+      );
+      if (!mounted) return;
+      final kini = ref.read(sesiProvider);
+      if (kini?.idPengguna != idAwal || kini?.token != tokenAwal) return;
       setState(() {
         _idPemilikNama = idAwal;
         _namaTerbaru = hasil.namaLengkap;
@@ -82,7 +93,9 @@ class _HalamanAkunSayaState extends ConsumerState<HalamanAkunSaya> {
       });
       tampilkanPesanSingkat(context, 'Nama lengkap diperbarui.');
     } catch (g) {
-      if (!mounted || ref.read(sesiProvider)?.idPengguna != idAwal) return;
+      if (!mounted) return;
+      final kini = ref.read(sesiProvider);
+      if (kini?.idPengguna != idAwal || kini?.token != tokenAwal) return;
       final kolom = g is api.GalatServer ? g.kolom['nama_lengkap'] : null;
       setState(() {
         _galatNama = kolom ?? _pesanGalat(g, 'Gagal mengubah nama. Coba lagi.');
@@ -121,6 +134,7 @@ class _HalamanAkunSayaState extends ConsumerState<HalamanAkunSaya> {
     }
     setState(() => _memuatSandi = true);
     final idAwal = sesi.idPengguna;
+    final tokenAwal = sesi.token;
     final sesiNotifier = ref.read(sesiProvider.notifier);
     var berhasil = false;
     try {
@@ -129,11 +143,13 @@ class _HalamanAkunSayaState extends ConsumerState<HalamanAkunSaya> {
           .gantiSandi(
             sandiLama: _sandiLama.text,
             sandiBaru: _sandiBaru.text,
-            token: sesi.token,
+            token: tokenAwal,
           );
       berhasil = true;
     } catch (g) {
-      if (!mounted || ref.read(sesiProvider)?.idPengguna != idAwal) return;
+      if (!mounted) return;
+      final kini = ref.read(sesiProvider);
+      if (kini?.idPengguna != idAwal || kini?.token != tokenAwal) return;
       setState(() {
         if (g is api.GalatServer) {
           _galatLama = g.kolom['sandi_lama'];
@@ -147,7 +163,8 @@ class _HalamanAkunSayaState extends ConsumerState<HalamanAkunSaya> {
     }
     if (!berhasil) return;
     if (mounted) {
-      if (ref.read(sesiProvider)?.idPengguna != idAwal) return;
+      final kini = ref.read(sesiProvider);
+      if (kini?.idPengguna != idAwal || kini?.token != tokenAwal) return;
       _sandiLama.clear();
       _sandiBaru.clear();
       _konfirmasi.clear();
@@ -157,7 +174,7 @@ class _HalamanAkunSayaState extends ConsumerState<HalamanAkunSaya> {
       );
     }
     try {
-      await sesiNotifier.keluar();
+      await sesiNotifier.keluar(idPengguna: idAwal, token: tokenAwal);
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -201,8 +218,10 @@ class _HalamanAkunSayaState extends ConsumerState<HalamanAkunSaya> {
           spacing: Jarak.lg,
           children: [
             if (sesi != null && !terhubung)
-              const BannerPesan(
+              BannerPesan(
                 'Tidak ada koneksi. Menampilkan data dari sesi tersimpan.',
+                aksi: 'Coba lagi',
+                onAksi: () => ref.invalidate(statusKoneksiProvider),
               ),
             KartuDaftar(
               baris: [
@@ -316,6 +335,10 @@ class _HalamanAkunSayaState extends ConsumerState<HalamanAkunSaya> {
           label: 'Ganti sandi',
           memuat: _memuatSandi,
           onTekan: () => _gantiSandi(sesi),
+        ),
+        Text(
+          'Lupa kata sandi? Hubungi Admin.',
+          style: Huruf.bodyMd.copyWith(color: Warna.onSurfaceVariant),
         ),
       ],
     ),

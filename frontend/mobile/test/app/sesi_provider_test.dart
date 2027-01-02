@@ -263,4 +263,24 @@ void main() {
       expect(c.read(sesiProvider)?.namaLengkap, 'Baru');
     },
   );
+
+  test(
+    'keluar tidak menghapus atau logout sesi bila id atau token berganti',
+    () async {
+      var panggilLogout = 0;
+      final c = wadah((req) async {
+        if (req.url.path == '/api/v1/auth/logout') panggilLogout++;
+        return http.Response('', 204);
+      });
+      final n = c.read(sesiProvider.notifier);
+
+      await penyimpanan.simpan(sesi(Peran.pengelola, besok, token: 'tkn-baru'));
+      await n.pulihkan();
+      await n.keluar(idPengguna: 'u-lama', token: 'tkn-baru');
+      await n.keluar(idPengguna: 'u1', token: 'tkn-lama');
+      expect(c.read(sesiProvider)?.token, 'tkn-baru');
+      expect((await penyimpanan.baca())?.token, 'tkn-baru');
+      expect(panggilLogout, 0);
+    },
+  );
 }

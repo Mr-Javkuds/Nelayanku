@@ -45,3 +45,13 @@
 - ID: SRS-F01, NEL-18, PGL-11
 - Perubahan: Gabung `origin/develop` (`a82f8e7`, PR #75) ke `feat/NEL-18-akun-saya` dan selesaikan bentrok di `frontend/mobile/lib/app/rute.dart` dan `frontend/mobile/lib/fitur/nelayan/halaman_nelayan.dart` agar menu dan rute `Akun saya` maupun `Tentang` sama-sama terpasang.
 - Uji: Lulus (Zamil, Zadine 1) — penyelesaian bentrok PR #75 bersih tanpa temuan baru; format, analyze, tes (domain 30, api_client 52, mobile 724), dan build APK debug lulus.
+
+---
+
+- Tanggal: 2027-01-02
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: fix
+- ID: SRS-F01, NEL-18, PGL-11
+- Perubahan: Tindak lanjut poin 2-4 review Alin dan penyesuaian teks `Hubungi Admin`: tambah aksi `Coba lagi` di banner offline untuk `ref.invalidate(statusKoneksiProvider)`; tambah parameter opsional `idPengguna` dan `token` di `SesiNotifier.keluar` lalu teruskan `idAwal`/`tokenAwal` di `perbaruiNama` dan `keluar` pada `HalamanAkunSaya` agar lintas akun saat `!mounted` dibatalkan; tambah teks `Lupa kata sandi? Hubungi Admin.`; sesuaikan tanda tangan override `keluar` di 2 tes lain (`halaman_status_sinkronisasi_test.dart`, `halaman_tentang_test.dart`); tambah tes konfirmasi berbeda, batas 7/8 karakter, `Coba lagi`, dan lintas akun `!mounted`.
+- Uji: Belum

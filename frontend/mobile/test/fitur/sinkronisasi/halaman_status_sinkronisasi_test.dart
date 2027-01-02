@@ -30,7 +30,8 @@ class _SesiTes extends SesiNotifier {
   );
 
   @override
-  Future<void> keluar() async => keluarDipanggil++;
+  Future<void> keluar({String? idPengguna, String? token}) async =>
+      keluarDipanggil++;
 
   void ganti(String idPengguna) => state = Sesi(
     token: 't-$idPengguna',

@@ -148,11 +148,18 @@ class SesiNotifier extends Notifier<Sesi?> {
     state = baru;
   }
 
-  Future<void> keluar() async {
-    final token = state?.token;
+  Future<void> keluar({String? idPengguna, String? token}) async {
+    final sesi = state;
+    if ((idPengguna != null && sesi?.idPengguna != idPengguna) ||
+        (token != null && sesi?.token != token)) {
+      return;
+    }
+    final tokenKeluar = sesi?.token;
     await _penyimpanan.hapus();
     _tetapkan(null);
-    if (token != null) await _logoutAman(ref.read(klienLoginProvider), token);
+    if (tokenKeluar != null) {
+      await _logoutAman(ref.read(klienLoginProvider), tokenKeluar);
+    }
   }
 
   static Peran _peranMobile(api.Peran peran) => switch (peran) {
