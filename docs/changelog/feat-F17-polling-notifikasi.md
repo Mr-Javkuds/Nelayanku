@@ -14,4 +14,4 @@
 - Jenis: fix
 - ID: F17, API-9
 - Perubahan: Menjeda polling notifikasi selain saat aplikasi `resumed` (termasuk `hidden`/`detached`), menghentikan polling dan mengosongkan `daftar`/`baru` pada HTTP 401 termasuk jawaban non-JSON (`GalatKomunikasi`), menolak token kosong di `_sesiPengelolaSah`, serta menambah tes celah mutasi di `api_client` dan `mobile`
-- Uji: Belum
+- Uji: Lulus (Zamil: api_client 55/55, mobile 705/705, APK dev debug OK); Zadine 1 ulang selesai: perbaikan utama dan mutasi inti tertutup, tanpa temuan Kritis/Tinggi/regresi (Sedang #1 persistensi lintas restart ditunda)
