@@ -6,7 +6,6 @@ import 'package:nelayanku/data/database_lokal.dart';
 import 'package:nelayanku/data/database_provider.dart';
 import 'package:nelayanku/fitur/pelayaran/halaman_buka_pelayaran.dart';
 import 'package:nelayanku/fitur/pelayaran/halaman_pelayaran.dart';
-import 'package:nelayanku/fitur/pelayaran/kartu_ringkas_pelayaran.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import 'bantuan_pelayaran.dart';

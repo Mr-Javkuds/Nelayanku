@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nelayanku/data/database_lokal.dart';
 import 'package:nelayanku/data/database_provider.dart';
 import 'package:nelayanku/fitur/nelayan/isi_beranda_nelayan.dart';
-import 'package:nelayanku/fitur/pelayaran/kartu_ringkas_pelayaran.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import '../pelayaran/bantuan_pelayaran.dart';
