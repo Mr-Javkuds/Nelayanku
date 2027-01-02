@@ -34,4 +34,4 @@
 - Jenis: fix
 - ID: SRS-F01, NEL-18, PGL-11
 - Perubahan: Tambah pemeriksaan opsional `idPengguna` dan `token` di `SesiNotifier.perbaruiNama` sebelum `_penyimpanan.simpan(baru)` agar penulisan dibatalkan bila sesi sudah kosong atau berganti, sambil tetap mempertahankan cek ulang sesudah `await`. Tambah 1 tes di `sesi_provider_test.dart`.
-- Uji: Belum
+- Uji: Lulus (Zamil, Zadine 1) — celah (c) selesai tanpa regresi baru; format, analyze, tes (domain 30, api_client 52, mobile 714), dan build APK debug lulus.
