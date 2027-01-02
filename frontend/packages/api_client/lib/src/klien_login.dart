@@ -51,6 +51,34 @@ class KlienLogin {
     return _pengirim.bacaJson(response, AkunSaya.dariJson);
   }
 
+  Future<AkunSaya> ubahAkunSaya({
+    required String namaLengkap,
+    String? token,
+  }) async {
+    final response = await _pengirim.kirim(
+      'PATCH',
+      '/api/v1/auth/saya',
+      statusSukses: 200,
+      headerTambahan: _pengirim.headerSesi('PATCH', token: token),
+      isiJson: {'nama_lengkap': namaLengkap},
+    );
+    return _pengirim.bacaJson(response, AkunSaya.dariJson);
+  }
+
+  Future<void> gantiSandi({
+    required String sandiLama,
+    required String sandiBaru,
+    String? token,
+  }) async {
+    await _pengirim.kirim(
+      'POST',
+      '/api/v1/auth/sandi',
+      statusSukses: 204,
+      headerTambahan: _pengirim.headerSesi('POST', token: token),
+      isiJson: {'sandi_lama': sandiLama, 'sandi_baru': sandiBaru},
+    );
+  }
+
   Future<void> logout({String? token}) async {
     await _pengirim.kirim(
       'POST',

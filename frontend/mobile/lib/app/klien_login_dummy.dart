@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:api_client/api_client.dart' as api;
 
 /// Awalan token sesi dummy, pembeda dari token server asli.
@@ -59,23 +61,30 @@ class KlienLoginDummy implements api.KlienLogin {
     );
   }
 
-  @override
-  Future<api.AkunSaya> ambilAkunSaya({String? token}) async {
+  MapEntry<String, _AkunDummy> _cariAkun(String? token) {
     final id = token?.replaceFirst(awalanTokenDummy, '');
-    final akun = _akun.values.where((item) => item.id == id).firstOrNull;
-    if (akun == null) {
+    final entry = _akun.entries
+        .where((item) => item.value.id == id)
+        .firstOrNull;
+    if (entry == null) {
       throw api.GalatServer(
         status: 401,
         kode: 'SESI_HABIS',
         pesan: 'Sesi berakhir. Silakan login lagi.',
       );
     }
+    return entry;
+  }
+
+  api.AkunSaya _keAkunSaya(
+    MapEntry<String, _AkunDummy> entry,
+    String namaLengkap,
+  ) {
+    final akun = entry.value;
     return api.AkunSaya(
       idPengguna: akun.id,
-      namaPengguna: _akun.entries
-          .firstWhere((entry) => entry.value == akun)
-          .key,
-      namaLengkap: akun.nama,
+      namaPengguna: entry.key,
+      namaLengkap: namaLengkap,
       peran: akun.peran,
       kapal: akun.idKapal == null
           ? null
@@ -84,6 +93,58 @@ class KlienLoginDummy implements api.KlienLogin {
               namaKapal: akun.namaKapal!,
             ),
     );
+  }
+
+  @override
+  Future<api.AkunSaya> ambilAkunSaya({String? token}) async {
+    final entry = _cariAkun(token);
+    return _keAkunSaya(entry, entry.value.nama);
+  }
+
+  api.GalatServer _galatIsian(String kolom, String pesan) => api.GalatServer(
+    status: 422,
+    kode: 'ISIAN_TIDAK_SAH',
+    pesan: 'Periksa kembali isian Anda.',
+    kolom: {kolom: pesan},
+  );
+
+  @override
+  Future<api.AkunSaya> ubahAkunSaya({
+    required String namaLengkap,
+    String? token,
+  }) async {
+    final entry = _cariAkun(token);
+    final nama = namaLengkap.trim();
+    if (nama.isEmpty) {
+      throw _galatIsian('nama_lengkap', 'Nama lengkap wajib diisi.');
+    }
+    if (nama.length > 100) {
+      throw _galatIsian('nama_lengkap', 'Nama lengkap maksimal 100 karakter.');
+    }
+    return _keAkunSaya(entry, nama);
+  }
+
+  @override
+  Future<void> gantiSandi({
+    required String sandiLama,
+    required String sandiBaru,
+    String? token,
+  }) async {
+    _cariAkun(token);
+    if (sandiLama != _sandi) {
+      throw api.GalatServer(
+        status: 422,
+        kode: 'SANDI_LAMA_SALAH',
+        pesan: 'Kata sandi lama salah.',
+        kolom: const {'sandi_lama': 'Kata sandi lama salah.'},
+      );
+    }
+    if (sandiBaru.length < 8) {
+      throw _galatIsian('sandi_baru', 'Kata sandi minimal 8 karakter.');
+    }
+    if (utf8.encode(sandiBaru).length > 72) {
+      throw _galatIsian('sandi_baru', 'Kata sandi maksimal 72 byte.');
+    }
   }
 
   @override

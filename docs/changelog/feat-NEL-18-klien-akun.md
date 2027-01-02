@@ -1,0 +1,7 @@
+- Tanggal: 2027-01-02
+- Anggota: Yusuf
+- Agent: Addin
+- Jenis: feat
+- ID: SRS-F01, NEL-18, PGL-11, API-11
+- Perubahan: Tambah metode `ubahAkunSaya` (`PATCH /api/v1/auth/saya`) dan `gantiSandi` (`POST /api/v1/auth/sandi`) pada `KlienLogin` beserta implementasinya di `KlienLoginDummy` untuk akun dummy flavor dev (`GET /api/v1/auth/saya` sudah tersedia sebagai `ambilAkunSaya` dengan model `AkunSaya`), ditambah tes pengirim tiruan di `klien_akun_test.dart`.
+- Uji: Belum
