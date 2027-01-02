@@ -1108,6 +1108,7 @@ class DatabaseLokal extends _$DatabaseLokal {
     required DateTime waktuPerubahan,
     required Sesi sesi,
     String? idLokalRiwayat,
+    String? idOperasiDitolak,
   }) => _transaksiAman(() async {
     if (sesi.peran != Peran.nelayan || sesi.idKapal == null) {
       return const Penolakan('AKSES_DITOLAK', 'Hak akses tidak mencukupi.');
@@ -1144,34 +1145,64 @@ class DatabaseLokal extends _$DatabaseLokal {
     final idRiwayat = idLokalRiwayat ?? const Uuid().v4();
     final estimasiUtc = estimasiBaru.toUtc();
     final waktuUtc = waktuPerubahan.toUtc();
+    final payload = jsonEncode({
+      'id_lokal_pelayaran': idLokalPelayaran,
+      'estimasi_baru': estimasiUtc.toIso8601String(),
+      'alasan': alasanBersih,
+    });
+    final ditolak = idOperasiDitolak == null
+        ? null
+        : await _cariDitolak(idOperasiDitolak);
+    final perbaiki =
+        ditolak != null &&
+        ditolak.entitas == EntitasSinkron.estimasi &&
+        ditolak.operasi == OperasiSinkron.buat &&
+        await _idPelayaran(ditolak) == idLokalPelayaran;
     await (update(pelayaran)..where((t) => t.idLokal.equals(idLokalPelayaran)))
         .write(PelayaranCompanion(estimasiPulang: Value(estimasiUtc)));
-    await into(riwayat).insert(
-      RiwayatCompanion.insert(
-        idLokal: idRiwayat,
-        idLokalPelayaran: idLokalPelayaran,
-        jenis: JenisRiwayat.estimasi,
-        nilaiLama: Value(lama.estimasiPulang.toUtc().toIso8601String()),
-        nilaiBaru: estimasiUtc.toIso8601String(),
-        alasan: Value(alasanBersih),
+    if (perbaiki) {
+      await (update(
+        riwayat,
+      )..where((t) => t.idLokal.equals(ditolak.idLokal))).write(
+        RiwayatCompanion(
+          nilaiBaru: Value(estimasiUtc.toIso8601String()),
+          alasan: Value(alasanBersih),
+          waktuPerubahan: Value(waktuUtc),
+          namaPelaku: Value(sesi.namaLengkap),
+          peranPelaku: Value(sesi.peran.name.toUpperCase()),
+          sumber: const Value('offline'),
+        ),
+      );
+      await perbaikiOperasiDitolak(
+        idOperasiLama: ditolak.idOperasi,
+        idOperasiBaru: const Uuid().v4(),
         waktuPerubahan: waktuUtc,
-        namaPelaku: sesi.namaLengkap,
-        peranPelaku: sesi.peran.name.toUpperCase(),
-        sumber: 'offline',
-      ),
-    );
-    await tambahAntreanSinkron(
-      idOperasi: const Uuid().v4(),
-      entitas: EntitasSinkron.estimasi,
-      operasi: OperasiSinkron.buat,
-      idLokal: idRiwayat,
-      waktuPerubahan: waktuUtc,
-      data: jsonEncode({
-        'id_lokal_pelayaran': idLokalPelayaran,
-        'estimasi_baru': estimasiUtc.toIso8601String(),
-        'alasan': alasanBersih,
-      }),
-    );
+        data: payload,
+      );
+    } else {
+      await into(riwayat).insert(
+        RiwayatCompanion.insert(
+          idLokal: idRiwayat,
+          idLokalPelayaran: idLokalPelayaran,
+          jenis: JenisRiwayat.estimasi,
+          nilaiLama: Value(lama.estimasiPulang.toUtc().toIso8601String()),
+          nilaiBaru: estimasiUtc.toIso8601String(),
+          alasan: Value(alasanBersih),
+          waktuPerubahan: waktuUtc,
+          namaPelaku: sesi.namaLengkap,
+          peranPelaku: sesi.peran.name.toUpperCase(),
+          sumber: 'offline',
+        ),
+      );
+      await tambahAntreanSinkron(
+        idOperasi: const Uuid().v4(),
+        entitas: EntitasSinkron.estimasi,
+        operasi: OperasiSinkron.buat,
+        idLokal: idRiwayat,
+        waktuPerubahan: waktuUtc,
+        data: payload,
+      );
+    }
     return null;
   });
 

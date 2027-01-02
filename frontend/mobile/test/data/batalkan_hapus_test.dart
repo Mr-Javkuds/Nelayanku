@@ -629,4 +629,67 @@ void main() {
       expect(await db.ambilAntreanDitolak(sesi: _sesi), isEmpty);
     },
   );
+
+  test(
+    'idOperasiDitolak kapal lain tidak ikut berubah saat simpan estimasi',
+    () async {
+      await db
+          .into(db.pelayaran)
+          .insert(
+            PelayaranCompanion.insert(
+              idLokal: 'p1',
+              idKapal: 'k1',
+              status: 'Berlayar',
+              tglRencanaBerangkat: '2026-12-01',
+              waktuBerangkat: Value(DateTime.utc(2026, 12, 1)),
+              estimasiPulang: DateTime.utc(2026, 12, 20),
+            ),
+          );
+      await db
+          .into(db.pelayaran)
+          .insert(
+            PelayaranCompanion.insert(
+              idLokal: 'p-lain',
+              idKapal: 'k2',
+              status: 'Berlayar',
+              tglRencanaBerangkat: '2026-12-01',
+              waktuBerangkat: Value(DateTime.utc(2026, 12, 1)),
+              estimasiPulang: DateTime.utc(2026, 12, 20),
+            ),
+          );
+      final sesiLain = Sesi(
+        token: 't2',
+        peran: Peran.nelayan,
+        idPengguna: 'u2',
+        namaLengkap: 'Budi',
+        idKapal: 'k2',
+        kedaluwarsa: DateTime.utc(2100),
+      );
+      await db.ubahEstimasiPelayaran(
+        idLokalPelayaran: 'p-lain',
+        estimasiBaru: DateTime.utc(2026, 12, 25),
+        alasan: 'Alasan k2',
+        waktuPerubahan: DateTime.utc(2026, 12, 5),
+        sesi: sesiLain,
+      );
+      final idLain = await tolakTerakhir();
+
+      expect(
+        await db.ubahEstimasiPelayaran(
+          idLokalPelayaran: 'p1',
+          estimasiBaru: DateTime.utc(2026, 12, 26),
+          alasan: 'Alasan k1',
+          waktuPerubahan: DateTime.utc(2026, 12, 6),
+          sesi: _sesi,
+          idOperasiDitolak: idLain,
+        ),
+        isNull,
+      );
+      expect(await db.hitungDitolakPelayaran('p-lain'), 1);
+      expect(
+        (await db.ambilAntreanDitolak(sesi: sesiLain)).single.idOperasi,
+        idLain,
+      );
+    },
+  );
 }

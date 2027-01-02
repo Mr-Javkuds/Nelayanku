@@ -86,7 +86,7 @@ void main() {
       EntitasSinkron.jenisIkan: '/nelayan/tangkapan?jenis=x',
       EntitasSinkron.checklist: '/nelayan/pelayaran/p1/checklist',
       EntitasSinkron.persinggahan: '/nelayan/pelayaran/p1/persinggahan?ubah=x',
-      EntitasSinkron.estimasi: '/nelayan/pelayaran/p1/estimasi',
+      EntitasSinkron.estimasi: '/nelayan/pelayaran/p1/estimasi?perbaiki=op',
     };
     for (final jenis in EntitasSinkron.values) {
       // Pelayaran tidak punya layar ubah.
@@ -291,8 +291,23 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Buang data ini'), findsNothing);
+      expect(await db.hitungDitolakPelayaran('p1'), 1);
       await tekan(tester, find.text('Estimasi ditolak server.'));
       expect(find.widgetWithText(BarAtas, 'Perbarui estimasi'), findsOneWidget);
+
+      tester
+          .widget<IsianTanggal>(find.byType(IsianTanggal))
+          .onPilih(DateTime(2026, 12, 28));
+      await tester.enterText(find.byType(TextField), 'Cuaca membaik');
+      await tekan(tester, find.text('Simpan'));
+
+      expect(await db.ambilAntreanDitolak(sesi: sesi), isEmpty);
+      expect(await db.hitungDitolakPelayaran('p1'), 0);
+      expect(find.text('Estimasi ditolak server.'), findsNothing);
+      final riwayat = await db.select(db.riwayat).get();
+      expect(riwayat, hasLength(1));
+      expect(riwayat.single.idLokal, op.idLokal);
+      expect(riwayat.single.alasan, 'Cuaca membaik');
       await tutupLayar(tester, wadah);
     },
   );
